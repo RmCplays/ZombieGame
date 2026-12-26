@@ -46,6 +46,17 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 #board{flex:1;min-height:0;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #map{position:absolute;right:6px;top:6px;padding:6px 9px;font-size:17px;background:#000a}
+#help{font-weight:800;font-size:16px;min-width:34px;border-radius:50%}
+.slot .st{font-size:9px;color:#ffd23a;white-space:nowrap;max-width:100%;overflow:hidden}
+.icard{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:#252b27;font-size:13px}
+.icard.new{border-color:#ffd23a}.icard em{float:right;font-style:normal;font-weight:800;font-size:10px;background:#ffd23a;color:#111;border-radius:5px;padding:2px 6px}
+.icard div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.icard span{background:#0005;border-radius:5px;padding:2px 6px;font-size:12px}
+#tut{position:fixed;inset:0;background:#000d;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+#tut>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;max-width:420px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.th,.tn{display:flex;align-items:center;justify-content:space-between;gap:8px}.th h2{margin:0}
+#tCv{width:100%;aspect-ratio:8/5;background:#141716;border-radius:10px;touch-action:pan-y;flex:none}
+#tTxt{font-size:15px;min-height:3em;text-align:center}#tDots{color:var(--mut);font-size:13px}
+#splash{position:fixed;inset:0;z-index:30;background:#0d0f0e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;cursor:pointer}
 #toast{position:absolute;left:8px;right:8px;bottom:6px;pointer-events:none;text-align:center;font-size:12.5px;text-shadow:0 1px 3px #000,0 0 6px #000}
 #dice{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(320px,94%);background:#0b0c0bee;border:1px solid var(--acc);border-radius:14px;padding:9px 10px;text-align:center;pointer-events:none;font-size:12px;z-index:6}
 #dice[hidden]{display:none}
@@ -98,7 +109,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '1.9';
+const VERSAO = '2.1';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -342,7 +353,7 @@ function countZ(g,t){ return g.zombies.filter(z=>z.t===t).length; }
 function addZ(g,t,c,n){
   if(!g.types.includes(t) && t!=='a') t='w';
   for(let k=0;k<n;k++){
-    if(countZ(g,t)>=ZTYPES[t].max){ log(g,`${ZTYPES[t].n}: ativação extra!`); activate(g,z=>z.t===t,1); return; }
+    if(countZ(g,t)>=ZTYPES[t].max) return; // limite do tipo no mapa (ninguém ganha ativação extra)
     const z={id:g.nextZ++,t,c}; g.zombies.push(z); fx(g,{k:'spawn',c});
     if(t==='a') g.bossOut=true;
   }
@@ -357,11 +368,8 @@ function spawnCard(g,c,lvl,first){
   if(p < .56) return addZ(g,'w',c,scaled(g,nW));
   if(p < .72 && g.types.includes('r')) return addZ(g,'r',c,scaled(g,[1,2,2,3][d]));
   if(p < .85 && g.types.includes('b')) return addZ(g,'b',c,scaled(g,[1,1,2,2][d]));
-  if(p < .93){ const t=g.types[rint(g,g.types.length)];
-    if(countZ(g,t) && (d>=1||heat>=2)){ log(g,`Ativação extra: ${ZTYPES[t].n}!`); activate(g,z=>z.t===t,1); return; }
-    return addZ(g,'w',c,scaled(g,nW)); }
-  if(p >= .975 && d>=2 && heat>=2){ if(countZ(g,'a')) return activate(g,z=>z.t==='a',1);
-    log(g,'A Abominação apareceu!'); return addZ(g,'a',c,1); }
+  if(p < .93) return addZ(g,'w',c,scaled(g,nW));
+  if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,'A Abominação apareceu!'); return addZ(g,'a',c,1); }
   return addZ(g,'w',c,scaled(g,2));
 }
 
@@ -374,8 +382,7 @@ function hurt(g,s,why,n){
   log(g,`${CHARS[s.char].n} levou ${n} de dano (${why}).`);
   if(s.hp<=0){ log(g,`💀 ${CHARS[s.char].n} morreu.`); s.ap=0; s.pend=[]; checkOver(g); }
 }
-function activate(g,filter,times){
-  for(let pass=0; pass<times; pass++){
+function activate(g,filter){
     const list=g.zombies.filter(filter); if(!list.length||g.over) return;
     const noise=c=>(g.noise[c]||0)+sIn(g,c).length;
     const plan=[], cache={};
@@ -394,12 +401,12 @@ function activate(g,filter,times){
       if(opts.length) plan.push([z,opts[z.id%opts.length]]);
     }
     for(const [z,c] of plan) z.c=c;
-  }
 }
 function zombiePhase(g){
   fx(g,{k:'phase'});
-  activate(g,()=>true,1);
-  activate(g,z=>z.t==='r',1);
+  // cada zumbi age só as vezes do seu tipo (ZTYPES.acts): Corredor 2, os demais 1. Cada ação é andar 1 ou bater 1
+  activate(g,()=>true);
+  activate(g,z=>ZTYPES[z.t].acts>1);
   if(g.over) return;
   const d=danger(g);
   const active=shuffle(g,[...g.spawns]).slice(0, g.threat>=2 && g.level<9 ? 3 : 2);
@@ -936,8 +943,8 @@ function drawZombie(x,cx,cy,r,t,wob){
 function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</div>`; }
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
-  leaveRoom(); S=null;
-  const save=store.get('save8',null);
+  closeTutorial(); leaveRoom(); S=null;
+  const save=store.get('save9',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
@@ -987,7 +994,7 @@ function teamSelect(level){
 /* ---------- sessão ---------- */
 function startGame(cfg,acts){
   const me=S?.me||null;
-  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],cam:{follow:true},invOpen:null,pick:null,ask:null,shownEnd:false};
+  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],cam:{follow:true},invOpen:null,novo:null,pick:null,ask:null,shownEnd:false};
   (acts||[]).forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[];
   S.sel=activeOf(S.g)?.i||0; S.turnOf=S.sel;
   buildGameUI();
@@ -995,7 +1002,7 @@ function startGame(cfg,acts){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save8',null); else store.set('save8',{cfg:S.cfg,acts:S.acts}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save9',null); else store.set('save9',{cfg:S.cfg,acts:S.acts}); }
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
 function ownerName(s){ if(!S.net) return ''; if(mine(s)) return 'você'; return 'Jogador '+([...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
@@ -1027,7 +1034,7 @@ function effect(e,wait){
   else if(e.k==='throw'){ sfx(e.item==='facas'?'hit':'boom'); S.flash.push({c:e.c,t:now,col:'#ff9a1f',d:700}); }
   else if(e.k==='hurt'){ sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:800,txt:'-'+e.n}); }
   else if(e.k==='kill'){ S.flash.push({c:e.c,t:now+wait,col:'#8c1d12',d:600,txt:'✖'}); if(wait) S.ghosts.push({id:'g'+(S.ghostN=(S.ghostN||0)+1),t:e.t,c:e.c,until:now+wait}); }
-  else if(e.k==='door') sfx('door'); if(e.k==='loot'&&mine(S.g.surv[e.s])){ S.invOpen=e.s; S.pick=null; }
+  else if(e.k==='door') sfx('door'); if(e.k==='loot'&&mine(S.g.surv[e.s])){ if(S.invOpen!==e.s||!S.novo) S.novo={s:e.s,items:[]}; S.novo.items.push(e.item); S.invOpen=e.s; S.pick=null; }
   if(e.k==='loot'||e.k==='take'||e.k==='heal') sfx('loot');
   else if(e.k==='level') sfx('level'); else if(e.k==='phase'){ sfx('phase'); S.flash.push({all:1,t:now,col:'#7a1010',d:900}); }
 }
@@ -1053,10 +1060,10 @@ function showDice(e){
 }
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
-  app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span></div>
+  app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="Tutorial">?</button></div>
   <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="Ver mapa inteiro">🗺️</button><div id="dice" hidden></div><div id="toast"></div></div>
   <div id="hud"><div id="team"></div><div id="card"></div><div id="inv"></div><div id="acts"></div></div></div>`;
-  on('back',pauseMenu);
+  on('back',pauseMenu); on('help',openTutorial);
   touches.clear(); boardInput($('cv'));
   on('map',()=>{ S.cam.all=!S.cam.all; S.cam.follow=true; $('map').textContent=S.cam.all?'🔍':'🗺️'; });
   render(); startLoop();
@@ -1097,7 +1104,7 @@ function render(){
     (medT?B('aHeal','➕','Curar','grátis',my):B('aNoise','📢','Barulho','1 ação',my&&s.ap>0))+
     B('aEnd','✋','Encerrar','a vez',my,fim?'pri':'');
   on('aSearch',()=>act({t:'search',s:s.i})); on('aTake',()=>act({t:'take',s:s.i})); on('aNoise',()=>act({t:'noise',s:s.i}));
-  on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i})); on('aInv',()=>{ S.invOpen=s.i; S.pick=null; render(); });
+  on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i})); on('aInv',()=>{ S.novo=null; S.invOpen=s.i; S.pick=null; render(); });
   $('toast').textContent=performance.now()<S.rollUntil?'':g.log[g.log.length-1]||''; // não entrega o resultado antes dos dados
   if(g.over) return endScreen();
   // escolhas pendentes e inventário
@@ -1112,9 +1119,21 @@ function render(){
   if(S.invOpen!=null) return invScreen();
   if(S.ask) closeModal();
 }
-function slotBtn(s,i,label,extra){
+/* números do item para este sobrevivente (já com os bônus das habilidades) */
+function itemStats(s,k){
+  const I=ITEMS[k];
+  if(I.k==='melee'||I.k==='ranged'){ const W=weapon({...s,inv:[k,null]},0);
+    return {a:`🎲${W.dice} ${W.acc-W.bonus}+ 💥${W.dmg}`, b:I.k==='melee'?'🎯0':`🎯${I.min===I.max?I.min:I.min+'–'+I.max}`,
+      full:[`🎲 ${W.dice} dado(s)`,`acerta com ${W.acc-W.bonus}+`,`💥 dano ${W.dmg}`,I.k==='melee'?'🎯 alcance 0 (própria casa)':`🎯 alcance ${I.min}–${I.max}`,
+        ...(I.dual?['com duas iguais, dobra os dados']:[]),...(I.door?[I.door==='loud'?'abre porta (faz barulho)':'abre porta sem barulho']:[]),...(I.noisy?['📢 barulhenta']:[])]}; }
+  const curto={facas:'🎲2 4+ 💥1',granada:'explode',molotov:'queima',rojao:'barulho',bandagem:'+1 ❤',medkit:'❤ cheio',energetico:'+2 ações',colete:'-1 dano',lanterna:'busca 2',gasolina:'Molotov',garrafa:'Molotov'}[k]||'';
+  const alc=I.k==='throw'?`🎯${I.min}–${I.max}`:'';
+  return {a:curto, b:alc, full:[I.desc,...(alc?[`🎯 alcance ${I.min}–${I.max}`]:[])]};
+}
+const itemCard = (s,k,tag) => `<div class="icard${tag?' new':''}">${tag?`<em>${tag}</em>`:''}<b>${ITEMS[k].i} ${ITEMS[k].n}</b><div>${itemStats(s,k).full.map(t=>`<span>${t}</span>`).join('')}</div></div>`;
+function slotBtn(s,i,label,extra,stats){
   const k=s.inv[i], hand=i<HANDS, arm=i===ARMOR;
-  return `<button class="slot ${hand?'hand':''} ${arm?'arm':''} ${k?'':'empty'} ${extra??(S.slot===i?'sel':'')}" data-i="${i}"><span class="ic">${k?ITEMS[k].i:arm?'🛡️':hand?'✋':'·'}</span><span class="nm">${k?ITEMS[k].n:label}</span></button>`;
+  return `<button class="slot ${hand?'hand':''} ${arm?'arm':''} ${k?'':'empty'} ${extra??(S.slot===i?'sel':'')}" data-i="${i}"><span class="ic">${k?ITEMS[k].i:arm?'🛡️':hand?'✋':'·'}</span><span class="nm">${k?ITEMS[k].n:label}</span>${stats&&k?`<span class="st">${itemStats(s,k).a}</span><span class="st">${itemStats(s,k).b}</span>`:''}</button>`;
 }
 function renderCard(s,my){
   const g=S.g, v=activeOf(g), C=CHARS[s.char];
@@ -1134,14 +1153,15 @@ function invScreen(){
   const my=myTurn(s), pend=s.pend[0], P=S.pick, free=s.used.reorg;
   const can=my&&(free||s.ap>0);
   const allies=sIn(g,s.c).filter(o=>o!==s);
-  const grid=o=>{ const sel=i=>P&&P.o===o.i&&P.i===i?'sel':''; return `<div class="row3">${slotBtn(o,0,'Mão',sel(0))}${slotBtn(o,1,'Mão',sel(1))}${slotBtn(o,ARMOR,'Armadura',sel(ARMOR))}</div>
-    <div class="row3">${Array.from({length:BAG},(_,i)=>slotBtn(o,HANDS+i,'Mochila',sel(HANDS+i))).join('')}</div>`; };
+  const grid=o=>{ const sel=i=>P&&P.o===o.i&&P.i===i?'sel':''; return `<div class="row3">${slotBtn(o,0,'Mão',sel(0),1)}${slotBtn(o,1,'Mão',sel(1),1)}${slotBtn(o,ARMOR,'Armadura',sel(ARMOR),1)}</div>
+    <div class="row3">${Array.from({length:BAG},(_,i)=>slotBtn(o,HANDS+i,'Mochila',sel(HANDS+i),1)).join('')}</div>`; };
   const pk=P&&g.surv[P.o].inv[P.i];
   let status = pend ? `Mochila cheia! Você achou <b>${ITEMS[pend].i} ${ITEMS[pend].n}</b>. Toque no item que vai descartar.`
     : !my ? 'Só dá para mexer na sua vez.' : free ? '✅ Organizar está <b>grátis</b> agora.' : s.ap>0 ? 'Organizar custa <b>1 ação</b> (as trocas seguintes saem de graça).' : 'Sem ações para organizar.';
-  modal(`<h2>🎒 ${CHARS[s.char].n}</h2><p>${status}</p><div data-o="${s.i}">${grid(s)}</div>
+  modal(`<h2>🎒 ${CHARS[s.char].n}</h2><p>${status}</p>${pend?itemCard(s,pend,'NOVO'):''}${(S.novo?.s===s.i?S.novo.items:[]).filter(k=>k!==pend&&s.inv.includes(k)).map(k=>itemCard(s,k,'NOVO')).join('')}
+    ${pk&&!pend?itemCard(g.surv[P.o],pk):''}<div data-o="${s.i}">${grid(s)}</div>
     ${allies.map(o=>`<h3>${CHARS[o.char].n} (mesma casa)</h3><div data-o="${o.i}">${grid(o)}</div>`).join('')}
-    <p class="hint">${pend?'':pk?`<b>${ITEMS[pk].n}</b> selecionado: toque no destino.`:'Toque num item e depois no destino.'}</p>
+    <p class="hint">${pend?'':pk?`<b>${ITEMS[pk].n}</b> selecionado: toque no destino.`:'Toque num item para ver os detalhes, depois no destino.'}<br><small>🎲 dados · 4+ acerta com · 💥 dano · 🎯 alcance</small></p>
     <div class="row2">${pend?'<button class="pri" id="ivNew">Descartar o item novo</button>':
       `<button id="ivDrop" ${my&&pk&&P.o===s.i?'':'disabled'}>🗑️ Descartar</button><button class="pri" id="ivOk">${my&&s.ap===0?'Pronto e encerrar':'Pronto'}</button>`}</div>`,[]);
   modalEl.classList.add('inv');
@@ -1149,7 +1169,7 @@ function invScreen(){
   modalEl.querySelectorAll('[data-o] [data-i]').forEach(b=>b.onclick=()=>{
     const o=+b.closest('[data-o]').dataset.o, i=+b.dataset.i;
     if(pend){ if(o===s.i) act({t:'discard',s:s.i,i}); return; }
-    if(!can) return;
+    if(!can){ S.pick=g.surv[o].inv[i]?{o,i}:null; return render(); }
     if(!S.pick){ if(g.surv[o].inv[i]) S.pick={o,i}; return render(); }
     const a=S.pick, z={o,i}; S.pick=null;
     if(a.o===z.o&&a.i===z.i) return render();
@@ -1161,7 +1181,7 @@ function invScreen(){
   });
   on('ivNew',()=>act({t:'discard',s:s.i,i:-1}));
   on('ivDrop',()=>{ const i=S.pick.i; S.pick=null; act({t:'drop',s:s.i,i}); });
-  on('ivOk',()=>{ const end=myTurn(s)&&s.ap===0; S.invOpen=null; S.pick=null; closeModal(); if(end) act({t:'end',s:s.i}); else render(); });
+  on('ivOk',()=>{ const end=myTurn(s)&&s.ap===0; S.novo=null; S.invOpen=null; S.pick=null; closeModal(); if(end) act({t:'end',s:s.i}); else render(); });
 }
 function endScreen(){
   if(S.shownEnd) return; S.shownEnd=true;
@@ -1228,7 +1248,7 @@ function tap(ev){
     [...o.map(v=>()=>{ closeModal(); go(v.a); }),closeModal]);
 }
 document.addEventListener('keydown',e=>{
-  if(!S||!$('cv')||modalEl) return;
+  if(!S||!$('cv')||modalEl||tutEl) return;
   const k=e.key.toLowerCase(), g=S.g, s=g.surv[S.sel];
   const dir={arrowup:-g.W,arrowdown:g.W,arrowleft:-1,arrowright:1}[k];
   if(dir){ e.preventDefault(); const c=s.c+dir; if(around(g.W,g.H,s.c).includes(c)){ const o=options(c).find(v=>v.a.t==='move'||v.a.t==='door'); if(o) act(o.a); } }
@@ -1349,6 +1369,77 @@ function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSi
 function label(x,t,px,py,s,col){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
+/* Tutorial ilustrado (botão "?" na partida): desenhos com a própria arte do jogo e pouco texto. */
+const TW=320, TH=200;
+function tRect(x,a,b,w,h,f,s){ x.beginPath(); x.roundRect(a,b,w,h,6); if(f){ x.fillStyle=f; x.fill(); } if(s){ x.strokeStyle=s; x.lineWidth=2; x.stroke(); } }
+function tGrid(x,x0,y0,cols,rows,sz,fill){ for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){ x.fillStyle=fill||'#2b302e'; x.fillRect(x0+i*sz,y0+j*sz,sz-2,sz-2); } }
+function tArrow(x,x1,y1,x2,y2,col){ const a=Math.atan2(y2-y1,x2-x1); x.strokeStyle=x.fillStyle=col; x.lineWidth=4; x.beginPath(); x.moveTo(x1,y1); x.lineTo(x2,y2); x.stroke();
+  x.beginPath(); x.moveTo(x2+Math.cos(a)*7,y2+Math.sin(a)*7); x.lineTo(x2+Math.cos(a+2.4)*9,y2+Math.sin(a+2.4)*9); x.lineTo(x2+Math.cos(a-2.4)*9,y2+Math.sin(a-2.4)*9); x.fill(); }
+function tDie(x,cx,cy,v,ok){ tRect(x,cx-17,cy-17,34,34,ok?'#f4efe2':'#5a5f5b'); const P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+  for(const p of P[v]) disc(x,cx-9+(p%3)*9,cy-9+((p/3)|0)*9,3.2,ok?'#181a19':'#22251f'); label(x,ok?'✔':'✖',cx,cy+29,16,ok?'#57c26b':'#e0453a'); }
+const tx=(x,t,a,b,s,c)=>label(x,t,a,b,s||13,c||'#ece8de');
+
+const TUTORIAL=[
+ {t:'Objetivo', p:'Pegue os <b>★ objetivos</b> e leve o grupo até a <b>saída</b>.', d(x){
+   tGrid(x,20,50,7,2,40); for(let i=0;i<3;i++) drawSurv(x,38,62+i*30,13,i);
+   tArrow(x,62,90,128,90,'#57c26b'); disc(x,160,89,18,'#ffd23a'); tx(x,'★',160,90,22,'#1a1a10'); tArrow(x,192,90,240,90,'#57c26b');
+   tRect(x,250,50,48,78,'#1f6b37','#57c26b'); tx(x,'SAÍDA',274,89,11); tx(x,'1º pegar',160,155); tx(x,'2º sair',274,155); }},
+ {t:'O turno', p:'Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem.', d(x){
+   [0,1,2].forEach(i=>{ const cx=40+i*62; if(!i) disc(x,cx,75,26,'#57c26b'); drawSurv(x,cx,75,22,i); for(let k=0;k<3;k++) disc(x,cx-12+k*12,112,5,'#ff912e'); });
+   tArrow(x,190,75,232,75,'#ece8de'); drawZombie(x,268,75,26,'w',0); tx(x,'vez dos sobreviventes',102,150); tx(x,'zumbis',268,150); tx(x,'↻ repete',160,182,14,'#98a098'); }},
+ {t:'Andar e abrir portas', p:'Toque na casa <b>verde</b> para andar (1 ação). Toque na porta <b>laranja</b> para abrir.', d(x){
+   tGrid(x,40,40,3,2,56); drawSurv(x,67,123,18,0);
+   x.setLineDash([7,5]); tRect(x,102,102,44,42,null,'#57c26b'); x.setLineDash([]); tArrow(x,85,123,108,123,'#57c26b');
+   x.fillStyle='#46534c'; x.fillRect(208,40,92,110); x.fillStyle='#0c0d0c'; x.fillRect(206,40,7,110); tRect(x,203,75,13,40,'#e58a2e');
+   tx(x,'👆',124,160,26); tx(x,'👆',212,135,26); tx(x,'🪓 🪝 🔨 🪚 abrem portas',160,188,13,'#98a098'); }},
+ {t:'Atacar', p:'Toque no zumbi. Cada dado que acerta derruba <b>um</b> zumbi.', d(x){
+   drawSurv(x,40,60,20,1); tArrow(x,66,60,114,60,'#ff912e'); drawZombie(x,150,60,24,'w',0); drawZombie(x,195,60,24,'w',2);
+   tx(x,'arma na mão · acerta com 4+',160,108,13,'#98a098'); tDie(x,120,142,5,true); tDie(x,190,142,2,false); }},
+ {t:'Alcance', p:'O número é a distância em casas, <b>em linha reta</b>. 0 é a sua casa. Parede e porta fechada bloqueiam.', d(x){
+   tGrid(x,16,50,4,1,74); drawSurv(x,52,86,20,7); [1,2,3].forEach(i=>drawZombie(x,52+i*74,84,20,'w',i));
+   [0,1,2,3].forEach(i=>tx(x,i,52+i*74,136,18,'#ffd23a'));
+   tx(x,'🏹 besta: 1–2 (não atira na própria casa)',160,166,12); tx(x,'🔪 faca: só 0',160,188,12); }},
+ {t:'Encurralado', p:'Com zumbi na sua casa, você <b>não sai</b>. Elimine todos primeiro.', d(x){
+   tRect(x,95,35,130,120,'#4a2a26','#e0453a'); drawSurv(x,135,105,24,2); drawZombie(x,185,80,28,'w',0);
+   tArrow(x,95,95,50,95,'#666'); tx(x,'✖',62,95,34,'#e0453a'); tx(x,'🔒',160,178,24); }},
+ {t:'Os zumbis', p:'❤ vida · 💥 dano. Abominação: granada, Molotov ou dano 3.', d(x){
+   [['w','Lerdo',1,1],['r','Corredor',1,1],['b','Tanque',2,2],['a','Abominação',3,2]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
+     drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
+   tx(x,'age 2x',120,192,11,'#ffd23a'); }},
+ {t:'Procurar itens', p:'Só <b>dentro das casas</b>. Depois de procurar, organizar é grátis.', d(x){
+   x.fillStyle='#46534c'; x.fillRect(25,35,105,105); x.strokeStyle='#0c0d0c'; x.lineWidth=7; x.strokeRect(25,35,105,105);
+   drawSurv(x,62,95,19,3); tx(x,'🔍',100,70,30); tArrow(x,142,88,178,88,'#57c26b');
+   const slot=(a,b,i)=>{ tRect(x,a,b,34,34,'#252b27','#6c776f'); tx(x,i,a+17,b+18,18); };
+   slot(192,40,'✋'); slot(232,40,'✋'); slot(272,40,'🛡️'); for(let i=0;i<6;i++) slot(192+(i%3)*40,86+((i/3)|0)*40,'·');
+   tx(x,'2 mãos · 1 armadura · 6 na mochila',160,184,12,'#98a098'); }},
+ {t:'Ler um item', p:'No 🎒 Inventário, cada item mostra estes números.', d(x){
+   tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 Besta',160,30,17); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
+   [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(b,150,y); }); }},
+ {t:'Experiência', p:'Zumbis mortos dão XP e novas habilidades. Quanto mais forte o grupo, mais zumbis.', d(x){
+   [['Azul','#5aa0e8','início'],['Amarelo','#f1cf3c','+1 ação'],['Laranja','#ff912e','habilidade'],['Verm.','#ef4a3d','habilidade']].forEach(([n,c,g],i)=>{
+     const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111'); tx(x,g,a+34,183,11); });
+   drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
+];
+
+let tutEl=null, tutPage=0;
+function openTutorial(){
+  closeTutorial(); tutPage=0; tutEl=document.createElement('div'); tutEl.id='tut';
+  tutEl.innerHTML=`<div><div class="th"><h2 id="tTit"></h2><button id="tX" aria-label="Fechar">✕</button></div><canvas id="tCv"></canvas><p id="tTxt"></p>
+    <div class="tn"><button id="tPrev" aria-label="Anterior">‹</button><span id="tDots"></span><button id="tNext" class="pri"></button></div></div>`;
+  document.body.appendChild(tutEl);
+  $('tX').onclick=closeTutorial; $('tPrev').onclick=()=>tutGo(-1); $('tNext').onclick=()=>tutPage<TUTORIAL.length-1?tutGo(1):closeTutorial();
+  let x0=null; const cv=$('tCv'); cv.onpointerdown=e=>x0=e.clientX; cv.onpointerup=e=>{ if(x0!=null&&Math.abs(e.clientX-x0)>40) tutGo(e.clientX<x0?1:-1); x0=null; };
+  tutGo(0);
+}
+function closeTutorial(){ tutEl?.remove(); tutEl=null; }
+function tutGo(n){
+  tutPage=Math.max(0,Math.min(TUTORIAL.length-1,tutPage+n)); const P=TUTORIAL[tutPage], cv=$('tCv'), r=2;
+  cv.width=TW*r; cv.height=TH*r; const x=cv.getContext('2d'); x.scale(r,r); P.d(x);
+  $('tTit').textContent=P.t; $('tTxt').innerHTML=P.p; $('tPrev').disabled=!tutPage;
+  $('tNext').textContent=tutPage<TUTORIAL.length-1?'Próximo ›':'Entendi';
+  $('tDots').textContent=`${tutPage+1} / ${TUTORIAL.length}`;
+}
+
 /* Trilhas originais, geradas em tempo real (sem arquivos de áudio de terceiros):
    musicGraph toca nas partidas; menuGraph, nos menus. */
 let MUS = null, musicOn = store.get('music', true);
@@ -1392,7 +1483,7 @@ function musicGraph(ac, out){
 /* menu: chuva, acordes lentos e uma caixinha de música quebrada */
 function menuGraph(ac, out){
   const master=ac.createGain(); master.gain.value=0.0001; master.connect(out);
-  master.gain.exponentialRampToValueAtTime(1.0, ac.currentTime+3);
+  master.gain.exponentialRampToValueAtTime(1.6, ac.currentTime+1.5);
   const srcs=[];
   const noise=ac.createBuffer(1, ac.sampleRate*3, ac.sampleRate), d=noise.getChannelData(0);
   for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(Math.random()<0.002?3:0.6); // chuva com pingos
@@ -1438,7 +1529,15 @@ function startMusic(){
 }
 function stopMusic(){ clearInterval(musTimer); try{ MUS?.ac.close(); }catch(e){} MUS=null; }
 function toggleMusic(){ musicOn=!musicOn; store.set('music',musicOn); musicOn?startMusic():stopMusic(); }
-document.addEventListener('pointerdown',startMusic,true); // navegadores só tocam áudio depois de um toque
+// navegadores só tocam áudio depois de um toque; no celular vale o fim do toque, não o começo
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,startMusic,true));
+/* tela de entrada: o primeiro toque já liga a música do menu */
+function splash(){
+  if(!musicOn) return;
+  const d=document.createElement('div'); d.id='splash';
+  d.innerHTML='<h1 class="title">Quarteirão<span>Morto</span></h1><p>🔊 Toque para entrar</p>';
+  d.onclick=()=>d.remove(); document.body.appendChild(d);
+}
 document.addEventListener('visibilitychange',()=>{ if(MUS) document.hidden?MUS.ac.suspend():MUS.ac.resume(); });
 
 /* Salas: criar, entrar pelo código, escolher sobreviventes e sincronizar. */
@@ -1455,7 +1554,7 @@ async function createRoom(){
     const sess={me,net:{host:true,code},lobby:{level:0,classic:false,players:[{id:me,picks:[0]}]}}; S=sess;
     sess.net.t=await makeTransport(code,true,m=>hostMsg(sess,m),netFail);
     if(S!==sess){ sess.net.t.close(); return; }
-    hb=setInterval(()=>{ if(!S?.net) return; if(S.g) S.net.t.send({t:'hb',h:1,n:S.acts.length}); else sendLobby(); },2500);
+    hb=setInterval(()=>{ if(!S?.net) return; if(S.g) S.net.t.send({t:'hb',h:1,n:S.acts.length,s:S.cfg.seed}); else sendLobby(); },2500);
     lobbyScreen();
   }catch(e){ S=null; screen(`<p class="msg">${esc(e.message)}</p><div class="stack"><button id="bk">Voltar</button></div>`); on('bk',menu); }
 }
@@ -1500,9 +1599,10 @@ function guestMsg(sess,m){
   else if(!S.lobby) return;
   else if(m.t==='start'){ startGame(m.cfg); }
   else if(m.t==='act'){ if(!S.g) return; if(m.n===S.acts.length+1){ apply(S.g,m.a); S.acts.push(m.a); after(); } else if(m.n>S.acts.length) need(); }
-  else if(m.t==='hb'){ if(!S.g||m.n>S.acts.length) need(); }
+  else if(m.t==='hb'){ if(S.g&&m.s!==S.cfg.seed) S.net.t.send({t:'need',from:S.me,n:0}); // perdeu o início de uma partida nova
+    else if(!S.g||m.n>S.acts.length) need(); }
   else if(m.t==='log'&&m.to===S.me){
-    if(!S.g||m.from===0) { if(!S.g||S.acts.length<m.acts.length) startGame(m.cfg,m.acts); }
+    if(!S.g||m.from===0) { if(!S.g||S.cfg.seed!==m.cfg.seed||S.acts.length<m.acts.length) startGame(m.cfg,m.acts); }
     else if(m.from===S.acts.length){ m.acts.forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[]; after(); }
     if(m.total>S.acts.length) need();
   }
@@ -1527,8 +1627,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:8,cfg:S.cfg,acts:S.acts} : {});
-const boot=d=>{ d&&d.cfg&&d.v===8 ? resume(d) : menu(); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:9,cfg:S.cfg,acts:S.acts} : {});
+const boot=d=>{ d&&d.cfg&&d.v===9 ? resume(d) : (menu(), splash()); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
