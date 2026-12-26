@@ -98,7 +98,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '1.8';
+const VERSAO = '1.9';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -407,7 +407,7 @@ function zombiePhase(g){
   active.forEach(c=>{ if(!g.over) spawnCard(g,c,d); });
   if(g.over) return;
   g.noise={}; g.turn++;
-  for(const s of alive(g)){ s.used={}; s.done=false; s.ap=maxAp(s); }
+  for(const s of alive(g)){ s.used={}; s.lastSearch=null; s.done=false; s.ap=maxAp(s); }
   log(g,`— Turno ${g.turn} —`);
   checkOver(g);
 }
@@ -504,7 +504,8 @@ function doorTool(s){ const h=s.inv.slice(0,HANDS).filter(k=>k&&ITEMS[k].door).m
 function molotovSlots(s){ const a=s.inv.indexOf('gasolina'), b=s.inv.indexOf('garrafa'); return a>=0&&b>=0?[a,b]:null; }
 function inRange(g,s,c,min,max){ const d=distLine(g,s.c,c); return d>=min && d<=max; }
 
-/* não se procura duas vezes seguidas na mesma casa: é preciso sair dela e voltar (outro sobrevivente pode) */
+/* no mesmo turno não se procura duas vezes seguidas na mesma casa (sair e voltar libera; outro sobrevivente pode);
+   no turno seguinte tudo reseta */
 const fresh = (g,s) => !!g.cells[s.c].room && s.lastSearch!==s.c && !zIn(g,s.c).length;
 function canSearch(g,s){ return fresh(g,s) && canPay(s,'search'); }
 /* a vez é sempre de um só: o primeiro vivo, na ordem da equipe, que ainda não jogou */
@@ -936,7 +937,7 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   leaveRoom(); S=null;
-  const save=store.get('save7',null);
+  const save=store.get('save8',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
@@ -949,7 +950,7 @@ function howTo(){
   screen(`<div class="bar"><button id="bk">←</button><h2>Como jogar</h2></div>
   <h3>O turno</h3><p>Joga um sobrevivente de cada vez, na ordem da equipe, com 3 ações. A vez passa quando as ações acabam ou em "Encerrar vez". Depois de todos, os zumbis agem e novos surgem nas casas vermelhas.</p>
   <h3>Controles</h3><p>Toque numa zona verde para andar e numa porta marrom para abrir (precisa de pé de cabra, machado, marreta ou motosserra na mão). Toque em zumbis para atacar. As armas atacam quando estão nas mãos. Arraste o mapa para olhar em volta, use dois dedos para zoom e o botão 🗺️ para ver tudo.</p>
-  <h3>Ações</h3><p>Com zumbi na mesma casa você não pode sair: elimine todos antes (só a habilidade Escorregadio escapa). Procurar gasta 1 ação, só em ambientes internos e sem zumbis, e dá 1 item. Ninguém procura duas vezes seguidas na mesma casa: saia e volte (outro sobrevivente pode procurar nela). Depois de procurar, organizar o inventário é grátis: 2 mãos, 1 armadura e 6 na mochila. Fora da busca, organizar custa 1 ação; descartar é sempre grátis.</p>
+  <h3>Ações</h3><p>Com zumbi na mesma casa você não pode sair: elimine todos antes (só a habilidade Escorregadio escapa). Procurar gasta 1 ação, só em ambientes internos e sem zumbis, e dá 1 item. No mesmo turno, ninguém procura duas vezes seguidas na mesma casa: saia e volte (outro sobrevivente pode procurar nela). No turno seguinte dá para procurar de novo. Depois de procurar, organizar o inventário é grátis: 2 mãos, 1 armadura e 6 na mochila. Fora da busca, organizar custa 1 ação; descartar é sempre grátis.</p>
   <h3>Combate</h3><p>Cada dado igual ou maior que a precisão acerta. Tiros atingem primeiro Abominação e Tanques, depois Lerdos, depois Corredores. Errar um tiro em zona com aliado o fere.</p>
   <h3>Zumbis</h3><p>Lerdo: 1 de vida, 1 de dano. Corredor: 1 de vida, 1 de dano, age 2 vezes. Tanque: 2 de vida, 2 de dano. Abominação: 3 de vida, 2 de dano; morre com granada, Molotov (gasolina + garrafa) ou dano 3 (arma de dano 2 + habilidade de +1 dano). Eles vão até quem veem; se não veem ninguém, seguem o barulho.</p>
   <h3>Experiência</h3><p>Zumbis mortos dão XP: Amarelo (${LEVELS_XP[1]}) +1 ação, Laranja (${LEVELS_XP[2]}) e Vermelho (${LEVELS_XP[3]}) novas habilidades. Quanto maior o maior nível do grupo, mais zumbis surgem. Tudo zera a cada fase.</p>`);
@@ -994,7 +995,7 @@ function startGame(cfg,acts){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save7',null); else store.set('save7',{cfg:S.cfg,acts:S.acts}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save8',null); else store.set('save8',{cfg:S.cfg,acts:S.acts}); }
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
 function ownerName(s){ if(!S.net) return ''; if(mine(s)) return 'você'; return 'Jogador '+([...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
@@ -1090,7 +1091,7 @@ function render(){
   const B=(id,ic,tx,sub,en,cls)=>`<button id="${id}" class="${cls||''}" ${en?'':'disabled'}><span>${ic}</span>${tx}<small>${sub}</small></button>`;
   const fim=my&&s.ap===0;
   $('acts').innerHTML=
-    B('aSearch','🔍','Procurar',my&&s.lastSearch===s.c?'saia e volte':!g.cells[s.c].room?'só dentro':'1 ação',my&&canSearch(g,s))+
+    B('aSearch','🔍','Procurar',my&&s.lastSearch===s.c?'já procurou':!g.cells[s.c].room?'só dentro':'1 ação',my&&canSearch(g,s))+
     B('aTake','⭐','Pegar','1 ação',my&&obj&&!zIn(g,s.c).length&&s.ap>0,obj&&my?'hl':'')+
     B('aInv','🎒','Inventário',my&&s.used.reorg?'grátis':'ver / trocar',s.hp>0)+
     (medT?B('aHeal','➕','Curar','grátis',my):B('aNoise','📢','Barulho','1 ação',my&&s.ap>0))+
@@ -1526,8 +1527,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:7,cfg:S.cfg,acts:S.acts} : {});
-const boot=d=>{ d&&d.cfg&&d.v===7 ? resume(d) : menu(); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:8,cfg:S.cfg,acts:S.acts} : {});
+const boot=d=>{ d&&d.cfg&&d.v===8 ? resume(d) : menu(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
