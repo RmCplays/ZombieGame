@@ -98,7 +98,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '1.7';
+const VERSAO = '1.8';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -268,14 +268,13 @@ function open(g,a,b){ const A=g.cells[a],B=g.cells[b]; if(A.block||B.block) retu
 const neighbors = (g,i) => around(g.W,g.H,i).filter(j=>open(g,i,j));
 const closedDoors = (g,i) => around(g.W,g.H,i).filter(j=>g.doors[ekey(i,j)]===false);
 
-/* linha de visão: reta; ruas até o fim (curta no escuro); envolvendo prédio, só a zona vizinha */
+/* linha de visão: reta, até parede, obstáculo ou porta fechada (curta no escuro) */
 function distLine(g,a,b){
   if(a===b) return 0;
   const A=g.cells[a],B=g.cells[b]; if(A.x!==B.x && A.y!==B.y) return -1;
   const step = A.x===B.x ? (B.y>A.y?g.W:-g.W) : (B.x>A.x?1:-1);
-  let c=a, d=0, indoor=!!A.room;
-  while(c!==b){ const n=c+step; if(!open(g,c,n)) return -1; c=n; d++; if(g.cells[c].room) indoor=true; }
-  if(indoor && d>1) return -1;
+  let c=a, d=0;
+  while(c!==b){ const n=c+step; if(!open(g,c,n)) return -1; c=n; d++; }
   if(g.dark && d>2) return -1;
   return d;
 }
@@ -937,7 +936,7 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   leaveRoom(); S=null;
-  const save=store.get('save6',null);
+  const save=store.get('save7',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
@@ -995,7 +994,7 @@ function startGame(cfg,acts){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save6',null); else store.set('save6',{cfg:S.cfg,acts:S.acts}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save7',null); else store.set('save7',{cfg:S.cfg,acts:S.acts}); }
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
 function ownerName(s){ if(!S.net) return ''; if(mine(s)) return 'você'; return 'Jogador '+([...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
@@ -1185,10 +1184,18 @@ function itemInfo(s,i){
 }
 /* ---------- toque no tabuleiro ---------- */
 let view={x:0,y:0,s:50};
+const chosenWeapon = s => S.slot!=null && S.slot<HANDS && !!weapon(s,S.slot);
+const reach = I => I.k==='melee' ? 'só na própria casa' : I.min===I.max ? `a ${I.min} casa(s)` : `de ${I.min} a ${I.max} casas`;
+/* explica por que não dá para atacar o zumbi tocado */
+function whyNot(g,s,c){
+  const list=(chosenWeapon(s)?[S.slot]:[0,1]).map(i=>weapon(s,i)).filter(Boolean);
+  if(!list.length) return 'Coloque uma arma na mão para atacar.';
+  return 'Fora de alcance. '+list.map(I=>`${I.n}: ${reach(I)}`).join(' · ')+' (em linha reta).';
+}
 function options(c){
   const g=S.g, s=g.surv[S.sel], o=[];
   if(!myTurn(s)) return o;
-  const slots = S.slot!=null&&ITEMS[s.inv[S.slot]]&&targetsFor(g,s,S.slot).length ? [S.slot] : [0,1];
+  const slots = chosenWeapon(s) ? [S.slot] : S.slot!=null&&ITEMS[s.inv[S.slot]]&&targetsFor(g,s,S.slot).length ? [S.slot] : [0,1];
   let best=null;
   for(const i of slots){ const k=s.inv[i]; if(!k||!targetsFor(g,s,i).includes(c)) continue;
     const I=ITEMS[k], throwing=I.k==='throw'||I.k==='part';
@@ -1212,6 +1219,7 @@ function tap(ev){
   if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
     if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent='Há zumbi na sua casa: elimine todos antes de sair.';
     if(closedDoors(g,s.c).includes(c)&&!doorTool(s)) $('toast').textContent='Precisa de pé de cabra, machado, marreta ou motosserra na mão.';
+    if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=whyNot(g,s,c);
     S.slot=null; render(); return; }
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
   if(o.length===1) return go(o[0].a);
@@ -1340,22 +1348,24 @@ function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSi
 function label(x,t,px,py,s,col){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
-/* Trilha ambiente original, gerada em tempo real (sem arquivos de áudio de terceiros). */
+/* Trilhas originais, geradas em tempo real (sem arquivos de áudio de terceiros):
+   musicGraph toca nas partidas; menuGraph, nos menus. */
 let MUS = null, musicOn = store.get('music', true);
 function musicGraph(ac, out){
   const master=ac.createGain(); master.gain.value=0.0001; master.connect(out);
   master.gain.exponentialRampToValueAtTime(0.5, ac.currentTime+4);
   const noise=ac.createBuffer(1, ac.sampleRate*4, ac.sampleRate), d=noise.getChannelData(0);
   let last=0; for(let i=0;i<d.length;i++){ last=(last+0.04*(Math.random()*2-1))/1.02; d[i]=last*3; }
-  const lfo=(freq,depth,param)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g).connect(param); o.start(); };
+  const srcs=[];
+  const lfo=(freq,depth,param)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g).connect(param); o.start(); srcs.push(o); };
   // zumbido grave e desafinado
   const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=360; lp.Q.value=3; lfo(0.043,170,lp.frequency);
   const drone=ac.createGain(); drone.gain.value=0.11; lp.connect(drone).connect(master); lfo(0.07,0.04,drone.gain);
-  for(const [f,t] of [[55,'sawtooth'],[55.35,'sawtooth'],[82.4,'triangle'],[110.6,'sawtooth']]){ const o=ac.createOscillator(); o.type=t; o.frequency.value=f; o.connect(lp); o.start(); }
+  for(const [f,t] of [[55,'sawtooth'],[55.35,'sawtooth'],[82.4,'triangle'],[110.6,'sawtooth']]){ const o=ac.createOscillator(); o.type=t; o.frequency.value=f; o.connect(lp); o.start(); srcs.push(o); }
   // vento
   const wind=ac.createBufferSource(); wind.buffer=noise; wind.loop=true;
   const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=1.4; lfo(0.09,260,bp.frequency);
-  const wg=ac.createGain(); wg.gain.value=0.13; lfo(0.053,0.08,wg.gain); wind.connect(bp).connect(wg).connect(master); wind.start();
+  const wg=ac.createGain(); wg.gain.value=0.13; lfo(0.053,0.08,wg.gain); wind.connect(bp).connect(wg).connect(master); wind.start(); srcs.push(wind);
   // eco para os sons distantes
   const echo=ac.createDelay(1.5), fb=ac.createGain(), el=ac.createBiquadFilter(); echo.delayTime.value=0.47; fb.gain.value=0.45; el.type='lowpass'; el.frequency.value=1400;
   echo.connect(el).connect(fb).connect(echo); el.connect(master);
@@ -1366,7 +1376,7 @@ function musicGraph(ac, out){
     src.connect(g); g.connect(master); g.connect(echo); o.start(at); o.stop(at+dur+0.1); };
   const SCALE=[220,233.1,261.6,293.7,329.6,349.2,415.3]; // lá menor, tensa
   let next=ac.currentTime+1, beat=0;
-  return { master, schedule(until){
+  return { master, srcs, schedule(until){
     while(next<until){
       // batida de coração lenta
       note(72,next,0.22,'sine',0.2,44); note(64,next+0.3,0.2,'sine',0.13,40);
@@ -1378,11 +1388,52 @@ function musicGraph(ac, out){
     }
   } };
 }
+/* menu: chuva, acordes lentos e uma caixinha de música quebrada */
+function menuGraph(ac, out){
+  const master=ac.createGain(); master.gain.value=0.0001; master.connect(out);
+  master.gain.exponentialRampToValueAtTime(1.0, ac.currentTime+3);
+  const srcs=[];
+  const noise=ac.createBuffer(1, ac.sampleRate*3, ac.sampleRate), d=noise.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(Math.random()<0.002?3:0.6); // chuva com pingos
+  const rain=ac.createBufferSource(); rain.buffer=noise; rain.loop=true;
+  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=900;
+  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4200;
+  const rg=ac.createGain(); rg.gain.value=0.05; rain.connect(hp).connect(lp).connect(rg).connect(master); rain.start(); srcs.push(rain);
+  const echo=ac.createDelay(1.5), fb=ac.createGain(), el=ac.createBiquadFilter(); echo.delayTime.value=0.62; fb.gain.value=0.5; el.type='lowpass'; el.frequency.value=2000;
+  echo.connect(el).connect(fb).connect(echo); el.connect(master);
+  const note=(f,at,dur,type,vol,attack,wet)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+attack); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    o.connect(g); g.connect(master); if(wet) g.connect(echo); o.start(at); o.stop(at+dur+0.1); };
+  const CHORDS=[[73.4,110,174.6],[58.3,116.5,146.8],[98,146.8,233.1],[55,110,138.6]]; // Ré menor, Si bemol, Sol menor, Lá
+  const TUNE=[[587,0,698,880],[932,0,880,698],[784,0,932,587],[659,554,0,440]];       // 0 = pausa
+  let next=ac.currentTime+0.3, bar=0;
+  return { master, srcs, schedule(until){
+    while(next<until){
+      const i=bar%4;
+      CHORDS[i].forEach(f=>{ note(f,next,5.6,'triangle',0.07,1.8); note(f*1.006,next,5.6,'sine',0.05,2.2); });
+      TUNE[i].forEach((f,k)=>{ if(!f || (bar%8>=4 && k===2)) return; const at=next+k*1.2+Math.random()*0.05, det=1+(Math.random()-0.5)*0.008;
+        note(f*det,at,2.2,'sine',0.085,0.01,true); note(f*det*3.01,at,0.5,'sine',0.014,0.005,true); });
+      if(bar%6===5) note(46,next+2.4,3.5,'sine',0.22,0.4); // trovão distante
+      bar++; next+=4.8;
+    }
+  } };
+}
 let musTimer=0;
+const wantedTrack = () => document.getElementById('cv') ? 'game' : 'menu';
+/* troca suave entre a trilha do menu e a da partida, no mesmo contexto de áudio */
+function tickMusic(){
+  if(!MUS || MUS.ac.state!=='running') return;
+  const {ac}=MUS, track=wantedTrack();
+  if(track!==MUS.track){ const old=MUS.gr; if(old){ const t=ac.currentTime; old.master.gain.cancelScheduledValues(t);
+      old.master.gain.setValueAtTime(old.master.gain.value||0.0001,t); old.master.gain.exponentialRampToValueAtTime(0.0001,t+1.5);
+      setTimeout(()=>{ old.srcs.forEach(s=>{ try{s.stop()}catch(e){} }); old.master.disconnect(); },1700); }
+    MUS.track=track; MUS.gr=(track==='game'?musicGraph:menuGraph)(ac,ac.destination); }
+  MUS.gr.schedule(ac.currentTime+4);
+}
 function startMusic(){
   if(!musicOn || MUS) { MUS?.ac.resume(); return; }
-  try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const gr=musicGraph(ac,ac.destination); MUS={ac,gr}; ac.resume();
-    gr.schedule(ac.currentTime+4); musTimer=setInterval(()=>{ if(ac.state==='running') gr.schedule(ac.currentTime+4); },1000); }catch(e){ MUS=null; }
+  try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); MUS={ac,gr:null,track:null};
+    ac.resume().then(tickMusic); musTimer=setInterval(tickMusic,400); }catch(e){ MUS=null; }
 }
 function stopMusic(){ clearInterval(musTimer); try{ MUS?.ac.close(); }catch(e){} MUS=null; }
 function toggleMusic(){ musicOn=!musicOn; store.set('music',musicOn); musicOn?startMusic():stopMusic(); }
@@ -1475,8 +1526,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:6,cfg:S.cfg,acts:S.acts} : {});
-const boot=d=>{ d&&d.cfg&&d.v===6 ? resume(d) : menu(); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:7,cfg:S.cfg,acts:S.acts} : {});
+const boot=d=>{ d&&d.cfg&&d.v===7 ? resume(d) : menu(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
