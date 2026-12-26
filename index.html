@@ -46,10 +46,15 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 #board{flex:1;min-height:0;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #toast{position:absolute;left:8px;right:8px;bottom:6px;pointer-events:none;text-align:center;font-size:12.5px;text-shadow:0 1px 3px #000,0 0 6px #000}
-#dice{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:12px;padding:7px 10px;text-align:center;pointer-events:none;font-size:12px;white-space:nowrap}
-.die{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:6px;background:#eee;color:#111;font-weight:800;margin:2px;font-size:15px;animation:tumble .35s ease-out}
+#dice{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(320px,94%);background:#0b0c0bee;border:1px solid var(--acc);border-radius:14px;padding:9px 10px;text-align:center;pointer-events:none;font-size:12px;z-index:6}
+#dice[hidden]{display:none}
+.dtitle{font-weight:700;font-size:13px;margin-bottom:5px}
+.dstats{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.dstats span{background:var(--panel);border-radius:8px;padding:3px 9px;color:var(--mut);font-size:11px}.dstats b{display:block;color:var(--tx);font-size:17px}
+.dres{margin-top:5px;font-weight:700;color:var(--mut)}.dres.ok{color:var(--green)}.dres.no{color:var(--red)}
+.die{display:inline-block;width:34px;height:34px;line-height:32px;border-radius:8px;background:#eee;color:#111;font-weight:800;margin:3px;font-size:18px}
+.die.rolling{font-size:30px;animation:tumble .25s linear infinite}
 .die.hit{background:var(--green)}.die.miss{background:#777}
-@keyframes tumble{from{transform:rotate(-200deg) scale(.3)}}
+@keyframes tumble{to{transform:rotate(360deg)}}
 #hud{border-top:1px solid var(--line);background:#171a19;padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px}
 #team{display:flex;gap:6px;overflow-x:auto}
 .chip{flex:1 0 82px;max-width:150px;padding:4px 5px;display:flex;gap:5px;align-items:center;text-align:left;font-size:11px;line-height:1.25}
@@ -79,7 +84,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '1.3';
+const VERSAO = '1.4';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -125,7 +130,7 @@ const SKILLS = {
   livreMov:   {n:'Movimento grátis',  d:'1 movimento grátis por turno.'},
   vasculha:   {n:'Vasculhadora',      d:'A busca encontra 2 itens.'},
   duro:       {n:'Casca grossa',      d:'Vida máxima +1.'},
-  liso:       {n:'Escorregadio',      d:'Sai de zonas com zumbis sem custo extra.'},
+  liso:       {n:'Escorregadio',      d:'Pode sair de casas que têm zumbis.'},
   mira:       {n:'Franco-atirador',   d:'Escolhe os alvos e nunca acerta aliados.'},
   dadoCorpo:  {n:'+1 dado corpo a corpo', d:'Rola 1 dado a mais corpo a corpo.'},
   danoCorpo:  {n:'+1 dano corpo a corpo', d:'Golpes causam +1 de dano.'},
@@ -435,12 +440,13 @@ function attack(g,s,slot,c){
   const W=weapon(s,slot); const melee=W.k==='melee';
   const dice=roll(g,s,W.dice,W.acc,W.bonus);
   const hits=dice.filter(v=>v+W.bonus>=W.acc).length;
-  fx(g,{k:'roll',c,from:s.c,s:s.i,dice,need:W.acc-W.bonus,w:W.id,melee});
+  const ev={k:'roll',c,from:s.c,s:s.i,dice,need:W.acc-W.bonus,w:W.id,melee,dmg:W.dmg,hits}; fx(g,ev);
   if(W.noisy) g.noise[s.c]=(g.noise[s.c]||0)+1;
   const k=resolveHits(g,s,c,hits,W.dmg, melee||has(s,'mira'));
+  ev.kills=k;
   log(g,`${CHARS[s.char].n} usou ${W.n}: ${hits} acerto(s), ${k} morto(s).`);
   if(!melee && !has(s,'mira')){ // fogo amigo: erros acertam sobreviventes na zona alvo
-    let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; hurt(g,o,'fogo amigo'); }
+    let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; ev.friendly=true; hurt(g,o,'fogo amigo'); }
   }
 }
 function blast(g,s,c,dmg){
@@ -455,7 +461,8 @@ function canPay(s,kind,cost){ cost=cost??1; return (freeAvail(s,kind) && s.ap>=c
 function pay(s,kind,cost){ cost=cost??1;
   if(freeAvail(s,kind)){ s.used[kind]=true; cost--; }
   s.ap-=cost; }
-function moveCost(g,s){ return 1 + (has(s,'liso')?0:zIn(g,s.c).length); }
+/* com zumbi na mesma casa não se sai dela (só quem é Escorregadio) */
+function canLeave(g,s){ return has(s,'liso') || !zIn(g,s.c).length; }
 function give(s,k){ const i=s.inv.indexOf(null); if(i>=0) s.inv[i]=k; else s.pend.push(k); }
 function doorTool(s){ const h=s.inv.slice(0,HANDS).filter(k=>k&&ITEMS[k].door).map(k=>ITEMS[k].door);
   return h.includes('quiet')?'quiet':h.length?'loud':null; }
@@ -497,9 +504,8 @@ function apply(g,a){
 
   switch(a.t){
   case 'move': {
-    if(!neighbors(g,s.c).includes(a.c)) return false;
-    const cost=moveCost(g,s); if(!canPay(s,'move',cost)) return false;
-    pay(s,'move',cost); s.c=a.c; return done(); }
+    if(!neighbors(g,s.c).includes(a.c) || !canLeave(g,s) || !canPay(s,'move')) return false;
+    pay(s,'move'); s.c=a.c; return done(); }
   case 'door': {
     const tool=doorTool(s); if(!tool || !closedDoors(g,s.c).includes(a.c) || !canPay(s,'door')) return false;
     pay(s,'door'); g.doors[ekey(s.c,a.c)]=true; if(tool==='loud') g.noise[s.c]=(g.noise[s.c]||0)+1;
@@ -539,8 +545,8 @@ function apply(g,a){
     if(what==='molotov') blast(g,s,a.c,9);
     else if(what==='granada') blast(g,s,a.c,2);
     else if(what==='rojao'){ g.noise[a.c]=(g.noise[a.c]||0)+5; }
-    else { const d=roll(g,s,2,4,0); fx(g,{k:'roll',c:a.c,from:s.c,s:s.i,dice:d,need:4,w:'facas'});
-      resolveHits(g,s,a.c,d.filter(v=>v>=4).length,1,has(s,'mira')); }
+    else { const d=roll(g,s,2,4,0), hits=d.filter(v=>v>=4).length, ev={k:'roll',c:a.c,from:s.c,s:s.i,dice:d,need:4,w:'facas',dmg:1,hits}; fx(g,ev);
+      ev.kills=resolveHits(g,s,a.c,hits,1,has(s,'mira')); }
     if(what!=='facas') g.noise[a.c]=(g.noise[a.c]||0)+1;
     return done(); }
   case 'use': {
@@ -845,7 +851,7 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   leaveRoom(); S=null;
-  const save=store.get('save2',null);
+  const save=store.get('save3',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
@@ -857,7 +863,7 @@ function howTo(){
   screen(`<div class="bar"><button id="bk">←</button><h2>Como jogar</h2></div>
   <h3>O turno</h3><p>Cada sobrevivente tem 3 ações. Quando todos terminam, os zumbis agem e novos surgem nas zonas vermelhas.</p>
   <h3>Controles</h3><p>Toque numa zona verde para andar e numa porta marrom para abrir (precisa de pé de cabra, machado, marreta ou motosserra na mão). Toque em zumbis para atacar. Os 2 primeiros espaços são as mãos.</p>
-  <h3>Ações</h3><p>Sair de uma zona com zumbis custa +1 ação por zumbi. A busca só vale dentro de prédios, sem zumbis, 1x por turno. Reorganizar a mochila custa 1 ação.</p>
+  <h3>Ações</h3><p>Com zumbi na mesma casa você não pode sair: elimine todos antes (só a habilidade Escorregadio escapa). A busca só vale dentro de prédios, sem zumbis, 1x por turno. Reorganizar a mochila custa 1 ação.</p>
   <h3>Combate</h3><p>Cada dado igual ou maior que a precisão acerta. Tiros atingem primeiro Abominação e Tanques, depois Lerdos, depois Corredores. Errar um tiro em zona com aliado o fere.</p>
   <h3>Zumbis</h3><p>Lerdo: 1 de dano mata. Corredor: age 2 vezes. Tanque: precisa de dano 2. Abominação: dano 3 ou Molotov (gasolina + garrafa). Eles vão até quem veem; se não veem ninguém, seguem o barulho.</p>
   <h3>Experiência</h3><p>Zumbis mortos dão XP: Amarelo (${LEVELS_XP[1]}) +1 ação, Laranja (${LEVELS_XP[2]}) e Vermelho (${LEVELS_XP[3]}) novas habilidades. Quanto maior o maior nível do grupo, mais zumbis surgem. Tudo zera a cada fase.</p>`);
@@ -894,7 +900,7 @@ function teamSelect(level){
 /* ---------- sessão ---------- */
 function startGame(cfg,acts){
   const me=S?.me||null;
-  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],shownEnd:false};
+  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],shownEnd:false};
   (acts||[]).forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[];
   S.sel=Math.max(0,S.g.surv.findIndex(s=>mine(s)&&s.hp>0&&!s.done));
   buildGameUI();
@@ -902,7 +908,7 @@ function startGame(cfg,acts){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save2',null); else store.set('save2',{cfg:S.cfg,acts:S.acts}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save3',null); else store.set('save3',{cfg:S.cfg,acts:S.acts}); }
 const mine = s => !S.net || s.owner===S.me;
 /* toda jogada passa por aqui */
 function act(a){
@@ -918,28 +924,42 @@ function commit(a){
 }
 function after(){
   const g=S.g;
-  for(const e of g.fx) effect(e);
+  const rolled=g.fx.some(e=>e.k==='roll');
+  for(const e of g.fx) effect(e,rolled?ROLL_MS:0);
   const cur=g.surv[S.sel];
   if(!cur||cur.hp<=0||cur.done||!mine(cur)){ const n=g.surv.find(s=>mine(s)&&s.hp>0&&!s.done)||g.surv.find(s=>mine(s)&&s.hp>0); if(n) S.sel=n.i; S.slot=null; }
   if(S.slot!=null && !g.surv[S.sel].inv[S.slot]) S.slot=null;
   persist(); render();
 }
-function effect(e){
+function effect(e,wait){
   const now=performance.now();
   if(e.k==='roll'){ showDice(e); sfx(e.melee?'hit':'shot'); }
   else if(e.k==='throw'){ sfx(e.item==='facas'?'hit':'boom'); S.flash.push({c:e.c,t:now,col:'#ff9a1f',d:700}); }
   else if(e.k==='hurt'){ sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:800,txt:'-1'}); }
-  else if(e.k==='kill') S.flash.push({c:e.c,t:now,col:'#8c1d12',d:600,txt:'✖'});
+  else if(e.k==='kill'){ S.flash.push({c:e.c,t:now+wait,col:'#8c1d12',d:600,txt:'✖'}); if(wait) S.ghosts.push({id:'g'+(S.ghostN=(S.ghostN||0)+1),t:e.t,c:e.c,until:now+wait}); }
   else if(e.k==='door') sfx('door'); else if(e.k==='loot'||e.k==='take'||e.k==='heal') sfx('loot');
   else if(e.k==='level') sfx('level'); else if(e.k==='phase'){ sfx('phase'); S.flash.push({all:1,t:now,col:'#7a1010',d:900}); }
 }
-let diceTimer=0;
+let diceTimer=0, diceSpin=0;
+const ROLL_MS=1000;
+const PIPS=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 function showDice(e){
-  const d=$('dice'); if(!d) return; d.hidden=false;
-  d.innerHTML=`${ITEMS[e.w].i} ${ITEMS[e.w].n} · acerta ${e.need}+<br>`+e.dice.map(v=>`<span class="die ${v>=e.need?'hit':'miss'}">${v}</span>`).join('');
-  clearTimeout(diceTimer); diceTimer=setTimeout(()=>d.hidden=true,2000);
+  const d=$('dice'); if(!d) return; d.hidden=false; clearTimeout(diceTimer); clearInterval(diceSpin); S.rollUntil=performance.now()+ROLL_MS;
+  d.innerHTML=`<div class="dtitle">${ITEMS[e.w].i} ${CHARS[S.g.surv[e.s].char].n} · ${ITEMS[e.w].n}</div>
+    <div class="dstats"><span><b>${e.dice.length}</b>${e.dice.length>1?'dados':'dado'}</span><span><b>${e.need}+</b>para acertar</span><span><b>${e.dmg}</b>de dano</span></div>
+    <div class="droll">${e.dice.map(()=>'<span class="die rolling">?</span>').join('')}</div><div class="dres">Rolando…</div>`;
+  const faces=[...d.querySelectorAll('.die')], res=d.querySelector('.dres');
+  const spin=()=>faces.forEach(f=>f.textContent=PIPS[1+Math.floor(Math.random()*6)]);
+  spin(); diceSpin=setInterval(spin,80);
+  diceTimer=setTimeout(()=>{ clearInterval(diceSpin);
+    faces.forEach((f,i)=>{ f.textContent=e.dice[i]; f.className='die '+(e.dice[i]>=e.need?'hit':'miss'); });
+    const k=e.kills||0;
+    res.textContent=`${e.hits} ${e.hits===1?'acerto':'acertos'} · ${k} ${k===1?'zumbi morto':'zumbis mortos'}`+(e.hits>k&&k===0?' (dano insuficiente)':'')+(e.friendly?' · fogo amigo!':'');
+    res.className='dres '+(k?'ok':'no'); sfx(k?'hit':'step');
+    if(S&&$('toast')) $('toast').textContent=S.g.log[S.g.log.length-1]||'';
+    diceTimer=setTimeout(()=>d.hidden=true,1500);
+  },ROLL_MS);
 }
-
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
   app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span></div>
@@ -985,7 +1005,7 @@ function render(){
     B('aAll','🧟','Fim turno',alive(g).some(o=>mine(o)&&!o.done));
   on('aSearch',()=>act({t:'search',s:s.i})); on('aTake',()=>act({t:'take',s:s.i})); on('aNoise',()=>act({t:'noise',s:s.i}));
   on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i})); on('aAll',()=>act({t:'endAll',owner:S.net?S.me:null}));
-  $('toast').textContent=g.log[g.log.length-1]||'';
+  $('toast').textContent=performance.now()<S.rollUntil?'':g.log[g.log.length-1]||''; // não entrega o resultado antes dos dados
   if(g.over) return endScreen();
   // escolhas pendentes
   const p=g.surv.find(o=>mine(o)&&o.hp>0&&(o.pend.length||pendingSkill(o)));
@@ -1012,7 +1032,7 @@ function endScreen(){
     ${host?`<button class="pri" data-x="0">${win&&!last?'Próxima fase':'Jogar de novo'}</button>`:'<p>Aguardando o anfitrião.</p>'}<button data-x="1">Menu</button>`,
     [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647}; closeModal();
        if(S.net) S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); },()=>{ closeModal(); menu(); }]);
-  },900);
+  },g.fx.some(e=>e.k==='roll')?2200:900);
 }
 function select(i){ S.sel=i; S.slot=null; S.swap=S.give=false; render(); }
 function slotTap(i){
@@ -1054,7 +1074,7 @@ function options(c){
     if(throwing ? s.ap>0 : canPay(s,type)) if(!best||score>best.score) best={score,label:(throwing?'Arremessar ':'Atacar: ')+(I.k==='part'?'Molotov':I.n),a:{t:type,s:s.i,slot:i,c}}; }
   if(best) o.push(best);
   if(S.slot!=null&&best&&['throw','part'].includes(ITEMS[s.inv[S.slot]]?.k)) return o;
-  if(neighbors(g,s.c).includes(c)&&canPay(s,'move',moveCost(g,s))) o.push({label:`Mover (${moveCost(g,s)} ação)`,a:{t:'move',s:s.i,c}});
+  if(neighbors(g,s.c).includes(c)&&canLeave(g,s)&&canPay(s,'move')) o.push({label:'Mover',a:{t:'move',s:s.i,c}});
   if(closedDoors(g,s.c).includes(c)&&doorTool(s)&&canPay(s,'door')) o.push({label:'Abrir porta',a:{t:'door',s:s.i,c}});
   return o;
 }
@@ -1067,6 +1087,7 @@ function tap(ev){
     const here=sIn(g,c); if(here.length>1) select(here[(here.indexOf(s)+1)%here.length].i); return; }
   const o=options(c);
   if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
+    if(mine(s)&&!s.done&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent='Há zumbi na sua casa: elimine todos antes de sair.';
     if(closedDoors(g,s.c).includes(c)&&!doorTool(s)) $('toast').textContent='Precisa de pé de cabra, machado, marreta ou motosserra na mão.';
     S.slot=null; render(); return; }
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
@@ -1123,7 +1144,8 @@ function draw(now){
   for(const [c,n] of Object.entries(g.noise)){ const [px,py]=pos(+c); label(x,'🔊'+n,px+sz*.22,py+sz*.86,sz*.19,'#fff'); }
   // zumbis (agrupados por tipo) e sobreviventes, com movimento suave
   const smooth=(key,tx,ty)=>{ let p=S.vis.get(key); if(!p){ p=[tx,ty]; S.vis.set(key,p); } p[0]+=(tx-p[0])*.16; p[1]+=(ty-p[1])*.16; return [p[0]*sz,p[1]*sz]; };
-  const byCell={}; g.zombies.forEach(z=>((byCell[z.c]=byCell[z.c]||{})[z.t]=(byCell[z.c][z.t]||[])).push(z));
+  S.ghosts=S.ghosts.filter(z=>now<z.until);
+  const byCell={}; [...g.zombies,...S.ghosts].forEach(z=>((byCell[z.c]=byCell[z.c]||{})[z.t]=(byCell[z.c][z.t]||[])).push(z));
   for(const [c,types] of Object.entries(byCell)){
     const i=+c, hasS=sIn(g,i).length, list=Object.entries(types), many=list.length;
     list.forEach(([t,zs],k)=>{ const big={w:.23,r:.21,b:.29,a:.38}[t]*(many>2?.8:1);
@@ -1148,7 +1170,7 @@ function draw(now){
   if(g.dark){ const lit=alive(g).map(o=>o.c); g.cells.forEach((c,i)=>{ const d=Math.min(...lit.map(l=>Math.abs(g.cells[l].x-c.x)+Math.abs(g.cells[l].y-c.y)));
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
   S.flash=S.flash.filter(f=>now-f.t<f.d);
-  for(const f of S.flash){ const a=1-(now-f.t)/f.d; x.globalAlpha=a*(f.all?.3:.6); x.fillStyle=f.col;
+  for(const f of S.flash){ if(now<f.t) continue; const a=1-(now-f.t)/f.d; x.globalAlpha=a*(f.all?.3:.6); x.fillStyle=f.col;
     if(f.all) x.fillRect(0,0,sz*g.W,sz*g.H); else { const [px,py]=pos(f.c); x.fillRect(px,py,sz,sz); x.globalAlpha=a; if(f.txt) label(x,f.txt,px+sz/2,py+sz*.5-(1-a)*sz*.5,sz*.4,'#fff'); }
     x.globalAlpha=1; }
   drawWeather(x,sz*g.W,sz*g.H,now);
@@ -1242,8 +1264,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:2,cfg:S.cfg,acts:S.acts} : {});
-const boot=d=>{ d&&d.cfg&&d.v===2 ? resume(d) : menu(); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:3,cfg:S.cfg,acts:S.acts} : {});
+const boot=d=>{ d&&d.cfg&&d.v===3 ? resume(d) : menu(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
