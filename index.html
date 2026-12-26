@@ -45,6 +45,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 #danger{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px;color:#111}
 #board{flex:1;min-height:0;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#map{position:absolute;right:6px;top:6px;padding:6px 9px;font-size:17px;background:#000a}
 #toast{position:absolute;left:8px;right:8px;bottom:6px;pointer-events:none;text-align:center;font-size:12.5px;text-shadow:0 1px 3px #000,0 0 6px #000}
 #dice{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(320px,94%);background:#0b0c0bee;border:1px solid var(--acc);border-radius:14px;padding:9px 10px;text-align:center;pointer-events:none;font-size:12px;z-index:6}
 #dice[hidden]{display:none}
@@ -55,26 +56,39 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 .die.rolling{font-size:30px;animation:tumble .25s linear infinite}
 .die.hit{background:var(--green)}.die.miss{background:#777}
 @keyframes tumble{to{transform:rotate(360deg)}}
-#hud{border-top:1px solid var(--line);background:#171a19;padding:6px 8px 8px;display:flex;flex-direction:column;gap:6px}
-#team{display:flex;gap:6px;overflow-x:auto}
-.chip{flex:1 0 82px;max-width:150px;padding:4px 5px;display:flex;gap:5px;align-items:center;text-align:left;font-size:11px;line-height:1.25}
-.chip img{width:30px;height:30px}.chip.vez{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}.chip.on{border-color:var(--acc);background:#33261c}.chip.off{opacity:.45}
-.hp{color:var(--red);letter-spacing:-1px}.xp{height:4px;background:#000;border-radius:2px;overflow:hidden;width:44px}.xp i{display:block;height:100%}
-#inv{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 1fr 1fr;gap:5px}
-.slot{padding:4px 2px;font-size:10px;line-height:1.2;min-height:48px;overflow:hidden}
-.slot .ic{display:block;font-size:19px}.slot.hand{border-color:#59625b;background:#252b27}
+#hud{border-top:1px solid var(--line);background:#171a19;padding:5px 6px 6px;display:flex;flex-direction:column;gap:5px}
+#team{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px}
+.chip{padding:3px 1px 2px;display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.15;min-width:0;position:relative}
+.chip img{width:24px;height:24px}.chip b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip.on{border-color:var(--acc);background:#33261c}.chip.off{opacity:.4}
+.chip.vez{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}
+.hp{color:var(--red);letter-spacing:-1px}
+#card{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 8px;min-height:48px}
+#card.mine{border-color:var(--green);background:#1c2a1f}
+#card img{width:36px;height:36px}#card .who{flex:1;min-width:0;line-height:1.25}
+#card .who b{display:block;font-size:13.5px;text-transform:uppercase}#card.mine .who>b{color:var(--green)}
+#card .who span{display:block;font-size:11px;color:var(--mut)}#card .who span b{color:var(--tx)}
+#card .stat{text-align:right}#card small{font-size:10px;color:var(--mut)}#card button{padding:8px 14px}
+.pips{display:flex;gap:4px;justify-content:flex-end}.pips i{width:13px;height:13px;border-radius:50%;border:2px solid #666}.pips i.on{background:var(--acc);border-color:var(--acc)}
+#inv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+#inv .bag{grid-column:1/4;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.slot{padding:2px;font-size:10px;line-height:1.15;min-width:0;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.slot .ic{font-size:17px}.slot .nm{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot.hand,.slot.arm{flex-direction:row;gap:5px}.slot.hand{border-color:#6c776f;background:#252b27}.slot.arm{border-color:#5a7192;background:#1e2633}
+.slot.empty{color:var(--mut);border-style:dashed}.slot.empty .ic{opacity:.5}
 .slot.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
-#ctx{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;min-height:34px}
-#ctx .t{flex:1;min-width:0;line-height:1.3}#ctx button{padding:6px 9px;font-size:12px;color:var(--tx)}
-#acts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#acts button{padding:7px 2px;font-size:11px;line-height:1.3}#acts button span{display:block;font-size:17px}
+.modal.inv{padding:8px}.modal.inv>div{padding:12px;gap:6px}.modal.inv h2{margin:0}.modal.inv h3{margin:6px 0 0}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:4px}.row2{display:flex;gap:6px}.row2 button{flex:1}
+.modal.inv .slot{flex-direction:column;gap:0;min-height:46px}.hint{color:var(--mut);min-height:20px}
+#acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#acts button{padding:5px 1px;font-size:11px;line-height:1.2;font-weight:600}#acts button span{display:block;font-size:17px}#acts button small{display:block;font-size:9px;font-weight:400;opacity:.7}#acts button.hl{border-color:#ffd23a;box-shadow:0 0 0 2px #ffd23a inset}
 .modal{position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .modal p{font-size:14px}
 @media (orientation:landscape) and (min-width:760px){
   #game{display:grid;grid-template:auto 1fr / 1fr 380px}
   #top{grid-column:1/3}#hud{border-top:0;border-left:1px solid var(--line);overflow-y:auto;justify-content:flex-start}
-  #team{flex-direction:column}.chip{flex:0 0 auto;max-width:none}
+  #hud{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -84,7 +98,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '1.5';
+const VERSAO = '1.7';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -113,7 +127,7 @@ const ITEMS = {
   bandagem:  {n:'Bandagem',      i:'🩹', k:'use', desc:'Recupera 1 de vida.'},
   medkit:    {n:'Kit médico',    i:'🧰', k:'use', desc:'Recupera toda a vida.'},
   energetico:{n:'Energético',    i:'🥤', k:'use', desc:'+2 ações neste turno.'},
-  colete:    {n:'Colete',        i:'🦺', k:'passive', desc:'Na mochila: anula o próximo ferimento.'},
+  colete:    {n:'Colete',        i:'🦺', k:'armor', desc:'Vista no espaço de armadura: anula 1 de dano e se quebra.'},
   lanterna:  {n:'Lanterna',      i:'🔦', k:'passive', desc:'Na mão: a busca acha 2 itens.'},
   gasolina:  {n:'Gasolina',      i:'⛽', k:'part', desc:'Com uma garrafa vira Molotov.'},
   garrafa:   {n:'Garrafa',       i:'🍾', k:'part', desc:'Com gasolina vira Molotov.'},
@@ -163,46 +177,66 @@ const ZTYPES = {
   a:{n:'Abominação',  hp:3, dmg:2, xp:5, acts:1, max:1,  prio:1},
 };
 
-/* Mapa: '.' rua · '#' obstáculo · '@' início · 'S' surgimento · 'E' saída
-   Letra = sala de um prédio; minúscula = sala com porta para a rua. */
+/* Mapas montados por blocos: cada casa tem 3x3 quadrados e há 1 rua entre elas.
+   Menor mapa: 2x2 casas (9x9). Maior: 3x3 casas (13x13).
+   Blocos: 'H' casa · '#' obstáculo (3x3) · 'P' praça aberta com destroços. */
+function makeMap(rows, marks){
+  const cols=rows[0].length, W=cols*4+1, H=rows.length*4+1, g=Array.from({length:H},()=>Array(W).fill('.'));
+  const letters='ABCDFGHIJ'; let n=0;
+  rows.forEach((row,by)=>[...row].forEach((t,bx)=>{
+    const L=letters[n++];
+    for(let dy=0;dy<3;dy++) for(let dx=0;dx<3;dx++){ const x=1+bx*4+dx, y=1+by*4+dy;
+      if(t==='H'){ // duas portas por casa, alternando os lados
+        const doors=(bx+by)%2 ? [[1,0],[0,1]] : [[1,2],[2,1]];
+        g[y][x]=doors.some(p=>p[0]===dx&&p[1]===dy) ? L.toLowerCase() : L;
+      } else if(t==='#') g[y][x]='#';
+      else if((dx===0&&dy===0)||(dx===2&&dy===2)) g[y][x]='#';
+    }
+  }));
+  for(const [ch,list] of Object.entries(marks)) for(const [x,y] of list) g[y][x]=ch;
+  return g.map(r=>r.join(''));
+}
+const casa=(bx,by,dx=1,dy=1)=>[1+bx*4+dx, 1+by*4+dy]; // posição dentro da casa (coluna, linha do bloco)
+
 const LEVELS = [
  {name:'Rua das Acácias', theme:'suburbio', brief:'O alarme tocou. Ache a chave da van em uma das casas e chegue até ela.',
-  goal:{collect:1, exit:true}, types:'wr', threat:0,
-  map:['E..#...','.AA...S','.aA.BB.','.....bB','##.....','.CC.DD.','.cC.dD.','.......','S.....S','...@...'], obj:[[6,3]], objName:'Chave da van'},
+  goal:{collect:1, exit:true}, types:'wr', threat:2,
+  map:makeMap(['HH','HH'], {E:[[0,0]], '@':[[4,8]], S:[[0,8],[8,8]]}), obj:[casa(1,0,2,0)], objName:'Chave da van'},
  {name:'Posto Beira-Estrada', theme:'posto', brief:'A van está sem combustível. Pegue 2 galões e fuja.',
   goal:{collect:2, exit:true}, types:'wr', threat:1,
-  map:['S.....S','.aAA...','.AAA...','.....bB','..##.BB','..##...','.cC....','.CC..dD','S......','...@..E'], obj:[[2,1],[6,3]], objName:'Galão'},
+  map:makeMap(['HP','HH'], {E:[[8,8]], '@':[[2,8]], S:[[0,0],[8,0],[0,4]]}), obj:[casa(0,0,0,0),casa(1,1,2,0)], objName:'Galão'},
  {name:'Mercadinho Central', theme:'mercado', brief:'O abrigo precisa de comida. Recolha 3 caixas e saia.',
   goal:{collect:3, exit:true}, types:'wrb', threat:1,
-  map:['S..E..S','.......','.aAAAa.','.AAAAA.','.BBbBB.','.......','cC.#.dD','CC.#.DD','.......','S..@..S'], obj:[[1,3],[5,3],[1,7]], objName:'Suprimentos'},
+  map:makeMap(['HH','HH'], {E:[[4,0]], '@':[[4,8]], S:[[0,0],[8,0],[0,8],[8,8]]}), obj:[casa(0,0),casa(1,0),casa(0,1,0,2)], objName:'Suprimentos'},
  {name:'Escola Municipal', theme:'escola', brief:'Há 3 crianças escondidas. Encontre todas e leve o grupo à saída.',
   goal:{collect:3, exit:true}, types:'wrb', threat:2,
-  map:['AAaS.bB','AAA..BB','.......','cC...dD','CC.E.DD','.......','eEE.FFf','EEE.FFF','S.....S','...@...'], obj:[[0,0],[6,0],[1,6]], objName:'Criança'},
+  map:makeMap(['HH','PH','HH'], {E:[[8,4]], '@':[[4,12]], S:[[0,0],[8,0],[0,12]]}), obj:[casa(0,0,0,0),casa(1,0,2,0),casa(0,2,0,2)], objName:'Criança'},
  {name:'Hospital São Lucas', theme:'hospital', brief:'Recupere 4 kits de antibióticos na ala isolada.',
   goal:{collect:4, exit:true}, types:'wrb', threat:2,
-  map:['S..#..S','.aAA.bB','.AAA.BB','.......','E.cCc..','..CCC..','.......','dDD.eEE','DDD.EEE','S..@..S'], obj:[[3,2],[5,1],[2,5],[0,8]], objName:'Antibiótico'},
+  map:makeMap(['HH','HH','HH'], {E:[[0,6]], '@':[[4,12]], S:[[0,0],[8,0],[8,12]]}), obj:[casa(0,0),casa(1,0),casa(1,1),casa(0,2)], objName:'Antibiótico'},
  {name:'Delegacia 13º DP', theme:'delegacia', brief:'Elimine 20 zumbis, pegue o rádio e saia.',
   goal:{kills:20, collect:1, exit:true}, types:'wrb', threat:2,
-  map:['S..E..S','.......','.AABBB.','.aABBb.','.AABBB.','.......','cC.#.dD','CC.#.DD','S.....S','...@...'], obj:[[2,2]], objName:'Rádio'},
+  map:makeMap(['HH','HH','#H'], {E:[[4,0]], '@':[[8,12]], S:[[0,0],[8,0],[0,8]]}), obj:[casa(0,0,0,0)], objName:'Rádio'},
  {name:'Estação de Metrô', theme:'metro', brief:'Sem luz: a visão nas ruas é curta. Atravesse os túneis.',
   goal:{collect:2, exit:true}, types:'wrb', threat:3, dark:true,
-  map:['E....#S','####...','S......','.aA.###','.AA....','....bB.','###.BB.','S......','.cCC.##','@.....S'], obj:[[2,4],[5,6]], objName:'Fusível'},
+  map:makeMap(['H#','HH','#H'], {E:[[0,0]], '@':[[0,12]], S:[[8,0],[4,4],[8,12]]}), obj:[casa(0,1),casa(1,2)], objName:'Fusível'},
  {name:'Porto de Cargas', theme:'porto', brief:'Uma Abominação domina o cais. Use fogo ou explosivo. Destrua-a.',
-  goal:{boss:true, exit:true}, types:'wrb', threat:2, dark:false, boss:true,
-  map:['S..E..S','.##.##.','.##.##.','.......','aA.S.bB','AA...BB','.......','.##.cC.','.##.CC.','S..@...'], obj:[], supply:[[1,5],[5,5]]},
+  goal:{boss:true, exit:true}, types:'wrb', threat:1, boss:true,
+  map:makeMap(['H#H','PHP','H#H'], {E:[[6,0]], '@':[[6,12]], S:[[0,0],[12,0]]}), obj:[], supply:[casa(0,2),casa(2,2)]},
  {name:'Shopping Aurora', theme:'shopping', brief:'O resgate chega no turno 8. Sobreviva e corra para a saída.',
   goal:{survive:8, exit:true}, types:'wrb', threat:2,
-  map:['S..E..S','.aAAAb.','.AAAABB','.......','cC.S.dD','CC...DD','.......','.eEEEf.','.EEEFF.','S..@..S'], obj:[]},
+  map:makeMap(['HHH','HPH','HHH'], {E:[[6,0]], '@':[[6,12]], S:[[0,0],[12,0],[0,6],[12,6]]}), obj:[]},
  {name:'Laboratório Gênese', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate a Abominação e escape.',
   goal:{collect:2, boss:true, exit:true}, types:'wrb', threat:2, boss:true,
-  map:['S..E..S','aA.#.bB','AA.S.BB','.......','.CCcCC.','.CCCCC.','.......','dD.#.eE','DD.#.EE','S..@..S'], obj:[[0,2],[6,2],[3,5]], objName:'Amostra', supply:[[0,8],[6,8]]},
+  map:makeMap(['HHH','H#H','HPH'], {E:[[6,0]], '@':[[6,12]], S:[[0,0],[12,0],[6,4],[12,8]]}), obj:[casa(0,0),casa(2,0)], objName:'Amostra', supply:[casa(0,2),casa(2,2)]},
 ];
 const LEVELS_XP = [0, 5, 12, 24]; // azul, amarelo, laranja, vermelho
 const LEVEL_NAMES = ['Azul','Amarelo','Laranja','Vermelho'];
 
 /* Motor de regras, sem DOM. Determinístico: mesma config + mesmas ações = mesmo jogo.
    Isso permite salvar, reproduzir e sincronizar o multiplayer só enviando ações. */
-const HANDS = 2, SLOTS = 5;
+const HANDS = 2, BAG = 6, ARMOR = HANDS+BAG, SLOTS = ARMOR+1; // 0-1 mãos, 2-7 mochila, 8 armadura
+const fits = (k,slot) => slot!==ARMOR || !k || ITEMS[k].k==='armor';
 
 function rnd(g){ let t = (g.seed = (g.seed + 0x6D2B79F5) | 0);
   t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -263,7 +297,7 @@ function newGame(cfg){
   const L=LEVELS[cfg.level], m=parseMap(L);
   const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, dark:!!L.dark, types:L.types, threat:L.threat,
     turn:1, over:null, zombies:[], nextZ:1, noise:{}, deck:[], discard:[], kills:0, got:0, bossKills:0, bossOut:false,
-    log:[], fx:[], visited:{}, searched:{}, objs:[] };
+    log:[], fx:[], visited:{}, objs:[] };
   for(const [k,n] of Object.entries(DECK)) for(let i=0;i<n;i++) g.deck.push(k);
   shuffle(g,g.deck);
   const at=([x,y])=>y*g.W+x;
@@ -317,7 +351,7 @@ function addZ(g,t,c,n){
 function scaled(g,n){ const p=g.surv.length; return p>=4 ? n : p===3 ? Math.max(1,Math.round(n*.8)) : Math.max(1,Math.round(n*.55)); }
 function spawnCard(g,c,lvl,first){
   // o perigo sobe com o XP do grupo e também com o passar dos turnos
-  const d=Math.min(3,Math.max(lvl, Math.floor(g.turn/6))), heat=g.threat, p=rnd(g);
+  const d=Math.min(3,Math.max(lvl, Math.floor(g.turn/8))), heat=g.threat, p=rnd(g);
   if(first) return addZ(g,'w',c,scaled(g,2));
   const nW=[2,2,3,3][d] + (rnd(g)<.1*heat ? 1:0);
   if(p < .14 - heat*.03) return;                                  // nada
@@ -336,8 +370,7 @@ function spawnCard(g,c,lvl,first){
 function hurt(g,s,why,n){
   if(s.hp<=0) return;
   n=n||1;
-  const v=s.inv.indexOf('colete');
-  if(v>=0){ s.inv[v]=null; n--; log(g,`O colete protegeu ${CHARS[s.char].n}.`); if(!n) return; }
+  if(s.inv[ARMOR]==='colete'){ s.inv[ARMOR]=null; n--; log(g,`O colete protegeu ${CHARS[s.char].n}.`); if(!n) return; }
   s.hp=Math.max(0,s.hp-n); fx(g,{k:'hurt',c:s.c,s:s.i,n});
   log(g,`${CHARS[s.char].n} levou ${n} de dano (${why}).`);
   if(s.hp<=0){ log(g,`💀 ${CHARS[s.char].n} morreu.`); s.ap=0; s.pend=[]; checkOver(g); }
@@ -464,26 +497,30 @@ function pay(s,kind,cost){ cost=cost??1;
   s.ap-=cost; }
 /* com zumbi na mesma casa não se sai dela (só quem é Escorregadio) */
 function canLeave(g,s){ return has(s,'liso') || !zIn(g,s.c).length; }
-function give(s,k){ const i=s.inv.indexOf(null); if(i>=0) s.inv[i]=k; else s.pend.push(k); }
+function give(s,k){
+  if(ITEMS[k].k==='armor' && !s.inv[ARMOR]){ s.inv[ARMOR]=k; return; }
+  const i=s.inv.findIndex((v,j)=>!v && j<ARMOR); if(i>=0) s.inv[i]=k; else s.pend.push(k); }
 function doorTool(s){ const h=s.inv.slice(0,HANDS).filter(k=>k&&ITEMS[k].door).map(k=>ITEMS[k].door);
   return h.includes('quiet')?'quiet':h.length?'loud':null; }
 function molotovSlots(s){ const a=s.inv.indexOf('gasolina'), b=s.inv.indexOf('garrafa'); return a>=0&&b>=0?[a,b]:null; }
 function inRange(g,s,c,min,max){ const d=distLine(g,s.c,c); return d>=min && d<=max; }
 
-function canSearch(g,s){ return !!g.cells[s.c].room && !g.searched[s.c] && !zIn(g,s.c).length && canPay(s,'search'); }
+/* não se procura duas vezes seguidas na mesma casa: é preciso sair dela e voltar (outro sobrevivente pode) */
+const fresh = (g,s) => !!g.cells[s.c].room && s.lastSearch!==s.c && !zIn(g,s.c).length;
+function canSearch(g,s){ return fresh(g,s) && canPay(s,'search'); }
 /* a vez é sempre de um só: o primeiro vivo, na ordem da equipe, que ainda não jogou */
 const activeOf = g => g.surv.find(s=>s.hp>0&&!s.done);
 function hasFree(g,s){
   return (freeAvail(s,'move') && canLeave(g,s) && neighbors(g,s.c).length>0)
     || (freeAvail(s,'melee') && zIn(g,s.c).length && [0,1].some(i=>weapon(s,i)?.k==='melee'))
     || (freeAvail(s,'ranged') && [0,1].some(i=>weapon(s,i)?.k==='ranged' && targetsFor(g,s,i).length))
-    || (has(s,'livreBusca') && !s.used.search && g.cells[s.c].room && !g.searched[s.c] && !zIn(g,s.c).length)
+    || (has(s,'livreBusca') && !s.used.search && fresh(g,s))
     || (has(s,'porteiro') && doorTool(s) && closedDoors(g,s.c).length>0)
     || (has(s,'medico') && !s.used.heal && sIn(g,s.c).some(o=>o.hp<o.max));
 }
 function autoEnd(g){
   const s=activeOf(g);
-  if(s && s.ap<=0 && !s.pend.length && !pendingSkill(s) && !hasFree(g,s)) s.done=true;
+  if(s && s.ap<=0 && !s.used.reorg && !s.pend.length && !pendingSkill(s) && !hasFree(g,s)) s.done=true;
 }
 
 /* Lista de zonas válidas para um ataque/arremesso com o item do slot */
@@ -511,15 +548,15 @@ function apply(g,a){
     log(g,`${name} aprendeu ${SKILLS[a.k].n}.`); autoEnd(g); finishIfDone(g); return true; }
   if(a.t==='discard'){ if(!s.pend.length) return false;
     if(a.i===-1) s.pend.shift();
-    else { if(a.i<0||a.i>=SLOTS||!s.inv[a.i]) return false; s.inv[a.i]=s.pend.shift(); }
+    else { if(a.i<0||a.i>=SLOTS||!s.inv[a.i]||!fits(s.pend[0],a.i)) return false; s.inv[a.i]=s.pend.shift(); }
     autoEnd(g); finishIfDone(g); return true; }
   if(s.pend.length || s.done || activeOf(g)!==s) return false;
-  const done=()=>{ if(a.t!=='swap') s.used.reorg=false; checkOver(g); autoEnd(g); finishIfDone(g); return true; };
+  const done=()=>{ if(!['swap','trade','drop','search'].includes(a.t)) s.used.reorg=false; checkOver(g); autoEnd(g); finishIfDone(g); return true; };
 
   switch(a.t){
   case 'move': {
     if(!neighbors(g,s.c).includes(a.c) || !canLeave(g,s) || !canPay(s,'move')) return false;
-    pay(s,'move'); s.c=a.c; return done(); }
+    pay(s,'move'); s.c=a.c; s.lastSearch=null; return done(); }
   case 'door': {
     const tool=doorTool(s); if(!tool || !closedDoors(g,s.c).includes(a.c) || !canPay(s,'door')) return false;
     pay(s,'door'); g.doors[ekey(s.c,a.c)]=true; if(tool==='loud') g.noise[s.c]=(g.noise[s.c]||0)+1;
@@ -527,7 +564,7 @@ function apply(g,a){
     revealRoom(g,a.c); revealRoom(g,s.c); return done(); }
   case 'search': {
     if(!canSearch(g,s)) return false;
-    pay(s,'search'); g.searched[s.c]=true;
+    pay(s,'search'); s.lastSearch=s.c; s.used.reorg=true; // organizar fica de graça depois de procurar
     const n=(has(s,'vasculha') || s.inv.slice(0,HANDS).includes('lanterna'))?2:1;
     for(let i=0;i<n;i++){
       if(!g.deck.length){ g.deck=shuffle(g,g.discard.length?g.discard.splice(0):Object.keys(DECK)); }
@@ -571,17 +608,21 @@ function apply(g,a){
     const o=g.surv[a.to]; if(!has(s,'medico')||s.used.heal||!o||o.hp<=0||o.c!==s.c||o.hp>=o.max) return false;
     s.used.heal=true; o.hp++; fx(g,{k:'heal',c:s.c}); log(g,`${name} tratou ${CHARS[o.char].n}.`); return done(); }
   case 'swap': {
-    const {i,j}=a; if(i===j||i<0||j<0||i>=SLOTS||j>=SLOTS||(!s.inv[i]&&!s.inv[j])) return false;
-    if(!s.used.reorg){ if(s.ap<1) return false; s.ap--; s.used.reorg=true; }
+    const {i,j}=a; if(!(i>=0&&i<SLOTS&&j>=0&&j<SLOTS)||i===j||(!s.inv[i]&&!s.inv[j])||!fits(s.inv[i],j)||!fits(s.inv[j],i)) return false;
+    if(!payReorg(s)) return false;
     [s.inv[i],s.inv[j]]=[s.inv[j],s.inv[i]]; return done(); }
-  case 'trade': {
-    const o=g.surv[a.to], k=s.inv[a.i]; if(!o||o===s||o.hp<=0||o.c!==s.c||!k||s.ap<1) return false;
-    const free=o.inv.indexOf(null); if(free<0) return false;
-    s.ap--; o.inv[free]=k; s.inv[a.i]=null; log(g,`${name} entregou ${ITEMS[k].n} a ${CHARS[o.char].n}.`); return done(); }
+  case 'trade': { // troca com alguém na mesma casa: vale dar, pegar ou permutar
+    const o=g.surv[a.to], {i,j}=a; if(!o||o===s||o.hp<=0||o.c!==s.c||!(i>=0&&i<SLOTS&&j>=0&&j<SLOTS)) return false;
+    const x=s.inv[i], y=o.inv[j]; if((!x&&!y)||!fits(x,j)||!fits(y,i)) return false;
+    if(!payReorg(s)) return false;
+    s.inv[i]=y; o.inv[j]=x; log(g,`${name} trocou itens com ${CHARS[o.char].n}.`); return done(); }
+  case 'drop': {
+    const k=s.inv[a.i]; if(!k) return false; s.inv[a.i]=null; log(g,`${name} descartou ${ITEMS[k].n}.`); return done(); }
   case 'end': { s.done=true; s.ap=0; finishIfDone(g); return true; }
   }
   return false;
 }
+function payReorg(s){ if(s.used.reorg) return true; if(s.ap<1) return false; s.ap--; s.used.reorg=true; return true; }
 function revealRoom(g,c){
   const room=g.cells[c].room; if(!room) return;
   if(g.visited[room]) return;
@@ -592,9 +633,9 @@ function revealRoom(g,c){
   g.visited[room]=true;
   const d=danger(g);
   for(const i of seen){ if(sIn(g,i).length) continue; const p=rnd(g);
-    if(p<.20) continue;
-    if(p<.62) addZ(g,'w',i,1); else if(p<.85) addZ(g,'w',i,scaled(g,2+Math.min(d,2)));
-    else if(p<.94) addZ(g,'r',i,1); else addZ(g,'b',i,1); }
+    if(p<.66) continue; // casa 3x3: em média uns 3 quadrados com zumbis
+    if(p<.86) addZ(g,'w',i,1); else if(p<.91) addZ(g,'w',i,scaled(g,2+Math.min(d,1)));
+    else if(p<.96) addZ(g,'r',i,1); else addZ(g,'b',i,1); }
 }
 /* quando ninguém tem mais o que fazer, os zumbis jogam */
 function finishIfDone(g){
@@ -729,7 +770,9 @@ function paintBoard(x,g,sz){
       if(R()<.5) blob(x,px+R()*sz,py+R()*sz,sz*.3,R,'#00000022');
       if(theme==='metro'){ x.fillStyle='#3b2c1f'; for(let k=0;k<4;k++) x.fillRect(px+sz*.12,py+sz*(.06+k*.25),sz*.76,sz*.08);
         x.fillStyle='#71787d'; x.fillRect(px+sz*.25,py,sz*.045,sz); x.fillRect(px+sz*.7,py,sz*.045,sz); }
-      else if(c.x===3){ x.fillStyle='#b89b3566'; x.fillRect(px+sz*.47,py+sz*(.08+R()*.1),sz*.06,sz*.34); x.fillRect(px+sz*.47,py+sz*.62,sz*.06,sz*(.1+R()*.2)); }
+      else { x.fillStyle='#b89b3555'; // faixa no meio das ruas
+        if(c.x%4===0&&c.y%4) { x.fillRect(px+sz*.47,py+sz*(.08+R()*.1),sz*.06,sz*.34); x.fillRect(px+sz*.47,py+sz*.62,sz*.06,sz*(.1+R()*.2)); }
+        if(c.y%4===0&&c.x%4) { x.fillRect(px+sz*(.08+R()*.1),py+sz*.47,sz*.34,sz*.06); x.fillRect(px+sz*.62,py+sz*.47,sz*(.1+R()*.2),sz*.06); } }
       // calçada junto aos prédios
       for(const [n,a,b,w,h] of [[c.y>0?i-g.W:-1,0,0,1,.1],[c.y<g.H-1?i+g.W:-1,0,.9,1,.1],[c.x>0?i-1:-1,0,0,.1,1],[c.x<g.W-1?i+1:-1,.9,0,.1,1]])
         if(n>=0&&g.cells[n].room){ x.fillStyle='#77746a66'; x.fillRect(px+a*sz,py+b*sz,w*sz,h*sz); }
@@ -750,14 +793,14 @@ function paintBoard(x,g,sz){
   const streets=g.cells.map((c,i)=>i).filter(i=>!g.cells[i].room&&!g.cells[i].block&&!special.has(i));
   const order=streets.map(i=>[R(),i]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
   let k=0; const take=n=>order.slice(k,k+=n);
-  take(theme==='metro'||theme==='lab'?2:5).forEach((i,n)=>{ const [px,py]=pos(i), burnt=n%3===0; debris(x,px,py,sz,R,8,['#6b6b66','#222','#9aa']); glass(x,px,py,sz,R);
+  take(theme==='metro'||theme==='lab'?3:Math.round(streets.length/9)).forEach((i,n)=>{ const [px,py]=pos(i), burnt=n%3===0; debris(x,px,py,sz,R,8,['#6b6b66','#222','#9aa']); glass(x,px,py,sz,R);
     // encostado num lado da zona, para sobrar espaço para as miniaturas
     wreck(x,px+sz*(R()<.5?.3:.7),py+sz*.5,sz,R,(R()-.5)*.9+(R()<.25?1.57:0),burnt); if(burnt) fires.push([(px+sz*.5)/sz,(py+sz*.35)/sz,.75]); });
-  take(2).forEach(i=>{ const [px,py]=pos(i); barricade(x,px+sz*.5,py+sz*(R()<.5?.18:.82),sz,(R()-.5)*.5); });
+  take(Math.round(streets.length/20)).forEach(i=>{ const [px,py]=pos(i); barricade(x,px+sz*.5,py+sz*(R()<.5?.18:.82),sz,(R()-.5)*.5); });
   take(2).forEach(i=>{ const [px,py]=pos(i), a=px+sz*(R()<.5?.2:.8), b=py+sz*.22; barrel(x,a,b,sz); fires.push([a/sz,b/sz,.55]); });
-  take(6).forEach(i=>{ const [px,py]=pos(i); body(x,px,py,sz,R); });
+  take(Math.round(streets.length/8)).forEach(i=>{ const [px,py]=pos(i); body(x,px,py,sz,R); });
   const rooms=g.cells.map((c,i)=>i).filter(i=>g.cells[i].room);
-  rooms.forEach(i=>{ const [px,py]=pos(i), r=R(); if(r<.52) furniture(x,px,py,sz,R,theme); else if(r<.62) body(x,px,py,sz,R); else if(r<.72) debris(x,px,py,sz,R,12,['#7b5a3a','#4a3522','#999']); });
+  rooms.forEach(i=>{ const [px,py]=pos(i), r=R(); if(r<.4) furniture(x,px,py,sz,R,theme); else if(r<.47) body(x,px,py,sz,R); else if(r<.58) debris(x,px,py,sz,R,12,['#7b5a3a','#4a3522','#999']); });
   // 4) obstáculos
   g.cells.forEach((c,i)=>{ if(!c.block) return; const [px,py]=pos(i);
     if(theme==='porto'){ x.fillStyle='#0d2a3a'; x.fillRect(px,py,sz+1,sz+1); if(R()<.65){ const col=['#7c3b2c','#2f5468','#66622f'][(R()*3)|0]; box(x,px+sz*.5,py+sz*.5,sz*.86,sz*.92,0,col,2); x.fillStyle='#0004'; for(let q=1;q<7;q++) x.fillRect(px+sz*.1,py+sz*q*.135,sz*.8,sz*.035); }
@@ -777,11 +820,12 @@ function paintBoard(x,g,sz){
   v.addColorStop(0,'#0000'); v.addColorStop(1,'#000a'); x.fillStyle=v; x.fillRect(0,0,W,H);
   return fires;
 }
-function drawBoard(x,g,sz,dpr){
-  const key=[g.level,sz.toFixed(2),dpr,g.spawns.join()].join('|');
-  if(artCache.key!==key){ const cv=document.createElement('canvas'); cv.width=Math.ceil(sz*g.W*dpr); cv.height=Math.ceil(sz*g.H*dpr);
-    const c=cv.getContext('2d'); c.scale(dpr,dpr); artCache={key,cv,fires:paintBoard(c,g,sz)}; }
-  x.drawImage(artCache.cv,0,0,artCache.cv.width/dpr,artCache.cv.height/dpr);
+const ART_PX=56, ART_RES=2; // desenhado uma vez; o zoom só redimensiona
+function drawBoard(x,g,sz){
+  const key=g.level+'|'+g.spawns.join();
+  if(artCache.key!==key){ const cv=document.createElement('canvas'); cv.width=ART_PX*g.W*ART_RES; cv.height=ART_PX*g.H*ART_RES;
+    const c=cv.getContext('2d'); c.scale(ART_RES,ART_RES); artCache={key,cv,fires:paintBoard(c,g,ART_PX)}; }
+  x.drawImage(artCache.cv,0,0,sz*g.W,sz*g.H);
 }
 const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /* fogo: brilho, chamas e fumaça (por baixo das miniaturas) */
@@ -893,19 +937,20 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   leaveRoom(); S=null;
-  const save=store.get('save4',null);
+  const save=store.get('save6',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
-  <button id="how">Como jogar</button><p class="msg">Versão ${VERSAO}</p><button id="snd">${muted?'🔇 Som desligado':'🔊 Som ligado'}</button></div>`);
+  <button id="how">Como jogar</button><button id="mus">${musicOn?'🎵 Música ligada':'🎵 Música desligada'}</button><p class="msg">Versão ${VERSAO}</p><button id="snd">${muted?'🔇 Efeitos desligados':'🔊 Efeitos ligados'}</button></div>`);
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createRoom); on('join',joinScreen); on('how',howTo);
   on('snd',()=>{ muted=!muted; store.set('mute',muted); menu(); });
+  on('mus',()=>{ toggleMusic(); menu(); });
 }
 function howTo(){
   screen(`<div class="bar"><button id="bk">←</button><h2>Como jogar</h2></div>
   <h3>O turno</h3><p>Joga um sobrevivente de cada vez, na ordem da equipe, com 3 ações. A vez passa quando as ações acabam ou em "Encerrar vez". Depois de todos, os zumbis agem e novos surgem nas casas vermelhas.</p>
-  <h3>Controles</h3><p>Toque numa zona verde para andar e numa porta marrom para abrir (precisa de pé de cabra, machado, marreta ou motosserra na mão). Toque em zumbis para atacar. Os 2 primeiros espaços são as mãos.</p>
-  <h3>Ações</h3><p>Com zumbi na mesma casa você não pode sair: elimine todos antes (só a habilidade Escorregadio escapa). Procurar gasta 1 ação, só em ambientes internos e sem zumbis: cada casa do mapa dá 1 item, uma única vez. Reorganizar a mochila custa 1 ação.</p>
+  <h3>Controles</h3><p>Toque numa zona verde para andar e numa porta marrom para abrir (precisa de pé de cabra, machado, marreta ou motosserra na mão). Toque em zumbis para atacar. As armas atacam quando estão nas mãos. Arraste o mapa para olhar em volta, use dois dedos para zoom e o botão 🗺️ para ver tudo.</p>
+  <h3>Ações</h3><p>Com zumbi na mesma casa você não pode sair: elimine todos antes (só a habilidade Escorregadio escapa). Procurar gasta 1 ação, só em ambientes internos e sem zumbis, e dá 1 item. Ninguém procura duas vezes seguidas na mesma casa: saia e volte (outro sobrevivente pode procurar nela). Depois de procurar, organizar o inventário é grátis: 2 mãos, 1 armadura e 6 na mochila. Fora da busca, organizar custa 1 ação; descartar é sempre grátis.</p>
   <h3>Combate</h3><p>Cada dado igual ou maior que a precisão acerta. Tiros atingem primeiro Abominação e Tanques, depois Lerdos, depois Corredores. Errar um tiro em zona com aliado o fere.</p>
   <h3>Zumbis</h3><p>Lerdo: 1 de vida, 1 de dano. Corredor: 1 de vida, 1 de dano, age 2 vezes. Tanque: 2 de vida, 2 de dano. Abominação: 3 de vida, 2 de dano; morre com granada, Molotov (gasolina + garrafa) ou dano 3 (arma de dano 2 + habilidade de +1 dano). Eles vão até quem veem; se não veem ninguém, seguem o barulho.</p>
   <h3>Experiência</h3><p>Zumbis mortos dão XP: Amarelo (${LEVELS_XP[1]}) +1 ação, Laranja (${LEVELS_XP[2]}) e Vermelho (${LEVELS_XP[3]}) novas habilidades. Quanto maior o maior nível do grupo, mais zumbis surgem. Tudo zera a cada fase.</p>`);
@@ -942,7 +987,7 @@ function teamSelect(level){
 /* ---------- sessão ---------- */
 function startGame(cfg,acts){
   const me=S?.me||null;
-  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],shownEnd:false};
+  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],cam:{follow:true},invOpen:null,pick:null,ask:null,shownEnd:false};
   (acts||[]).forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[];
   S.sel=activeOf(S.g)?.i||0; S.turnOf=S.sel;
   buildGameUI();
@@ -950,7 +995,7 @@ function startGame(cfg,acts){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save4',null); else store.set('save4',{cfg:S.cfg,acts:S.acts}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save6',null); else store.set('save6',{cfg:S.cfg,acts:S.acts}); }
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
 function ownerName(s){ if(!S.net) return ''; if(mine(s)) return 'você'; return 'Jogador '+([...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
@@ -972,7 +1017,7 @@ function after(){
   for(const e of g.fx) effect(e,rolled?ROLL_MS:0);
   // acompanha quem está na vez
   const cur=activeOf(g);
-  if(cur){ if(S.turnOf!==cur.i){ if(S.net&&mine(cur)) sfx('loot'); S.turnOf=cur.i; S.slot=null; S.swap=S.give=false; } S.sel=cur.i; }
+  if(cur){ if(S.turnOf!==cur.i){ if(S.net&&mine(cur)) sfx('loot'); S.turnOf=cur.i; S.slot=null; if(S.invOpen!=null){ S.invOpen=null; S.pick=null; closeModal(); } } S.sel=cur.i; }
   if(S.slot!=null && !g.surv[S.sel].inv[S.slot]) S.slot=null;
   persist(); render();
 }
@@ -982,7 +1027,8 @@ function effect(e,wait){
   else if(e.k==='throw'){ sfx(e.item==='facas'?'hit':'boom'); S.flash.push({c:e.c,t:now,col:'#ff9a1f',d:700}); }
   else if(e.k==='hurt'){ sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:800,txt:'-'+e.n}); }
   else if(e.k==='kill'){ S.flash.push({c:e.c,t:now+wait,col:'#8c1d12',d:600,txt:'✖'}); if(wait) S.ghosts.push({id:'g'+(S.ghostN=(S.ghostN||0)+1),t:e.t,c:e.c,until:now+wait}); }
-  else if(e.k==='door') sfx('door'); else if(e.k==='loot'||e.k==='take'||e.k==='heal') sfx('loot');
+  else if(e.k==='door') sfx('door'); if(e.k==='loot'&&mine(S.g.surv[e.s])){ S.invOpen=e.s; S.pick=null; }
+  if(e.k==='loot'||e.k==='take'||e.k==='heal') sfx('loot');
   else if(e.k==='level') sfx('level'); else if(e.k==='phase'){ sfx('phase'); S.flash.push({all:1,t:now,col:'#7a1010',d:900}); }
 }
 let diceTimer=0, diceSpin=0;
@@ -1008,10 +1054,11 @@ function showDice(e){
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
   app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span></div>
-  <div id="board"><canvas id="cv"></canvas><div id="dice" hidden></div><div id="toast"></div></div>
-  <div id="hud"><div id="team"></div><div id="ctx"></div><div id="inv"></div><div id="acts"></div></div></div>`;
+  <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="Ver mapa inteiro">🗺️</button><div id="dice" hidden></div><div id="toast"></div></div>
+  <div id="hud"><div id="team"></div><div id="card"></div><div id="inv"></div><div id="acts"></div></div></div>`;
   on('back',pauseMenu);
-  $('cv').onpointerdown=tap;
+  touches.clear(); boardInput($('cv'));
+  on('map',()=>{ S.cam.all=!S.cam.all; S.cam.follow=true; $('map').textContent=S.cam.all?'🔍':'🗺️'; });
   render(); startLoop();
 }
 let modalEl=null;
@@ -1023,7 +1070,8 @@ function pauseMenu(){
   let extra='';
   if(S.net&&S.net.host){ extra='<button data-x="3">Assumir sobreviventes dos parceiros</button>';
     fns[3]=()=>{ closeModal(); [...new Set(S.g.surv.map(s=>s.owner))].filter(o=>o!==S.me).forEach(o=>commit({t:'takeover',from:o,to:S.me})); }; }
-  modal(`<h2>Pausa</h2>${S.net?'<p>Sala <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">Voltar ao jogo</button><button data-x="1">${muted?'Ligar':'Desligar'} som</button>${extra}
+  fns[4]=()=>{ closeModal(); toggleMusic(); };
+  modal(`<h2>Pausa</h2>${S.net?'<p>Sala <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">Voltar ao jogo</button><button data-x="1">${muted?'Ligar':'Desligar'} efeitos</button><button data-x="4">${musicOn?'Desligar':'Ligar'} música</button>${extra}
   <button data-x="2">Sair para o menu</button><h3>Registro</h3><p style="font-size:12px;color:var(--mut)">${S.g.log.slice(-14).reverse().map(esc).join('<br>')}</p>`,fns);
 }
 function render(){
@@ -1032,40 +1080,88 @@ function render(){
   $('lname').textContent=`${g.level+1}. ${L.name} · turno ${g.turn}`;
   $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?'<span>→ saída</span>':'');
   const d=danger(g), dcol=['#5aa0e8','#f1cf3c','#ff912e','#ef4a3d'][d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
-  $('team').innerHTML=g.surv.map(o=>{ const l=levelOf(o.xp), next=LEVELS_XP[l+1]??LEVELS_XP[3];
-    return `<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}"><img src="${purl[o.char]}" alt=""><span>
-    <b>${o===vez?'▶ ':''}${CHARS[o.char].n}</b><br>${o.hp>0?`<span class="hp">${'♥'.repeat(o.hp)}</span> ⚡${o.ap}${mine(o)?'':' 👤'}`:'💀'}
-    <span class="xp" style="display:block"><i style="width:${Math.min(100,o.xp/next*100)}%;background:${['#5aa0e8','#f1cf3c','#ff912e','#ef4a3d'][l]}"></i></span></span></button>`; }).join('');
-  $('team').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ select(+b.dataset.s); });
-  $('inv').innerHTML=s.inv.map((k,i)=>`<button class="slot ${i<HANDS?'hand':''} ${S.slot===i?'sel':''}" data-i="${i}"><span class="ic">${k?ITEMS[k].i:'·'}</span>${k?ITEMS[k].n:i<HANDS?'mão':'mochila'}</button>`).join('');
+  $('team').style.setProperty('--n',g.surv.length);
+  $('team').innerHTML=g.surv.map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
+    <img src="${purl[o.char]}" alt=""><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></button>`).join('');
+  $('team').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>select(+b.dataset.s));
+  renderCard(s,my);
+  $('inv').innerHTML=slotBtn(s,0,'Mão')+slotBtn(s,1,'Mão')+slotBtn(s,ARMOR,'Armadura')+'<div class="bag">'+Array.from({length:BAG},(_,i)=>slotBtn(s,HANDS+i,'')).join('')+'</div>';
   $('inv').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>slotTap(+b.dataset.i));
-  renderCtx(s,my);
-  const obj=g.objs.find(o=>o.c===s.c&&!o.taken), medT=CHARS[s.char]&&has(s,'medico')&&!s.used.heal&&sIn(g,s.c).find(o=>o.hp<o.max);
-  const B=(id,ic,tx,en)=>`<button id="${id}" ${en?'':'disabled'}><span>${ic}</span>${tx}</button>`;
+  const obj=g.objs.find(o=>o.c===s.c&&!o.taken), medT=has(s,'medico')&&!s.used.heal&&sIn(g,s.c).find(o=>o.hp<o.max);
+  const B=(id,ic,tx,sub,en,cls)=>`<button id="${id}" class="${cls||''}" ${en?'':'disabled'}><span>${ic}</span>${tx}<small>${sub}</small></button>`;
+  const fim=my&&s.ap===0;
   $('acts').innerHTML=
-    B('aSearch','🔍','Procurar',my&&canSearch(g,s))+
-    B('aTake','⭐','Pegar',my&&obj&&!zIn(g,s.c).length&&s.ap>0)+
-    (medT?B('aHeal','➕','Curar',my):B('aNoise','📢','Barulho',my&&s.ap>0))+
-    B('aEnd','✋','Encerrar vez',my);
+    B('aSearch','🔍','Procurar',my&&s.lastSearch===s.c?'saia e volte':!g.cells[s.c].room?'só dentro':'1 ação',my&&canSearch(g,s))+
+    B('aTake','⭐','Pegar','1 ação',my&&obj&&!zIn(g,s.c).length&&s.ap>0,obj&&my?'hl':'')+
+    B('aInv','🎒','Inventário',my&&s.used.reorg?'grátis':'ver / trocar',s.hp>0)+
+    (medT?B('aHeal','➕','Curar','grátis',my):B('aNoise','📢','Barulho','1 ação',my&&s.ap>0))+
+    B('aEnd','✋','Encerrar','a vez',my,fim?'pri':'');
   on('aSearch',()=>act({t:'search',s:s.i})); on('aTake',()=>act({t:'take',s:s.i})); on('aNoise',()=>act({t:'noise',s:s.i}));
-  on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i}));
-  $('team').querySelector('.vez')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i})); on('aInv',()=>{ S.invOpen=s.i; S.pick=null; render(); });
   $('toast').textContent=performance.now()<S.rollUntil?'':g.log[g.log.length-1]||''; // não entrega o resultado antes dos dados
   if(g.over) return endScreen();
-  // escolhas pendentes
-  const p=g.surv.find(o=>mine(o)&&o.hp>0&&(o.pend.length||pendingSkill(o)));
-  if(p){
-    const sig=p.i+':'+p.pend.join()+':'+(pendingSkill(p)?.tier||'');
+  // escolhas pendentes e inventário
+  const mineAlive=g.surv.filter(o=>mine(o)&&o.hp>0);
+  const lvl=mineAlive.find(o=>pendingSkill(o)), full=mineAlive.find(o=>o.pend.length);
+  if(lvl){ const q=pendingSkill(lvl), sig='skill'+lvl.i+q.tier;
     if(modalEl&&S.ask===sig) return;
-    if(p.pend.length){ const k=p.pend[0];
-      modal(`<h2>Mochila cheia</h2><p>${CHARS[p.char].n} achou <b>${ITEMS[k].i} ${ITEMS[k].n}</b>. Toque no que vai descartar.</p>${p.inv.map((v,i)=>`<button data-x="${i}">${ITEMS[v]?ITEMS[v].i+' '+ITEMS[v].n:'vazio'}</button>`).join('')}<button class="pri" data-x="5">Deixar o item novo</button>`,
-        [0,1,2,3,4,-1].map(i=>()=>{ closeModal(); act({t:'discard',s:p.i,i}); }));
-    } else { const q=pendingSkill(p);
-      modal(`<h2>Nível ${q.tier==='orange'?'Laranja':'Vermelho'}</h2><p>${CHARS[p.char].n}, escolha uma habilidade:</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
-        q.opts.map(k=>()=>{ closeModal(); act({t:'skill',s:p.i,k}); }));
-    }
-    S.ask=sig;
-  } else if(S.ask) closeModal();
+    modal(`<h2>Nível ${q.tier==='orange'?'Laranja':'Vermelho'}</h2><p>${CHARS[lvl.char].n}, escolha uma habilidade:</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
+      q.opts.map(k=>()=>{ closeModal(); act({t:'skill',s:lvl.i,k}); }));
+    S.ask=sig; return; }
+  if(full){ if(S.invOpen!==full.i) S.pick=null; S.invOpen=full.i; }
+  if(S.invOpen!=null) return invScreen();
+  if(S.ask) closeModal();
+}
+function slotBtn(s,i,label,extra){
+  const k=s.inv[i], hand=i<HANDS, arm=i===ARMOR;
+  return `<button class="slot ${hand?'hand':''} ${arm?'arm':''} ${k?'':'empty'} ${extra??(S.slot===i?'sel':'')}" data-i="${i}"><span class="ic">${k?ITEMS[k].i:arm?'🛡️':hand?'✋':'·'}</span><span class="nm">${k?ITEMS[k].n:label}</span></button>`;
+}
+function renderCard(s,my){
+  const g=S.g, v=activeOf(g), C=CHARS[s.char];
+  const title = s.hp<=0 ? `${C.n} morreu` : s!==v ? `Vendo ${C.n}` : mine(s) ? `${S.net?'SUA VEZ':'VEZ DE'}: ${C.n}` : `Vez de ${C.n} (${ownerName(s)})`;
+  const line = S.slot!=null&&s.inv[S.slot] ? itemInfo(s,S.slot) : s!==v ? `Agora joga <b>${v?CHARS[v.char].n:''}</b>.` : s.skills.map(k=>SKILLS[k].n).join(' · ');
+  const l=levelOf(s.xp), pips=Array.from({length:Math.max(maxAp(s),s.ap)},(_,i)=>`<i class="${i<s.ap?'on':''}"></i>`).join('');
+  const use = my&&S.slot!=null&&ITEMS[s.inv[S.slot]]?.k==='use';
+  $('card').className=my?'mine':'';
+  $('card').innerHTML=`<img src="${purl[s.char]}" alt=""><div class="who"><b>${title}</b><span>${line}</span></div>
+    ${use?'<button id="cu" class="pri">Usar</button>':`<div class="stat"><div class="pips">${pips}</div><small>ações · XP ${s.xp}${l<3?'/'+LEVELS_XP[l+1]:''}</small></div>`}`;
+  on('cu',()=>{ const i=S.slot; S.slot=null; act({t:'use',s:s.i,i}); render(); });
+}
+/* inventário: toque num item e depois no destino (seu ou de um aliado na mesma casa) */
+function invScreen(){
+  const g=S.g, s=g.surv[S.invOpen];
+  if(!s||s.hp<=0||!mine(s)){ S.invOpen=null; closeModal(); return; }
+  const my=myTurn(s), pend=s.pend[0], P=S.pick, free=s.used.reorg;
+  const can=my&&(free||s.ap>0);
+  const allies=sIn(g,s.c).filter(o=>o!==s);
+  const grid=o=>{ const sel=i=>P&&P.o===o.i&&P.i===i?'sel':''; return `<div class="row3">${slotBtn(o,0,'Mão',sel(0))}${slotBtn(o,1,'Mão',sel(1))}${slotBtn(o,ARMOR,'Armadura',sel(ARMOR))}</div>
+    <div class="row3">${Array.from({length:BAG},(_,i)=>slotBtn(o,HANDS+i,'Mochila',sel(HANDS+i))).join('')}</div>`; };
+  const pk=P&&g.surv[P.o].inv[P.i];
+  let status = pend ? `Mochila cheia! Você achou <b>${ITEMS[pend].i} ${ITEMS[pend].n}</b>. Toque no item que vai descartar.`
+    : !my ? 'Só dá para mexer na sua vez.' : free ? '✅ Organizar está <b>grátis</b> agora.' : s.ap>0 ? 'Organizar custa <b>1 ação</b> (as trocas seguintes saem de graça).' : 'Sem ações para organizar.';
+  modal(`<h2>🎒 ${CHARS[s.char].n}</h2><p>${status}</p><div data-o="${s.i}">${grid(s)}</div>
+    ${allies.map(o=>`<h3>${CHARS[o.char].n} (mesma casa)</h3><div data-o="${o.i}">${grid(o)}</div>`).join('')}
+    <p class="hint">${pend?'':pk?`<b>${ITEMS[pk].n}</b> selecionado: toque no destino.`:'Toque num item e depois no destino.'}</p>
+    <div class="row2">${pend?'<button class="pri" id="ivNew">Descartar o item novo</button>':
+      `<button id="ivDrop" ${my&&pk&&P.o===s.i?'':'disabled'}>🗑️ Descartar</button><button class="pri" id="ivOk">${my&&s.ap===0?'Pronto e encerrar':'Pronto'}</button>`}</div>`,[]);
+  modalEl.classList.add('inv');
+  S.ask='inv';
+  modalEl.querySelectorAll('[data-o] [data-i]').forEach(b=>b.onclick=()=>{
+    const o=+b.closest('[data-o]').dataset.o, i=+b.dataset.i;
+    if(pend){ if(o===s.i) act({t:'discard',s:s.i,i}); return; }
+    if(!can) return;
+    if(!S.pick){ if(g.surv[o].inv[i]) S.pick={o,i}; return render(); }
+    const a=S.pick, z={o,i}; S.pick=null;
+    if(a.o===z.o&&a.i===z.i) return render();
+    let ok=false;
+    if(a.o===s.i&&z.o===s.i) ok=act({t:'swap',s:s.i,i:a.i,j:z.i});
+    else if(a.o===s.i) ok=act({t:'trade',s:s.i,i:a.i,to:z.o,j:z.i});
+    else if(z.o===s.i) ok=act({t:'trade',s:s.i,i:z.i,to:a.o,j:a.i});
+    if(!ok) render();
+  });
+  on('ivNew',()=>act({t:'discard',s:s.i,i:-1}));
+  on('ivDrop',()=>{ const i=S.pick.i; S.pick=null; act({t:'drop',s:s.i,i}); });
+  on('ivOk',()=>{ const end=myTurn(s)&&s.ap===0; S.invOpen=null; S.pick=null; closeModal(); if(end) act({t:'end',s:s.i}); else render(); });
 }
 function endScreen(){
   if(S.shownEnd) return; S.shownEnd=true;
@@ -1079,36 +1175,14 @@ function endScreen(){
        if(S.net) S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); },()=>{ closeModal(); menu(); }]);
   },g.fx.some(e=>e.k==='roll')?2200:900);
 }
-function select(i){ S.sel=i; S.slot=null; S.swap=S.give=false; render(); }
-function slotTap(i){
-  const s=S.g.surv[S.sel];
-  if(S.swap&&S.slot!=null&&i!==S.slot){ const from=S.slot; S.swap=false; S.slot=null; if(!mine(s)||!act({t:'swap',s:s.i,i:from,j:i})) render(); return; }
-  S.swap=S.give=false; S.slot = S.slot===i||!s.inv[i] ? null : i; render();
-}
+function select(i){ S.sel=i; S.slot=null; render(); }
+function slotTap(i){ const s=S.g.surv[S.sel]; S.slot = S.slot===i||!s.inv[i] ? null : i; render(); }
 function itemInfo(s,i){
   const k=s.inv[i], I=ITEMS[k], W=weapon(s,i);
   if(I.k==='melee'||I.k==='ranged'){ const w=W||I;
-    return `<b>${I.n}${w.dual?' x2':''}</b> · ${I.k==='ranged'?'alcance '+I.min+'-'+I.max+' · ':''}${w.dice} dado(s) ${w.acc-(w.bonus||0)}+ · dano ${w.dmg}${I.noisy?' · barulhenta':''}${I.door?' · abre porta':''}${i>=HANDS?' · <i>leve à mão para usar</i>':''}`; }
+    return `<b>${I.n}${w.dual?' x2':''}</b> · ${I.k==='ranged'?'alcance '+I.min+'-'+I.max+' · ':''}${w.dice} dado(s) ${w.acc-(w.bonus||0)}+ · dano ${w.dmg}${I.door?' · abre porta':''}${i>=HANDS?' · <i>leve à mão</i>':''}`; }
   return `<b>${I.n}</b> · ${I.desc}`;
 }
-function renderCtx(s,my){
-  const c=$('ctx');
-  if(S.give){ const who=sIn(S.g,s.c).filter(o=>o!==s);
-    c.innerHTML='<span class="t">Entregar a quem?</span>'+who.map(o=>`<button data-to="${o.i}">${CHARS[o.char].n}</button>`).join('')+'<button id="cx">✕</button>';
-    c.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{ const i=S.slot; S.give=false; S.slot=null; act({t:'trade',s:s.i,i,to:+b.dataset.to}); render(); });
-    on('cx',()=>{ S.give=false; render(); }); return; }
-  if(S.slot==null){ const v=activeOf(S.g);
-    const txt = s!==v ? (s.hp<=0?CHARS[s.char].n+' morreu.':`Não é a vez de ${CHARS[s.char].n}. Agora joga <b>${v?CHARS[v.char].n:''}</b>.`)
-      : !mine(s) ? `⏳ Vez de <b>${CHARS[s.char].n}</b> (${ownerName(s)}). Aguarde.`
-      : `▶ <b>${S.net?'Sua vez':'Vez'}: ${CHARS[s.char].n}</b> · ${s.skills.map(k=>SKILLS[k].n).join(', ')}`;
-    c.innerHTML=`<span class="t">${txt}</span>`; return; }
-  const I=ITEMS[s.inv[S.slot]];
-  c.innerHTML=`<span class="t">${S.swap?'Toque no espaço de destino.':itemInfo(s,S.slot)}</span>`+(my?
-    (I.k==='use'?'<button id="cu" class="pri">Usar</button>':'')+'<button id="cs">Mover</button>'+(sIn(S.g,s.c).length>1?'<button id="cg">Dar</button>':''):'');
-  on('cu',()=>{ const i=S.slot; S.slot=null; act({t:'use',s:s.i,i}); render(); });
-  on('cs',()=>{ S.swap=!S.swap; render(); }); on('cg',()=>{ S.give=true; render(); });
-}
-
 /* ---------- toque no tabuleiro ---------- */
 let view={x:0,y:0,s:50};
 function options(c){
@@ -1150,7 +1224,7 @@ document.addEventListener('keydown',e=>{
   const dir={arrowup:-g.W,arrowdown:g.W,arrowleft:-1,arrowright:1}[k];
   if(dir){ e.preventDefault(); const c=s.c+dir; if(around(g.W,g.H,s.c).includes(c)){ const o=options(c).find(v=>v.a.t==='move'||v.a.t==='door'); if(o) act(o.a); } }
   else if(k==='tab'){ e.preventDefault(); const l=g.surv.filter(o=>o.hp>0); select(l[(l.indexOf(s)+1)%l.length].i); }
-  else if(k>='1'&&k<='5') slotTap(+k-1);
+  else if(k>='1'&&k<='9') slotTap(+k-1);
   else if(k==='b') $('aSearch')?.click(); else if(k==='p') $('aTake')?.click(); else if(k===' '){ e.preventDefault(); $('aEnd')?.click(); }
   else if(k==='escape'){ S.slot=null; render(); }
 });
@@ -1163,16 +1237,14 @@ function draw(now){
   const cv=$('cv'), g=S.g, dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
   const x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
-  const sz=Math.min((w-8)/g.W,(h-26)/g.H); view={s:sz,x:(w-sz*g.W)/2,y:(h-18-sz*g.H)/2};
+  const sz=camera(g,w,h);
   x.translate(view.x,view.y);
   const pos=i=>[(i%g.W)*sz,((i/g.W)|0)*sz];
-  drawBoard(x,g,sz,dpr); drawFires(x,sz,now);
+  drawBoard(x,g,sz); drawFires(x,sz,now);
   // quadriculado leve: mostra as casas onde se anda
   for(const [cor,off] of [['rgba(0,0,0,.35)',1],['rgba(255,255,255,.2)',0]]){ x.strokeStyle=cor; x.lineWidth=1; x.beginPath();
     for(let i=1;i<g.W;i++){ x.moveTo(i*sz+off,0); x.lineTo(i*sz+off,g.H*sz); }
     for(let j=1;j<g.H;j++){ x.moveTo(0,j*sz+off); x.lineTo(g.W*sz,j*sz+off); } x.stroke(); }
-  // casas já procuradas
-  for(const i in g.searched){ const [px,py]=pos(+i); disc(x,px+sz*.17,py+sz*.17,sz*.12,'#000a'); label(x,'✓',px+sz*.17,py+sz*.18,sz*.2,'#9ee6a8'); }
   // saída e surgimentos
   { const [px,py]=pos(g.exit); x.fillStyle='#2fae5688'; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,'SAÍDA',px+sz/2,py+sz*.14,sz*.19,'#dfffe6'); }
   g.spawns.forEach(i=>{ const [px,py]=pos(i), p=.3+.18*Math.sin(now/350+i); x.fillStyle=`rgba(200,30,20,${p})`; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,'☣',px+sz/2,py+sz*.2,sz*.27,'#fbb'); });
@@ -1225,9 +1297,97 @@ function draw(now){
     if(f.all) x.fillRect(0,0,sz*g.W,sz*g.H); else { const [px,py]=pos(f.c); x.fillRect(px,py,sz,sz); x.globalAlpha=a; if(f.txt) label(x,f.txt,px+sz/2,py+sz*.5-(1-a)*sz*.5,sz*.4,'#fff'); }
     x.globalAlpha=1; }
   drawWeather(x,sz*g.W,sz*g.H,now);
+  pointers(x,g,sz,w,h);
 }
+/* câmera: segue quem está na vez; arrastar move, pinça ou roda dá zoom, 🗺️ mostra tudo */
+const fitSize = (g,w,h) => Math.min((w-8)/g.W,(h-26)/g.H);
+function camera(g,w,h){
+  const fit=fitSize(g,w,h), K=S.cam, s=g.surv[S.sel];
+  const sz = K.all ? fit : Math.max(fit, K.zoom||Math.min(72,Math.max(44,w/8.5,h/9)));
+  const key=S.sel+':'+s.c; if(key!==K.key){ K.key=key; K.follow=true; }
+  if(K.follow){ K.tx=s.c%g.W+.5; K.ty=((s.c/g.W)|0)+.5; }
+  const lim=(v,n,len)=> n*sz<=len ? n/2 : Math.min(n-len/sz/2+.15, Math.max(len/sz/2-.15, v));
+  K.tx=lim(K.tx,g.W,w); K.ty=lim(K.ty,g.H,h-18);
+  if(K.x==null||K.drag){ K.x=K.tx; K.y=K.ty; } else { K.x+=(K.tx-K.x)*.14; K.y+=(K.ty-K.y)*.14; }
+  view={s:sz,x:w/2-K.x*sz,y:(h-18)/2-K.y*sz}; return sz;
+}
+/* setas na borda apontam saída e objetivos fora da tela */
+function pointers(x,g,sz,w,h){
+  const alvo=[[g.exit,'#3fd06a','S'],...g.objs.filter(o=>!o.taken).map(o=>[o.c,o.supply?'#ff7a3a':'#ffd23a',o.supply?'🔥':'★'])];
+  x.save(); x.translate(-view.x,-view.y);
+  for(const [c,col,t] of alvo){ const px=view.x+(c%g.W+.5)*sz, py=view.y+(((c/g.W)|0)+.5)*sz;
+    if(px>0&&px<w&&py>0&&py<h-18) continue;
+    const ex=Math.max(14,Math.min(w-14,px)), ey=Math.max(14,Math.min(h-32,py));
+    disc(x,ex,ey,12,'#000c'); disc(x,ex,ey,10,col); label(x,t,ex,ey+1,12,'#10200f'); }
+  x.restore();
+}
+const touches=new Map();
+function boardInput(cv){
+  let start=null, pinch=0;
+  cv.onpointerdown=ev=>{ cv.setPointerCapture?.(ev.pointerId); touches.set(ev.pointerId,[ev.clientX,ev.clientY]);
+    if(touches.size===1) start={x:ev.clientX,y:ev.clientY,tx:S.cam.x,ty:S.cam.y,moved:false};
+    else if(touches.size===2){ const [a,b]=[...touches.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1])/view.s; if(start) start.moved=true; } };
+  cv.onpointermove=ev=>{ if(!touches.has(ev.pointerId)) return; touches.set(ev.pointerId,[ev.clientX,ev.clientY]);
+    if(touches.size===2&&pinch){ const [a,b]=[...touches.values()]; zoomTo(Math.hypot(a[0]-b[0],a[1]-b[1])/pinch); }
+    else if(start){ const dx=ev.clientX-start.x, dy=ev.clientY-start.y; if(Math.hypot(dx,dy)>10) start.moved=true;
+      if(start.moved){ const K=S.cam; K.follow=false; K.drag=true; K.tx=start.tx-dx/view.s; K.ty=start.ty-dy/view.s; } } };
+  const up=ev=>{ if(!touches.delete(ev.pointerId)) return; S.cam.drag=false;
+    if(!touches.size){ if(ev.type==='pointerup'&&start&&!start.moved) tap(ev); start=null; pinch=0; } };
+  cv.onpointerup=up; cv.onpointercancel=up;
+  cv.onwheel=ev=>{ ev.preventDefault(); zoomTo(view.s*(ev.deltaY<0?1.12:.89)); };
+}
+function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSize(S.g,cv.clientWidth,cv.clientHeight),Math.min(90,z)); }
 function label(x,t,px,py,s,col){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
+
+/* Trilha ambiente original, gerada em tempo real (sem arquivos de áudio de terceiros). */
+let MUS = null, musicOn = store.get('music', true);
+function musicGraph(ac, out){
+  const master=ac.createGain(); master.gain.value=0.0001; master.connect(out);
+  master.gain.exponentialRampToValueAtTime(0.5, ac.currentTime+4);
+  const noise=ac.createBuffer(1, ac.sampleRate*4, ac.sampleRate), d=noise.getChannelData(0);
+  let last=0; for(let i=0;i<d.length;i++){ last=(last+0.04*(Math.random()*2-1))/1.02; d[i]=last*3; }
+  const lfo=(freq,depth,param)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g).connect(param); o.start(); };
+  // zumbido grave e desafinado
+  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=360; lp.Q.value=3; lfo(0.043,170,lp.frequency);
+  const drone=ac.createGain(); drone.gain.value=0.11; lp.connect(drone).connect(master); lfo(0.07,0.04,drone.gain);
+  for(const [f,t] of [[55,'sawtooth'],[55.35,'sawtooth'],[82.4,'triangle'],[110.6,'sawtooth']]){ const o=ac.createOscillator(); o.type=t; o.frequency.value=f; o.connect(lp); o.start(); }
+  // vento
+  const wind=ac.createBufferSource(); wind.buffer=noise; wind.loop=true;
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=1.4; lfo(0.09,260,bp.frequency);
+  const wg=ac.createGain(); wg.gain.value=0.13; lfo(0.053,0.08,wg.gain); wind.connect(bp).connect(wg).connect(master); wind.start();
+  // eco para os sons distantes
+  const echo=ac.createDelay(1.5), fb=ac.createGain(), el=ac.createBiquadFilter(); echo.delayTime.value=0.47; fb.gain.value=0.45; el.type='lowpass'; el.frequency.value=1400;
+  echo.connect(el).connect(fb).connect(echo); el.connect(master);
+  const note=(f,at,dur,type,vol,slide,filter)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,at);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,at+dur);
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+Math.min(dur*0.3,1.2)); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    let src=o; if(filter){ const q=ac.createBiquadFilter(); q.type='bandpass'; q.frequency.value=filter; q.Q.value=5; o.connect(q); src=q; }
+    src.connect(g); g.connect(master); g.connect(echo); o.start(at); o.stop(at+dur+0.1); };
+  const SCALE=[220,233.1,261.6,293.7,329.6,349.2,415.3]; // lá menor, tensa
+  let next=ac.currentTime+1, beat=0;
+  return { master, schedule(until){
+    while(next<until){
+      // batida de coração lenta
+      note(72,next,0.22,'sine',0.2,44); note(64,next+0.3,0.2,'sine',0.13,40);
+      if(beat%4===1){ const f=SCALE[Math.floor(Math.random()*SCALE.length)]; note(f,next+0.6,3.4,'triangle',0.06); note(f*1.005,next+0.6,3.4,'sine',0.045); }
+      if(beat%8===3){ const f=SCALE[Math.floor(Math.random()*4)]/2; note(f,next,7,'sawtooth',0.028); note(f*1.414,next+1,6,'sine',0.03); }
+      if(beat%11===6){ const f=85+Math.random()*30; note(f,next+0.9,1.9,'sawtooth',0.32,f*0.62,480+Math.random()*260); } // gemido ao longe
+      if(beat%13===9) note(1480+Math.random()*500,next+0.4,1.6,'square',0.008,900); // metal rangendo
+      beat++; next+=1.9;
+    }
+  } };
+}
+let musTimer=0;
+function startMusic(){
+  if(!musicOn || MUS) { MUS?.ac.resume(); return; }
+  try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); const gr=musicGraph(ac,ac.destination); MUS={ac,gr}; ac.resume();
+    gr.schedule(ac.currentTime+4); musTimer=setInterval(()=>{ if(ac.state==='running') gr.schedule(ac.currentTime+4); },1000); }catch(e){ MUS=null; }
+}
+function stopMusic(){ clearInterval(musTimer); try{ MUS?.ac.close(); }catch(e){} MUS=null; }
+function toggleMusic(){ musicOn=!musicOn; store.set('music',musicOn); musicOn?startMusic():stopMusic(); }
+document.addEventListener('pointerdown',startMusic,true); // navegadores só tocam áudio depois de um toque
+document.addEventListener('visibilitychange',()=>{ if(MUS) document.hidden?MUS.ac.suspend():MUS.ac.resume(); });
 
 /* Salas: criar, entrar pelo código, escolher sobreviventes e sincronizar. */
 let myName=()=>'Jogador';
@@ -1315,8 +1475,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:4,cfg:S.cfg,acts:S.acts} : {});
-const boot=d=>{ d&&d.cfg&&d.v===4 ? resume(d) : menu(); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:6,cfg:S.cfg,acts:S.acts} : {});
+const boot=d=>{ d&&d.cfg&&d.v===6 ? resume(d) : menu(); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
