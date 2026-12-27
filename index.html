@@ -55,6 +55,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 #tut>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;max-width:420px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
 .th,.tn{display:flex;align-items:center;justify-content:space-between;gap:8px}.th h2{margin:0}
 #tCv{width:100%;aspect-ratio:8/5;background:#141716;border-radius:10px;touch-action:pan-y;flex:none}
+#tSkip{color:var(--mut);background:transparent}
 #tTxt{font-size:15px;min-height:3em;text-align:center}#tDots{color:var(--mut);font-size:13px}
 #splash{position:fixed;inset:0;z-index:30;background:#0d0f0e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;cursor:pointer}
 #toast{position:absolute;left:8px;right:8px;bottom:6px;pointer-events:none;text-align:center;font-size:12.5px;text-shadow:0 1px 3px #000,0 0 6px #000}
@@ -109,7 +110,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '2.1';
+const VERSAO = '2.2';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -1063,7 +1064,7 @@ function buildGameUI(){
   app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="Tutorial">?</button></div>
   <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="Ver mapa inteiro">🗺️</button><div id="dice" hidden></div><div id="toast"></div></div>
   <div id="hud"><div id="team"></div><div id="card"></div><div id="inv"></div><div id="acts"></div></div></div>`;
-  on('back',pauseMenu); on('help',openTutorial);
+  on('back',pauseMenu); on('help',()=>openTutorial());
   touches.clear(); boardInput($('cv'));
   on('map',()=>{ S.cam.all=!S.cam.all; S.cam.follow=true; $('map').textContent=S.cam.all?'🔍':'🗺️'; });
   render(); startLoop();
@@ -1369,7 +1370,7 @@ function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSi
 function label(x,t,px,py,s,col){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
-/* Tutorial ilustrado (botão "?" na partida): desenhos com a própria arte do jogo e pouco texto. */
+/* Tutorial ilustrado (primeira visita e botão "?" na partida): desenhos com a própria arte do jogo e pouco texto. */
 const TW=320, TH=200;
 function tRect(x,a,b,w,h,f,s){ x.beginPath(); x.roundRect(a,b,w,h,6); if(f){ x.fillStyle=f; x.fill(); } if(s){ x.strokeStyle=s; x.lineWidth=2; x.stroke(); } }
 function tGrid(x,x0,y0,cols,rows,sz,fill){ for(let j=0;j<rows;j++) for(let i=0;i<cols;i++){ x.fillStyle=fill||'#2b302e'; x.fillRect(x0+i*sz,y0+j*sz,sz-2,sz-2); } }
@@ -1406,6 +1407,9 @@ const TUTORIAL=[
    [['w','Lerdo',1,1],['r','Corredor',1,1],['b','Tanque',2,2],['a','Abominação',3,2]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
      drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
    tx(x,'age 2x',120,192,11,'#ffd23a'); }},
+ {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver ninguém, seguem o <b>barulho</b>.', d(x){
+   tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,'☣',57,89,36,'#e0453a'); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
+   drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145); tx(x,'persegue',158,145); tx(x,'📢 tiros atraem',262,145); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
  {t:'Procurar itens', p:'Só <b>dentro das casas</b>. Depois de procurar, organizar é grátis.', d(x){
    x.fillStyle='#46534c'; x.fillRect(25,35,105,105); x.strokeStyle='#0c0d0c'; x.lineWidth=7; x.strokeRect(25,35,105,105);
    drawSurv(x,62,95,19,3); tx(x,'🔍',100,70,30); tArrow(x,142,88,178,88,'#57c26b');
@@ -1419,19 +1423,24 @@ const TUTORIAL=[
    [['Azul','#5aa0e8','início'],['Amarelo','#f1cf3c','+1 ação'],['Laranja','#ff912e','habilidade'],['Verm.','#ef4a3d','habilidade']].forEach(([n,c,g],i)=>{
      const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111'); tx(x,g,a+34,183,11); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
+ {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
+   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#ff7a2f','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10'); });
+   disc(x,160,174,17,'#252b27'); tx(x,'?',160,175,20,'#ffd23a'); }},
 ];
 
 let tutEl=null, tutPage=0;
-function openTutorial(){
+function openTutorial(first){
   closeTutorial(); tutPage=0; tutEl=document.createElement('div'); tutEl.id='tut';
   tutEl.innerHTML=`<div><div class="th"><h2 id="tTit"></h2><button id="tX" aria-label="Fechar">✕</button></div><canvas id="tCv"></canvas><p id="tTxt"></p>
-    <div class="tn"><button id="tPrev" aria-label="Anterior">‹</button><span id="tDots"></span><button id="tNext" class="pri"></button></div></div>`;
+    <div class="tn"><button id="tPrev" aria-label="Anterior">‹</button><span id="tDots"></span><button id="tNext" class="pri"></button></div>${first===true?'<button id="tSkip">Já sei jogar · Pular tutorial</button>':''}</div>`;
   document.body.appendChild(tutEl);
-  $('tX').onclick=closeTutorial; $('tPrev').onclick=()=>tutGo(-1); $('tNext').onclick=()=>tutPage<TUTORIAL.length-1?tutGo(1):closeTutorial();
+  $('tX').onclick=closeTutorial; if($('tSkip')) $('tSkip').onclick=closeTutorial; $('tPrev').onclick=()=>tutGo(-1); $('tNext').onclick=()=>tutPage<TUTORIAL.length-1?tutGo(1):closeTutorial();
   let x0=null; const cv=$('tCv'); cv.onpointerdown=e=>x0=e.clientX; cv.onpointerup=e=>{ if(x0!=null&&Math.abs(e.clientX-x0)>40) tutGo(e.clientX<x0?1:-1); x0=null; };
   tutGo(0);
 }
 function closeTutorial(){ tutEl?.remove(); tutEl=null; }
+/* abre sozinho só na primeira visita, por cima do menu; marcado como visto já na abertura */
+function firstTutorial(){ if(store.get('tutVisto',false)) return; store.set('tutVisto',true); openTutorial(true); }
 function tutGo(n){
   tutPage=Math.max(0,Math.min(TUTORIAL.length-1,tutPage+n)); const P=TUTORIAL[tutPage], cv=$('tCv'), r=2;
   cv.width=TW*r; cv.height=TH*r; const x=cv.getContext('2d'); x.scale(r,r); P.d(x);
@@ -1533,10 +1542,10 @@ function toggleMusic(){ musicOn=!musicOn; store.set('music',musicOn); musicOn?st
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,startMusic,true));
 /* tela de entrada: o primeiro toque já liga a música do menu */
 function splash(){
-  if(!musicOn) return;
+  if(!musicOn) return firstTutorial();
   const d=document.createElement('div'); d.id='splash';
   d.innerHTML='<h1 class="title">Quarteirão<span>Morto</span></h1><p>🔊 Toque para entrar</p>';
-  d.onclick=()=>d.remove(); document.body.appendChild(d);
+  d.onclick=()=>{ d.remove(); firstTutorial(); }; document.body.appendChild(d);
 }
 document.addEventListener('visibilitychange',()=>{ if(MUS) document.hidden?MUS.ac.suspend():MUS.ac.resume(); });
 
