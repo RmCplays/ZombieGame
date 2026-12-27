@@ -104,6 +104,8 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
   #hud{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.by{margin:14px 0 0;text-align:center;font-size:12px;letter-spacing:.08em;color:var(--mut);opacity:.55}
 </style>
 </head>
 <body>
@@ -1251,7 +1253,7 @@ function menu(){
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
-  <button id="how">📖 Tutorial</button><button id="mus">${musicOn?'🎵 Música ligada':'🎵 Música desligada'}</button><p class="msg">Versão ${VERSAO}</p><button id="snd">${muted?'🔇 Efeitos desligados':'🔊 Efeitos ligados'}</button></div>`);
+  <button id="how">📖 Tutorial</button><button id="mus">${musicOn?'🎵 Música ligada':'🎵 Música desligada'}</button><p class="msg">Versão ${VERSAO}</p><button id="snd">${muted?'🔇 Efeitos desligados':'🔊 Efeitos ligados'}</button></div><p class="by">By RmC</p>`);
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createRoom); on('join',joinScreen); on('how',()=>openTutorial());
   on('snd',()=>{ muted=!muted; store.set('mute',muted); menu(); });
   on('mus',()=>{ toggleMusic(); menu(); });
