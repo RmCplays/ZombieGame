@@ -120,6 +120,11 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 @keyframes carta{from{transform:translateY(10px) scale(.9);opacity:0}}
 .vol{display:grid;grid-template-columns:96px 1fr 42px;align-items:center;gap:8px;font-size:14px;text-align:left}
 .vol input{width:100%;height:32px;accent-color:var(--acc)}.vol output{font-size:12px;color:var(--mut);text-align:right}
+#cards{position:fixed;top:50%;transform:translate(-50%,-50%);width:min(330px,94%);max-height:90%;z-index:8}
+#cards.fase{width:min(360px,96%)}
+#cards p{margin:6px 0;font-size:14px}#cards img.big{height:96px}
+.who{display:flex;justify-content:center;align-items:center;gap:12px;font-size:24px;color:var(--red)}.who img{width:52px;height:52px}
+#cards .dano{color:var(--red);font-weight:800;font-size:18px}
 </style>
 </head>
 <body>
@@ -127,7 +132,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.2';
+const VERSAO = '4.3';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -697,13 +702,17 @@ function attack(g,s,slot,c){
   ev.kills=k;
   log(g,`${CHARS[s.char].n} usou ${W.n}: ${hits} acerto(s), ${k} morto(s).`);
   if(!melee && !has(s,'mira')){ // fogo amigo: erros acertam sobreviventes na zona alvo
-    let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; ev.friendly=true; hurt(g,o,'fogo amigo'); }
+    let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; ev.friendly=true; amigo(g,s,o,'fogo amigo'); }
   }
+}
+function amigo(g,s,o,como,n){
+  const antes=o.hp; hurt(g,o,como,n);
+  fx(g,{k:'friendly',from:s.i,to:o.i,n:antes-o.hp,como,morreu:o.hp<=0});
 }
 /* granada e molotov matam qualquer zumbi, inclusive a Abominação */
 function blast(g,s,c){
   for(const z of zIn(g,c)) killZ(g,z,s);
-  for(const o of sIn(g,c)) hurt(g,o,'explosão',2);
+  for(const o of sIn(g,c)) amigo(g,s,o,'explosão',2);
 }
 /* ---------- ações dos sobreviventes ---------- */
 const FREE = {move:'livreMov', melee:'livreCorpo', ranged:'livreTiro', search:'livreBusca', door:'porteiro'};
@@ -1570,13 +1579,15 @@ function after(){
 }
 function effect(e,wait){
   const now=performance.now();
-  if(e.k==='cards'){ showCards(e,wait?wait+1700:0); return; }
+  const depois=wait?wait+1700:0;
+  if(e.k==='cards'){ showCards(e,depois); return; }
+  if(e.k==='friendly'){ showFriendly(e,depois); return; }
   if(e.k==='roll'){ showDice(e); sfx(e.melee?'hit':'shot'); }
   else if(e.k==='throw'){ sfx(e.item==='facas'?'hit':'boom'); S.flash.push({c:e.c,t:now,col:'#ff9a1f',d:700}); }
   else if(e.k==='hurt'){ sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:800,txt:'-'+e.n}); }
   else if(e.k==='kill'){ S.flash.push({c:e.c,t:now+wait,col:'#8c1d12',d:600,txt:'✖'}); if(wait) S.ghosts.push({id:'g'+(S.ghostN=(S.ghostN||0)+1),t:e.t,c:e.c,until:now+wait}); }
   else if(e.k==='door') sfx('door'); if(e.k==='loot'&&mine(S.g.surv[e.s])){ if(S.invOpen!==e.s||!S.novo) S.novo={s:e.s,items:[]}; S.novo.items.push(e.item); S.invOpen=e.s; S.pick=null; }
-  if(e.k==='susto'){ sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:900,txt:'😱'}); }
+  if(e.k==='susto'){ showScare(e,0); sfx('hurt'); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:900,txt:'😱'}); }
   if(e.k==='loot') sfx('found'); else if(e.k==='take'||e.k==='heal') sfx('loot');
   else if(e.k==='level') sfx('level'); else if(e.k==='phase'){ sfx('phase'); S.flash.push({all:1,t:now,col:'#7a1010',d:900}); }
 }
@@ -1601,23 +1612,41 @@ function showDice(e){
   },ROLL_MS);
 }
 /* ---------- cartas da fase dos zumbis ---------- */
-let cardTimer=0, cardHide=0;
-function closeCards(){ clearTimeout(cardTimer); clearTimeout(cardHide); const d=$('cards'); if(d) d.hidden=true; }
+let cardTimer=0, cardHide=0, avisos=[];
+function clearNotices(){ avisos=[]; clearTimeout(cardTimer); clearTimeout(cardHide); cardTimer=0; const d=$('cards'); if(d){ d.hidden=true; d.innerHTML=''; } }
+/* cada aviso espera o anterior fechar; wait = tempo para os dados terminarem */
+function notice(html,cls,ms,wait,onShow){ avisos.push({html,cls,ms,onShow,g:S.g,at:performance.now()+(wait||0)}); nextNotice(); }
+function nextNotice(){
+  const d=$('cards'); if(!d||!d.hidden||cardTimer) return;
+  const n=avisos.shift(); if(!n) return;
+  cardTimer=setTimeout(()=>{ cardTimer=0; const d=$('cards'); if(!d||!S||S.g!==n.g) return;
+    d.className=n.cls; d.innerHTML=n.html+'<button type="button">Continuar</button>'; d.hidden=false;
+    d.querySelector('button').onclick=closeCards; n.onShow?.(); cardHide=setTimeout(closeCards,n.ms);
+  },Math.max(0,n.at-performance.now()));
+}
+function closeCards(){ clearTimeout(cardHide); const d=$('cards'); if(d) d.hidden=true; nextNotice(); }
+function showScare(e,wait){
+  const s=S.g.surv[e.s];
+  notice(`<div class="dtitle">😱 Susto!</div><img class="big" alt="" src="${fig('w')}"><p>Um <b>Lerdo</b> saltou sobre <b>${CHARS[s.char].n}</b> durante a busca.</p>`,'',6000,wait);
+}
+function showFriendly(e,wait){
+  const de=CHARS[S.g.surv[e.from].char].n, para=CHARS[S.g.surv[e.to].char].n;
+  const quem=e.from===e.to?`<b>${de}</b> se feriu`:`<b>${de}</b> acertou <b>${para}</b>`;
+  notice(`<div class="dtitle">💥 ${e.como==='explosão'?'Explosão':'Fogo amigo'}!</div>
+    <div class="who"><img alt="" src="${purl[S.g.surv[e.from].char]}"><span>➜</span><img alt="" src="${purl[S.g.surv[e.to].char]}"></div>
+    <p>${quem}</p><p class="dano">${e.n?`−${e.n} de vida`:'O colete segurou o dano'}${e.morreu?` · 💀 ${para} morreu`:''}</p>`,'',6000,wait);
+}
 const figs={}, fig = t => figs[t]||(figs[t]=MINI.zombie(t,0).c.toDataURL());
 const PLURAL={w:'Lerdos',r:'Corredores',b:'Tanques',a:'Abominações'};
 const qtd=(n,t)=>`${n} ${n===1?ZTYPES[t].n:PLURAL[t]}`;
 function showCards(e,wait){
-  closeCards(); const g=S.g;
+  const g=S.g;
   const carta=(tipo,cls,t,titulo,texto)=>`<div class="zc ${cls}"><small>${tipo}</small>${t?`<img alt="" src="${fig(t)}">`:'<span class="nada">—</span>'}<b>${titulo}</b><em>${texto}</em></div>`;
   const ativ=e.act.filter(a=>a.mov||a.atk.length).map(a=>carta('ATIVAÇÃO','act',a.t,PLURAL[a.t],
     [a.mov?(a.mov===1?'1 andou':a.mov+' andaram'):'', a.atk.length?`<i>${a.atk.length===1?'1 ataque':a.atk.length+' ataques'} em ${[...new Set(a.atk)].map(c=>CHARS[c].n).join(', ')}</i>`:''].filter(Boolean).join('<br>')));
-  const entra=e.spawn.map((s,i)=>carta('ENTRADA '+(i+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):'Nada',s.n?(s.t==='a'?'<i>Ela apareceu!</i>':'chegaram pelo ponto'):'desta vez'));
-  cardTimer=setTimeout(()=>{ const d=$('cards'); if(!d||!S||S.g!==g) return;
-    d.innerHTML=`<div class="dtitle">🧟 Fase dos zumbis · turno ${e.turn}</div><div class="zrow">${ativ.join('')+entra.join('')||'<p>Os zumbis não se mexeram.</p>'}</div><button type="button">Continuar</button>`;
-    d.hidden=false; d.querySelector('button').onclick=closeCards;
-    e.spawn.forEach(s=>s.n&&S.flash.push({c:s.c,t:performance.now(),col:'#ff2a2a',d:1800,txt:'+'+s.n}));
-    cardHide=setTimeout(closeCards,9000);
-  },wait);
+  const entra=[...e.spawn].sort((a,b)=>g.spawns.indexOf(a.c)-g.spawns.indexOf(b.c)).map(s=>carta('ENTRADA '+(g.spawns.indexOf(s.c)+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):'Nada',s.n?(s.t==='a'?'<i>Ela apareceu!</i>':'chegaram pelo ponto'):'desta vez'));
+  notice(`<div class="dtitle">🧟 Fase dos zumbis · turno ${e.turn}</div><div class="zrow">${ativ.join('')+entra.join('')||'<p>Os zumbis não se mexeram.</p>'}</div>`,'fase',9000,wait,
+    ()=>e.spawn.forEach(s=>s.n&&S.flash.push({c:s.c,t:performance.now(),col:'#ff2a2a',d:1800,txt:'+'+s.n})));
 }
 /* ---------- controles de volume ---------- */
 const volHTML=()=>[['vm','🎵 Música',volMus],['vs','🔊 Efeitos',volSfx]].map(([id,n,v])=>`<label class="vol"><span>${n}</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}" aria-label="Volume: ${n.slice(3)}"><output>${v}%</output></label>`).join('');
@@ -1629,7 +1658,7 @@ function buildGameUI(){
   <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="Ver mapa inteiro">🗺️</button><div id="dice" hidden></div><div id="cards" hidden></div><div id="toast"></div></div>
   <div id="hud"><div id="team"></div><div id="card"></div><div id="inv"></div><div id="acts"></div></div></div>`;
   on('back',pauseMenu); on('help',()=>openTutorial());
-  touches.clear(); boardInput($('cv'));
+  clearNotices(); touches.clear(); boardInput($('cv'));
   on('map',()=>{ S.cam.all=!S.cam.all; S.cam.follow=true; $('map').textContent=S.cam.all?'🔍':'🗺️'; });
   render(); startLoop();
 }
@@ -1841,7 +1870,6 @@ function draw(now){
     for(let j=1;j<g.H;j++){ x.moveTo(0,j*sz+off); x.lineTo(g.W*sz,j*sz+off); } x.stroke(); }
   // saída e surgimentos
   { const [px,py]=pos(g.exit); x.fillStyle='#2fae5688'; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,'SAÍDA',px+sz/2,py+sz*.14,sz*.19,'#dfffe6'); }
-  g.spawns.forEach(i=>{ const [px,py]=pos(i), p=.3+.18*Math.sin(now/350+i); x.fillStyle=`rgba(200,30,20,${p})`; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,'☣',px+sz/2,py+sz*.2,sz*.27,'#fbb'); });
   // paredes e portas
   g.cells.forEach((c,i)=>{ const [px,py]=pos(i);
     for(const [j,x1,y1,x2,y2] of [[c.x<g.W-1?i+1:-1,px+sz,py,px+sz,py+sz],[c.y<g.H-1?i+g.W:-1,px,py+sz,px+sz,py+sz]]){
@@ -1865,6 +1893,9 @@ function draw(now){
     disc(x,px+sz*.8,py+sz*.2+b,sz*.17,o.supply?'#e2602a':'#ffd23a'); label(x,o.supply?'🔥':'★',px+sz*.8,py+sz*.21+b,sz*.22,'#2a1c00'); });
   if(g.dark){ const lit=alive(g).map(o=>o.c); g.cells.forEach((c,i)=>{ const d=Math.min(...lit.map(l=>Math.abs(g.cells[l].x-c.x)+Math.abs(g.cells[l].y-c.y)));
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
+  // só a escrita, no pé da casa, por cima de tudo para continuar legível
+  x.font=`700 ${sz*.16}px system-ui`; x.textAlign='center'; x.textBaseline='alphabetic'; x.lineJoin='round'; x.lineWidth=Math.max(2,sz*.045); x.strokeStyle='#000c'; x.fillStyle='#ff8f86';
+  g.spawns.forEach((i,n)=>{ const [px,py]=pos(i), t='ENTRADA '+(n+1); x.strokeText(t,px+sz/2,py+sz*.95,sz-2); x.fillText(t,px+sz/2,py+sz*.95,sz-2); });
   S.flash=S.flash.filter(f=>now-f.t<f.d);
   for(const f of S.flash){ if(now<f.t) continue; const a=1-(now-f.t)/f.d; x.globalAlpha=a*(f.all?.3:.6); x.fillStyle=f.col;
     if(f.all) x.fillRect(0,0,sz*g.W,sz*g.H); else { const [px,py]=pos(f.c); x.fillRect(px,py,sz,sz); x.globalAlpha=a; if(f.txt) label(x,f.txt,px+sz/2,py+sz*.5-(1-a)*sz*.5,sz*.4,'#fff'); }
@@ -1986,7 +2017,7 @@ const TUTORIAL=[
      drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
    tx(x,'age 2x',120,192,11,'#ffd23a'); }},
  {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver, seguem o <b>barulho</b>. Longe e sem ouvir nada, <b>ficam esperando</b>.', d(x){
-   tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,'☣',57,89,36,'#e0453a'); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
+   tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,'ENTRADA',57,100,12,'#ff8f86'); tx(x,'1',57,76,22,'#ff8f86'); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
    drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145); tx(x,'persegue',158,145); tx(x,'📢 tiros atraem',262,145); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
  {t:'Procurar itens', p:'Só <b>dentro das casas</b>. Organizar depois é grátis. Cuidado: às vezes salta um <b>zumbi</b>!', d(x){
    x.fillStyle='#46534c'; x.fillRect(25,35,105,105); x.strokeStyle='#0c0d0c'; x.lineWidth=7; x.strokeRect(25,35,105,105);
