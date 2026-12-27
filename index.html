@@ -111,7 +111,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '3.0';
+const VERSAO = '3.1';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -191,7 +191,8 @@ const ZTYPES = {
 };
 
 /* Cada fase tem planta própria, desenhada à mão (até 13x13).
-   map: '.' área aberta · '#' obstáculo · letra = interior (minúscula = porta para fora) · E saída · @ início · S zumbis
+   map: '.' área aberta · '#' obstáculo · letra = interior (minúscula = porta para fora) · E saída · @ início
+   (as entradas de zumbis são espalhadas automaticamente: ver placeSpawns em engine.js)
    walls: paredes internas ['v',x,y0,y1,[vãos]] (à esquerda da coluna x) ou ['h',y,x0,x1,[vãos]] (acima da linha y)
    floors/blocks: [tipo,x,y,largura,altura] · deco: [tipo,x,y,giro]  (floors, blocks e deco são só visuais) */
 
@@ -214,8 +215,8 @@ const fila = (t,x,y,n,dx,dy,r) => Array.from({length:n},(_,i)=>[t,x+i*dx,y+i*dy,
 
 const LEVELS = [
  {name:'Rua das Acácias', theme:'suburbio', brief:'O alarme tocou. Ache a chave da van em uma das casas e chegue até ela.',
-  goal:{collect:1, exit:true}, types:'wr', threat:2,
-  map:['E.........S',
+  goal:{collect:1, exit:true}, types:'wr', threat:1,
+  map:['E..........',
        '.AAAA...BB.',
        '.AAAa...bB.',
        '.aA.....BB.',
@@ -225,7 +226,7 @@ const LEVELS = [
        '.Cc.cC..Dd.',
        '.CCcCC..DD.',
        '...........',
-       '.....@....S'],
+       '.....@.....'],
   walls:[['h',3,1,2,[2]],['v',3,1,2,[2]]],
   floors:[['grass',0,0,7,4],['grass',7,0,4,4],['grass',0,6,7,4],['grass',7,6,4,4],['sidewalk',0,4,11,2],['road',0,4,11,2],['road',6,0,1,11],['path',3,6,1,2],['sidewalk',0,10,11,1]],
   blocks:[],
@@ -235,7 +236,7 @@ const LEVELS = [
 
  {name:'Posto Beira-Estrada', theme:'posto', brief:'A van está sem combustível. Pegue 2 galões e fuja.',
   goal:{collect:2, exit:true}, types:'wr', threat:0,
-  map:['S.........E',
+  map:['..........E',
        '.AAAAA.....',
        '.AAAAa.....',
        '.Aa....#.#.',
@@ -245,7 +246,7 @@ const LEVELS = [
        '##.....BBB.',
        '.......bBB.',
        '.......BBB.',
-       '@.........S'],
+       '@..........'],
   walls:[['v',4,1,2,[2]]],
   floors:[['concrete',0,0,11,9],['canopy',6,2,5,5],['road',0,9,11,2],['oil',7,7,3,3]],
   blocks:[['pump',7,3,1,1],['pump',9,3,1,1],['pump',7,5,1,1],['pump',9,5,1,1],['truck',0,6,2,2]],
@@ -255,7 +256,7 @@ const LEVELS = [
 
  {name:'Mercadinho Central', theme:'mercado', brief:'O abrigo precisa de comida. Recolha 3 caixas e saia.',
   goal:{collect:3, exit:true}, types:'wrb', threat:2,
-  map:['S....E....S',
+  map:['.....E.....',
        '.AAAAaAAAA.',
        '.A##AAA##A.',
        '.AAAAAAAAA.',
@@ -265,17 +266,17 @@ const LEVELS = [
        '...........',
        '..#.....#..',
        '...........',
-       'S....@....S'],
+       '.....@.....'],
   walls:[['v',4,6,6],['v',7,6,6]],
   floors:[['checker',1,1,9,6],['coldfloor',4,1,3,1],['parking',0,7,11,4]],
   blocks:[['shelfFood',2,2,2,1],['shelfFood',7,2,2,1],['shelfFood',2,4,2,1],['shelfFood',7,4,2,1],['dumpster',2,8,1,1],['dumpster',8,8,1,1]],
   deco:[['register',2,6],['register',3,6],['register',7,6],['register',8,6],['cooler',4,1],['cooler',6,1],['fruit',4,3],['fruit',6,3],['fruit',5,4],
         ['cart',5,7],['cart',3,9],['cart',8,7],['car',1,9,0],['car',9,9,0],['car',7,9,0],['crosswalk',4,7],['crosswalk',5,7],['lamp',0,7],['lamp',10,7]],
-  obj:[[1,1],[9,1],[9,5]], objName:'Suprimentos'},
+  obj:[[1,1],[9,1],[9,5]], objName:'.uprimentos'},
 
  {name:'Escola Municipal', theme:'escola', brief:'Há 3 crianças escondidas. Encontre todas e leve o grupo à saída.',
   goal:{collect:3, exit:true}, types:'wrb', threat:2,
-  map:['S...........E',
+  map:['............E',
        '.AAAAAAAAAAA.',
        '.AAAAAAAAAAA.',
        '.AAAAAAAAAAA.',
@@ -287,7 +288,7 @@ const LEVELS = [
        '.............',
        '.............',
        '.............',
-       'S.....@.....S'],
+       '......@......'],
   walls:[['h',4,1,11,[2,6,9]],['h',6,1,11,[3,7,10]],['v',5,1,3],['v',9,1,3],['v',5,6,8],['v',9,6,8]],
   floors:[['wood',1,1,11,3],['lino',1,4,11,2],['wood',1,6,11,3],['grass',0,9,13,4],['court',1,9,5,3],['path',6,9,1,4]],
   blocks:[],
@@ -300,7 +301,7 @@ const LEVELS = [
 
  {name:'Hospital São Lucas', theme:'hospital', brief:'Recupere 4 kits de antibióticos: salas de cirurgia, farmácia e enfermaria.',
   goal:{collect:4, exit:true}, types:'wrb', threat:2,
-  map:['S...........S',
+  map:['.............',
        '.AAAAAAAAAAA.',
        '.aAAAAAAAAAa.',
        '.AAAAAaAAAAA.',
@@ -312,7 +313,7 @@ const LEVELS = [
        '.AAAA...AAAA.',
        '.............',
        '.............',
-       '......@.....S'],
+       '......@......'],
   walls:[['v',5,1,3,[2]],['v',8,1,3,[2]],['h',4,1,4,[2]],['h',7,1,4,[3]],['h',4,8,11,[10]],['h',7,8,11,[9]]],
   floors:[['surgery',1,1,4,3],['surgery',8,1,4,3],['reception',5,1,3,3],['whitetile',1,4,4,6],['whitetile',8,4,4,6],['ambulancebay',5,4,3,6],['road',0,10,13,2]],
   blocks:[],
@@ -325,16 +326,16 @@ const LEVELS = [
 
  {name:'Delegacia 13º DP', theme:'delegacia', brief:'Elimine 20 zumbis, pegue o rádio nas celas e saia.',
   goal:{kills:20, collect:1, exit:true}, types:'wrb', threat:2,
-  map:['S....E....S',
+  map:['.....E.....',
        '.AAAAAAAAA.',
        '.AAAAAAAAA.',
        '.AAAAAAAAa.',
        '.aAAAAAAAA.',
        '.AAAAAAAAA.',
        '.AAAAaAAAA.',
-       'S..........',
+       '...........',
        '.BB....##..',
-       '.Bb.......S',
+       '.Bb........',
        '.BBBb..##..',
        '...........',
        '........@..'],
@@ -348,7 +349,7 @@ const LEVELS = [
 
  {name:'Estação de Metrô', theme:'metro', brief:'Sem luz: a visão é curta. Cruze as plataformas e o trem parado.',
   goal:{collect:2, exit:true}, types:'wrb', threat:3, dark:true,
-  map:['E.....S......',
+  map:['E............',
        '.AAA.....BBB.',
        '.AAa.....bBB.',
        '.A#A.....B#B.',
@@ -360,7 +361,7 @@ const LEVELS = [
        '.A#A.....B#B.',
        '.AAa.....bBB.',
        '.AAA.....BBB.',
-       '@...........S'],
+       '@............'],
   walls:[['h',6,1,3,[2]],['h',6,9,11,[10]]],
   floors:[['ballast',0,0,13,13],['rails',5,0,1,13],['rails',7,0,1,13],['platform',1,1,3,11],['platform',9,1,3,11],['traincar',5,4,3,5]],
   blocks:[['pillar',2,3,1,1],['pillar',2,9,1,1],['pillar',10,3,1,1],['pillar',10,9,1,1]],
@@ -373,7 +374,7 @@ const LEVELS = [
  {name:'Porto de Cargas', theme:'porto', brief:'Uma Abominação domina o cais. Use fogo ou explosivo. Destrua-a.',
   goal:{boss:true, exit:true}, types:'wrb', threat:1, boss:true,
   map:['#####.E.#####',
-       'S...........S',
+       '.............',
        '..##...##....',
        '.....#....##.',
        '.##..#..#....',
@@ -394,7 +395,7 @@ const LEVELS = [
 
  {name:'Shopping Aurora', theme:'shopping', brief:'O resgate chega no turno 8. Resista na galeria circular e corra para a saída.',
   goal:{survive:8, exit:true}, types:'wrb', threat:2,
-  map:anel(2.3,5.3,{a:[[6,1],[6,11],[1,6],[11,6],[6,3],[6,9],[3,6],[9,6]], '#':[[6,6],[3,3],[9,3],[3,9],[9,9]], E:[[6,0]], '@':[[6,12]], S:[[0,0],[12,0],[0,12],[12,12]]}),
+  map:anel(2.3,5.3,{a:[[6,1],[6,11],[1,6],[11,6],[6,3],[6,9],[3,6],[9,6]], '#':[[6,6],[3,3],[9,3],[3,9],[9,9]], E:[[6,0]], '@':[[6,12]]}),
   walls:[['v',6,1,2,[2]],['v',7,10,11,[10]],['h',6,1,2,[2]],['h',7,10,11,[10]]], // divisórias entre lojas
   floors:[['parking',0,0,13,13],['marble',1,1,11,11],['atrium',4,4,5,5]],
   blocks:[['fountain',6,6,1,1],['kiosk',3,3,1,1],['kiosk',9,3,1,1],['kiosk',3,9,1,1],['kiosk',9,9,1,1]],
@@ -404,7 +405,7 @@ const LEVELS = [
 
  {name:'Laboratório Gênese', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate a Abominação e escape.',
   goal:{collect:2, boss:true, exit:true}, types:'wrb', threat:2, boss:true,
-  map:anel(1.5,5.3,{a:[[6,1],[6,11],[1,6],[11,6]], '#':[[6,6],[5,6],[7,6],[6,5],[6,7],[5,5],[7,5],[5,7],[7,7]], E:[[6,0]], '@':[[6,12]], S:[[0,0],[12,0],[0,6],[12,6]]}),
+  map:anel(1.5,5.3,{a:[[6,1],[6,11],[1,6],[11,6]], '#':[[6,6],[5,6],[7,6],[6,5],[6,7],[5,5],[7,5],[5,7],[7,7]], E:[[6,0]], '@':[[6,12]]}),
   walls:[...paredeRedonda(3.2,[[6,3],[6,9],[3,6],[9,6]]),['h',4,1,2,[2]],['h',9,10,11,[10]],['v',9,1,2,[2]],['v',4,10,11,[10]]],
   floors:[['grate',0,0,13,13],['labtile',1,1,11,11],['biofloor',3,3,7,7]],
   blocks:[['reactor',5,5,3,3]],
@@ -418,6 +419,7 @@ const LEVEL_NAMES = ['Azul','Amarelo','Laranja','Vermelho'];
 /* Motor de regras, sem DOM. Determinístico: mesma config + mesmas ações = mesmo jogo.
    Isso permite salvar, reproduzir e sincronizar o multiplayer só enviando ações. */
 const HANDS = 2, BAG = 6, ARMOR = HANDS+BAG, SLOTS = ARMOR+1; // 0-1 mãos, 2-7 mochila, 8 armadura
+const ALERTA = 5; // a quantas casas um zumbi percebe o grupo sem ver nem ouvir
 const fits = (k,slot) => slot!==ARMOR || !k || ITEMS[k].k==='armor';
 
 function rnd(g){ let t = (g.seed = (g.seed + 0x6D2B79F5) | 0);
@@ -493,7 +495,7 @@ function newGame(cfg){
     s.max=s.hp=3+(C.blue==='duro'?1:0); return s; });
   if(!g.surv.some(s=>s.inv.some(k=>k && ITEMS[k].door))){
     const s=g.surv[0]; s.inv[s.inv.indexOf(null)]='peDeCabra'; }
-  g.spawns=guardSpawns(g,[...g.objs.filter(o=>!o.supply).map(o=>o.c), g.exit]);
+  g.spawns=placeSpawns(g,[g.exit, ...g.objs.filter(o=>!o.supply).map(o=>o.c)]);
   // primeiro surgimento
   g.spawns.forEach(c=>spawnCard(g,c,0,true));
   log(g,`Fase ${cfg.level+1}: ${L.name}`);
@@ -503,24 +505,30 @@ function newGame(cfg){
 }
 
 /* ---------- surgimento ---------- */
-/* Garante que todo caminho do início até cada alvo passe por uma entrada de zumbis (ou ao lado dela). */
-function guardSpawns(g,targets){
+/* Entradas espalhadas pelo mapa: uma perto da saída e de cada objetivo, o resto o mais longe possível umas
+   das outras. Sempre na área aberta e longe de onde o grupo começa. Não usa sorteio: cada fase tem as suas. */
+function placeSpawns(g,targets){
   const all={...g, doors:Object.fromEntries(Object.keys(g.doors).map(k=>[k,true]))};
-  const spawns=[...g.spawns], fromStart=bfs(all,g.start);
-  const usable=i=>!g.cells[i].room && !g.cells[i].block && i!==g.exit && fromStart[i]>=3;
-  for(const t of targets){
-    for(let n=0;n<8;n++){
-      const watched=new Set(); spawns.forEach(s=>[s,...neighbors(all,s)].forEach(c=>watched.add(c)));
-      const prev={[g.start]:-1}, q=[g.start];
-      for(let h=0;h<q.length && !(t in prev);h++) for(const c of neighbors(all,q[h]))
-        if(!(c in prev) && (c===t || !watched.has(c))){ prev[c]=q[h]; q.push(c); }
-      if(!(t in prev)) break; // nenhum caminho livre
-      const path=[]; for(let c=t;c>=0;c=prev[c]) path.unshift(c);
-      const opts=path.filter(c=>usable(c)&&!spawns.includes(c));
-      if(!opts.length) break;
-      spawns.push(opts[opts.length>>1]);
+  const fromStart=bfs(all,g.start), dist=(a,b)=>Math.abs(g.cells[a].x-g.cells[b].x)+Math.abs(g.cells[a].y-g.cells[b].y);
+  const livres=g.cells.map((c,i)=>i).filter(i=>!g.cells[i].room&&!g.cells[i].block&&i!==g.exit&&fromStart[i]<Infinity&&fromStart[i]>=5&&dist(i,g.start)>=4);
+  const spawns=[], gap=i=>spawns.length?Math.min(...spawns.map(s=>dist(s,i))):99;
+  const total=g.threat===0?4 : g.W*g.H>=150?7:6; // fase com ameaça 0 tem menos entradas
+  let perto=0;
+  for(const alvo of targets){
+    if(spawns.some(s=>dist(s,alvo)<=3)) continue; // já há uma entrada por perto
+    const d=bfs(all,alvo);
+    for(const [raio,min] of [[4,5],[5,4],[8,3]]){
+      const opts=livres.filter(i=>d[i]>=1&&d[i]<=raio&&gap(i)>=min);
+      if(opts.length){ spawns.push(opts.sort((a,b)=>d[a]-d[b]||gap(b)-gap(a)||a-b)[0]); break; }
     }
   }
+  perto=spawns.length;
+  while(spawns.length<total){
+    const best=livres.filter(i=>!spawns.includes(i)).sort((a,b)=>gap(b)-gap(a)||fromStart[b]-fromStart[a]||a-b)[0];
+    if(best===undefined||gap(best)<4) break;
+    spawns.push(best);
+  }
+  g.hordas=spawns.slice(0,perto);
   return spawns;
 }
 function countZ(g,t){ return g.zombies.filter(z=>z.t===t).length; }
@@ -536,7 +544,7 @@ function scaled(g,n){ const p=g.surv.length; return p>=4 ? n : p===3 ? Math.max(
 function spawnCard(g,c,lvl,first){
   // o perigo sobe com o XP do grupo e também com o passar dos turnos
   const d=Math.min(3,Math.max(lvl, Math.floor(g.turn/8))), heat=g.threat, p=rnd(g);
-  if(first) return addZ(g,'w',c,scaled(g,2));
+  if(first) return addZ(g,'w',c,g.hordas.includes(c)?scaled(g,2):1);
   const nW=[2,2,3,3][d] + (rnd(g)<.1*heat ? 1:0);
   if(p < .14 - heat*.03) return;                                  // nada
   if(p < .56) return addZ(g,'w',c,scaled(g,nW));
@@ -565,6 +573,9 @@ function activate(g,filter){
       if(here.length){ const t=here.sort((a,b)=>b.hp-a.hp||a.i-b.i)[0]; fx(g,{k:'bite',c:z.c}); hurt(g,t,ZTYPES[z.t].n,ZTYPES[z.t].dmg); if(g.over) return; continue; }
       const d0=bfs(g,z.c);
       let targets=alive(g).filter(s=>distLine(g,z.c,s.c)>=0).map(s=>s.c);
+      // horda à espera: longe, sem ver nem ouvir ninguém, o zumbi fica onde nasceu (menos na fase de sobrevivência)
+      if(!targets.length && !LEVELS[g.level].goal.survive && !g.cells.some((_,i)=>noise(i)-sIn(g,i).length>0)
+         && !alive(g).some(s=>d0[s.c]<=ALERTA)) continue;
       if(!targets.length) targets=g.cells.map((_,i)=>i).filter(i=>noise(i)>0);
       targets=[...new Set(targets)].filter(t=>d0[t]<Infinity);
       if(!targets.length) targets=alive(g).map(s=>s.c).filter(t=>d0[t]<Infinity);
@@ -680,6 +691,9 @@ function canLeave(g,s){ return has(s,'liso') || !zIn(g,s.c).length; }
 function give(s,k){
   if(ITEMS[k].k==='armor' && !s.inv[ARMOR]){ s.inv[ARMOR]=k; return; }
   const i=s.inv.findIndex((v,j)=>!v && j<ARMOR); if(i>=0) s.inv[i]=k; else s.pend.push(k); }
+/* ferramenta para abrir a porta; se ninguém vivo tiver nenhuma, dá para arrombar no ombro (com barulho), para o grupo não ficar preso */
+const podeForcar = g => !alive(g).some(o=>o.inv.some(k=>k&&ITEMS[k].door));
+const doorWay = (g,s) => doorTool(s) || (podeForcar(g)?'loud':null);
 function doorTool(s){ const h=s.inv.slice(0,HANDS).filter(k=>k&&ITEMS[k].door).map(k=>ITEMS[k].door);
   return h.includes('quiet')?'quiet':h.length?'loud':null; }
 function molotovSlots(s){ const a=s.inv.indexOf('gasolina'), b=s.inv.indexOf('garrafa'); return a>=0&&b>=0?[a,b]:null; }
@@ -739,7 +753,7 @@ function apply(g,a){
     if(!neighbors(g,s.c).includes(a.c) || !canLeave(g,s) || !canPay(s,'move')) return false;
     pay(s,'move'); s.c=a.c; s.lastSearch=null; return done(); }
   case 'door': {
-    const tool=doorTool(s); if(!tool || !closedDoors(g,s.c).includes(a.c) || !canPay(s,'door')) return false;
+    const tool=doorWay(g,s); if(!tool || !closedDoors(g,s.c).includes(a.c) || !canPay(s,'door')) return false;
     pay(s,'door'); g.doors[ekey(s.c,a.c)]=true; if(tool==='loud') g.noise[s.c]=(g.noise[s.c]||0)+1;
     fx(g,{k:'door',c:a.c}); log(g,`${name} abriu uma porta${tool==='loud'?' com barulho':''}.`);
     revealRoom(g,a.c); revealRoom(g,s.c); return done(); }
@@ -1233,7 +1247,7 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   closeTutorial(); leaveRoom(); S=null;
-  const save=store.get('save10',null);
+  const save=store.get('save11',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
   <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
@@ -1285,7 +1299,7 @@ function startGame(cfg,acts,ms){
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts,save.ms); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save10',null); else store.set('save10',{cfg:S.cfg,acts:S.acts,ms:played()}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save11',null); else store.set('save11',{cfg:S.cfg,acts:S.acts,ms:played()}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S?.g) persist(); });
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
@@ -1510,7 +1524,7 @@ function options(c){
   if(best) o.push(best);
   if(S.slot!=null&&best&&['throw','part'].includes(ITEMS[s.inv[S.slot]]?.k)) return o;
   if(neighbors(g,s.c).includes(c)&&canLeave(g,s)&&canPay(s,'move')) o.push({label:'Mover',a:{t:'move',s:s.i,c}});
-  if(closedDoors(g,s.c).includes(c)&&doorTool(s)&&canPay(s,'door')) o.push({label:'Abrir porta',a:{t:'door',s:s.i,c}});
+  if(closedDoors(g,s.c).includes(c)&&doorWay(g,s)&&canPay(s,'door')) o.push({label:'Abrir porta',a:{t:'door',s:s.i,c}});
   return o;
 }
 function tap(ev){
@@ -1523,7 +1537,7 @@ function tap(ev){
   const o=options(c);
   if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
     if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent='Há zumbi na sua casa: elimine todos antes de sair.';
-    if(closedDoors(g,s.c).includes(c)&&!doorTool(s)) $('toast').textContent='Precisa de pé de cabra, machado, marreta ou motosserra na mão.';
+    if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) $('toast').textContent='Precisa de pé de cabra, machado, marreta ou motosserra na mão.';
     if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=whyNot(g,s,c);
     S.slot=null; render(); return; }
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
@@ -1693,7 +1707,7 @@ const TUTORIAL=[
    [['w','Lerdo',1,1],['r','Corredor',1,1],['b','Tanque',2,2],['a','Abominação',3,2]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
      drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
    tx(x,'age 2x',120,192,11,'#ffd23a'); }},
- {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver ninguém, seguem o <b>barulho</b>.', d(x){
+ {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver, seguem o <b>barulho</b>. Longe e sem ouvir nada, <b>ficam esperando</b>.', d(x){
    tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,'☣',57,89,36,'#e0453a'); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
    drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145); tx(x,'persegue',158,145); tx(x,'📢 tiros atraem',262,145); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
  {t:'Procurar itens', p:'Só <b>dentro das casas</b>. Depois de procurar, organizar é grátis.', d(x){
@@ -1743,40 +1757,121 @@ function tutGo(n){
 /* Trilhas originais, geradas em tempo real (sem arquivos de áudio de terceiros):
    musicGraph toca nas partidas; menuGraph, nos menus. */
 let MUS = null, musicOn = store.get('music', true);
-function musicGraph(ac, out){
+/* Cada mapa usa a mesma base (zumbido grave, vento e eco) com tom, andamento e sons próprios. */
+const TEMAS={
+  suburbio: {tom:55,   passo:1.9, vento:.13, coracao:1},
+  posto:    {tom:49,   passo:1.8, vento:.17, coracao:1},
+  mercado:  {tom:58.3, passo:1.7, vento:.04, coracao:1},
+  escola:   {tom:51.9, passo:2.0, vento:.07, coracao:0},
+  hospital: {tom:46.2, passo:1.2, vento:.04, coracao:0},
+  delegacia:{tom:55,   passo:1.6, vento:.07, coracao:1},
+  metro:    {tom:41.2, passo:2.1, vento:.09, coracao:1},
+  porto:    {tom:43.7, passo:2.2, vento:.12, coracao:0},
+  shopping: {tom:61.7, passo:1.5, vento:.03, coracao:0},
+  lab:      {tom:38.9, passo:1.4, vento:.03, coracao:0},
+};
+function musicGraph(ac, out, tema){
+  const nome=TEMAS[tema]?tema:'suburbio', T=TEMAS[nome];
   const master=ac.createGain(); master.gain.value=0.0001; master.connect(out);
-  master.gain.exponentialRampToValueAtTime(0.5, ac.currentTime+4);
-  const noise=ac.createBuffer(1, ac.sampleRate*4, ac.sampleRate), d=noise.getChannelData(0);
-  let last=0; for(let i=0;i<d.length;i++){ last=(last+0.04*(Math.random()*2-1))/1.02; d[i]=last*3; }
+  master.gain.exponentialRampToValueAtTime(0.55, ac.currentTime+3);
   const srcs=[];
+  const buf=(seg,fn)=>{ const b=ac.createBuffer(1, ac.sampleRate*seg, ac.sampleRate), d=b.getChannelData(0); fn(d); return b; };
+  const marrom=buf(4,d=>{ let v=0; for(let i=0;i<d.length;i++){ v=(v+0.04*(Math.random()*2-1))/1.02; d[i]=v*3; } });
+  const branco=buf(2,d=>{ for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; });
   const lfo=(freq,depth,param)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=freq; g.gain.value=depth; o.connect(g).connect(param); o.start(); srcs.push(o); };
-  // zumbido grave e desafinado
-  const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=360; lp.Q.value=3; lfo(0.043,170,lp.frequency);
-  const drone=ac.createGain(); drone.gain.value=0.11; lp.connect(drone).connect(master); lfo(0.07,0.04,drone.gain);
-  for(const [f,t] of [[55,'sawtooth'],[55.35,'sawtooth'],[82.4,'triangle'],[110.6,'sawtooth']]){ const o=ac.createOscillator(); o.type=t; o.frequency.value=f; o.connect(lp); o.start(); srcs.push(o); }
-  // vento
-  const wind=ac.createBufferSource(); wind.buffer=noise; wind.loop=true;
-  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=1.4; lfo(0.09,260,bp.frequency);
-  const wg=ac.createGain(); wg.gain.value=0.13; lfo(0.053,0.08,wg.gain); wind.connect(bp).connect(wg).connect(master); wind.start(); srcs.push(wind);
-  // eco para os sons distantes
-  const echo=ac.createDelay(1.5), fb=ac.createGain(), el=ac.createBiquadFilter(); echo.delayTime.value=0.47; fb.gain.value=0.45; el.type='lowpass'; el.frequency.value=1400;
-  echo.connect(el).connect(fb).connect(echo); el.connect(master);
-  const note=(f,at,dur,type,vol,slide,filter)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,at);
-    if(slide) o.frequency.exponentialRampToValueAtTime(slide,at+dur);
-    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+Math.min(dur*0.3,1.2)); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
-    let src=o; if(filter){ const q=ac.createBiquadFilter(); q.type='bandpass'; q.frequency.value=filter; q.Q.value=5; o.connect(q); src=q; }
-    src.connect(g); g.connect(master); g.connect(echo); o.start(at); o.stop(at+dur+0.1); };
-  const SCALE=[220,233.1,261.6,293.7,329.6,349.2,415.3]; // lá menor, tensa
+  const filtro=(tipo,f,q)=>{ const n=ac.createBiquadFilter(); n.type=tipo; n.frequency.value=f; if(q) n.Q.value=q; return n; };
+  // zumbido grave e desafinado, no tom do mapa
+  const lp=filtro('lowpass',360,3); lfo(0.043,170,lp.frequency);
+  const drone=ac.createGain(); drone.gain.value=0.1; lp.connect(drone).connect(master); lfo(0.07,0.035,drone.gain);
+  for(const [k,tipo] of [[1,'sawtooth'],[1.007,'sawtooth'],[1.5,'triangle'],[2.012,'sawtooth']]){ const o=ac.createOscillator(); o.type=tipo; o.frequency.value=T.tom*k; o.connect(lp); o.start(); srcs.push(o); }
+  // ruído contínuo filtrado (vento, chuva de fundo, ondas)
+  const cama=(origem,tipo,f,q,vol,vel,varF,varV)=>{ const s=ac.createBufferSource(); s.buffer=origem; s.loop=true; const fl=filtro(tipo,f,q), g=ac.createGain(); g.gain.value=vol;
+    if(varF) lfo(vel,varF,fl.frequency); if(varV) lfo(vel*.6,varV,g.gain); s.connect(fl).connect(g).connect(master); s.start(); srcs.push(s); };
+  cama(marrom,'bandpass',520,1.4,T.vento,0.09,260,T.vento*.6);
+  // tom contínuo (lâmpadas, freezers, reator)
+  const zumbe=(f,tipo,vol,vel,varV)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type=tipo; o.frequency.value=f; g.gain.value=vol; if(varV) lfo(vel,varV,g.gain); o.connect(g).connect(master); o.start(); srcs.push(o); };
+  const echo=ac.createDelay(1.5), fb=ac.createGain(), el=filtro('lowpass', nome==='metro'?2400:1600);
+  echo.delayTime.value=nome==='metro'?0.62:0.43; fb.gain.value=nome==='metro'?0.6:0.42; echo.connect(el).connect(fb).connect(echo); el.connect(master);
+  // nota: envelope curto (bipe) ou longo (colchão), com eco opcional
+  const note=(f,at,dur,tipo,vol,o={})=>{ const osc=ac.createOscillator(), g=ac.createGain(); osc.type=tipo; osc.frequency.setValueAtTime(f,at);
+    if(o.ate) osc.frequency.exponentialRampToValueAtTime(o.ate,at+(o.em||dur));
+    const sobe=o.sobe??Math.min(dur*0.3,1.2);
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+sobe);
+    if(o.fixo) g.gain.setValueAtTime(vol,at+dur-0.02); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    let fim=osc; if(o.banda){ const q=filtro('bandpass',o.banda,o.q||5); osc.connect(q); fim=q; }
+    fim.connect(g); g.connect(master); if(o.eco!==false) g.connect(echo); osc.start(at); osc.stop(at+dur+0.1); };
+  // sopro de ruído curto (chiado, onda, ar, pancada)
+  const sopro=(at,dur,tipo,f,vol,o={})=>{ const s=ac.createBufferSource(), fl=filtro(tipo,f,o.q||1), g=ac.createGain(); s.buffer=o.marrom?marrom:branco;
+    if(o.ate) { fl.frequency.setValueAtTime(f,at); fl.frequency.exponentialRampToValueAtTime(o.ate,at+dur); }
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+(o.sobe??dur*.4)); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    s.connect(fl).connect(g); g.connect(master); if(o.eco) g.connect(echo); s.start(at, Math.random()); s.stop(at+dur+0.05); };
+  const R=Math.random, um=a=>a[(R()*a.length)|0];
+  const ESC=[1,1.0595,1.189,1.335,1.498,1.587,1.888].map(k=>T.tom*4*k); // menor, tensa
+
+  if(nome==='posto'){ zumbe(120,'sawtooth',.006,7,.005); zumbe(240,'sine',.01,.31,.008); }
+  if(nome==='mercado'){ zumbe(100,'sine',.05,.11,.02); zumbe(300,'triangle',.006); }
+  if(nome==='porto') cama(marrom,'lowpass',420,1,.28,.13,200,.22);
+  if(nome==='lab') { zumbe(T.tom*6,'sine',.025,.5,.022); zumbe(T.tom*6.06,'sine',.018,.37,.015); }
+  if(nome==='delegacia') cama(branco,'bandpass',2600,3,.006,.8,700,.006);
+
+  // sons de cada lugar: at = início do compasso, b = número do compasso
+  const SONS={
+    suburbio(at,b){ // grilos, sino de vento, cão latindo longe
+      for(let i=0;i<5;i++) if(b%3!==2) note(4300,at+.9+i*.07,.045,'sine',.012,{sobe:.008,eco:false});
+      if(b%5===2) for(let i=0;i<4;i++) note(um([1319,1568,1760,2093]),at+i*.23+R()*.1,1.6,'sine',.022,{sobe:.01});
+      if(b%9===6) for(const x of [0,.34]) note(420,at+.5+x,.16,'sawtooth',.11,{ate:230,banda:700,sobe:.02}); },
+    posto(at,b){ // placa rangendo, gotas de combustível, lata rolando
+      if(b%6===2) note(640,at+.4,1.4,'sawtooth',.02,{ate:880,banda:1500,q:12});
+      if(b%4===1) for(const x of [0,.55,1.25]) note(1200,at+x,.09,'sine',.05,{ate:500,sobe:.005});
+      if(b%11===7) for(let i=0;i<6;i++) sopro(at+i*.13*(1+i*.1),.09,'bandpass',1900-i*150,.09,{q:9,sobe:.005,eco:true}); },
+    mercado(at,b){ // musiquinha de loja quebrada, roda de carrinho
+      const tune=[523,659,784,659,587,698,880,0], f=tune[b%8];
+      if(f&&b%24<16) { note(f*(.97+R()*.03),at,1.5,'triangle',.035,{sobe:.02,banda:900,q:1}); note(f*1.26,at+.85,.8,'sine',.018,{sobe:.02}); }
+      if(b%7===4) for(let i=0;i<4;i++) note(1750,at+i*.21,.12,'square',.006,{ate:2100,sobe:.02}); },
+    escola(at,b){ // relógio, caixinha infantil desafinada, sinal da escola
+      for(const [x,f] of [[0,2100],[1,1600]]) sopro(at+x,.03,'bandpass',f,.11,{q:8,sobe:.002});
+      const tune=[784,659,784,880,784,659,523,0];
+      if(b%12<4) for(let i=0;i<2;i++){ const f=tune[(b%4)*2+i]; if(f) note(f*(.985+R()*.015),at+.3+i*.95,1.4,'sine',.05,{sobe:.008}); }
+      if(b%14===11) for(let i=0;i<22;i++){ note(880,at+i*.055,.05,'square',.012,{sobe:.004}); note(1245,at+i*.055,.05,'square',.008,{sobe:.004}); } },
+    hospital(at,b){ // monitor cardíaco, respirador e, às vezes, a linha reta
+      if(b%23===19) note(960,at,2.2,'sine',.04,{fixo:true,sobe:.01,eco:false});
+      else if(b%23!==20){ note(960,at,.13,'sine',.075,{fixo:true,sobe:.008}); if(b%8===5) note(960,at+.42,.11,'sine',.05,{fixo:true,sobe:.008}); }
+      if(b%4===0){ sopro(at+.2,1.5,'bandpass',700,.09,{ate:1300,q:2}); sopro(at+2.1,1.8,'bandpass',900,.07,{ate:450,q:2}); }
+      if(b%17===9) for(let i=0;i<3;i++) note(1320,at+.5+i*.22,.12,'square',.012,{fixo:true,sobe:.006}); },
+    delegacia(at,b){ // sirene ao longe, rádio chiando, sinal de rádio
+      if(b%10===3) for(let i=0;i<4;i++) note(i%2?620:830,at+i*.7,.72,'triangle',.028,{sobe:.15,banda:900,q:2});
+      if(b%6===0){ sopro(at+.2,.5,'bandpass',1800,.07,{q:4,sobe:.02}); for(let i=0;i<5;i++) note(300+R()*500,at+.25+i*.09,.07,'sawtooth',.018,{banda:1400,sobe:.01,eco:false}); sopro(at+.8,.08,'highpass',3000,.05,{sobe:.005}); }
+      if(b%8===5) for(const x of [0,.18,.36,.72]) note(1050,at+x,x>.5?.25:.08,'sine',.025,{fixo:true,sobe:.006}); },
+    metro(at,b){ // goteiras, trem passando, trilho guinchando
+      if(R()<.75) note(1500+R()*900,at+R()*1.6,.11,'sine',.05,{ate:600,sobe:.004});
+      if(b%12===7){ sopro(at,5.5,'lowpass',180,.6,{ate:520,marrom:true,sobe:3}); for(let i=0;i<14;i++) sopro(at+1.4+i*.22+(i%2)*.06,.08,'bandpass',260,.16*Math.sin(Math.PI*(i+1)/15),{q:3,sobe:.008}); }
+      if(b%12===10) note(2300,at+.4,1.8,'sawtooth',.009,{ate:1500,banda:2100,q:9}); },
+    porto(at,b){ // ondas, apito de navio, gaivota, correntes
+      if(b%3===0) sopro(at,3.6,'lowpass',500,.22,{ate:1100,sobe:1.7});
+      if(b%11===4){ for(const f of [87,88,130.5]) note(f,at,3.4,'sawtooth',.07,{sobe:.5,banda:240,q:1}); }
+      if(b%7===2) for(const x of [0,.38,.72]) note(1500,at+x,.3,'triangle',.028,{ate:950,sobe:.05,banda:1700,q:3});
+      if(b%5===3) for(let i=0;i<5;i++) note(1900+R()*900,at+1+i*.09+R()*.04,.12,'square',.006,{sobe:.004}); },
+    shopping(at,b){ // valsa de galeria desafinada e aviso de alto-falante
+      const acordes=[[247,311,370],[208,247,311],[185,233,277],[220,277,330]], c=acordes[(b>>1)%4];
+      note(c[0]/2,at,.5,'sine',.09,{sobe:.02,eco:false}); for(const x of [.5,1]) for(const f of c) note(f*(.992+R()*.008),at+x,.42,'triangle',.022,{sobe:.02});
+      if(b%2===0) note(um(c)*2,at+.25,1.4,'sine',.035,{sobe:.05});
+      if(b%16===9){ note(784,at,.9,'sine',.07,{sobe:.01}); note(622,at+.5,1.4,'sine',.07,{sobe:.01}); sopro(at+1.6,.9,'bandpass',1100,.03,{q:2}); } },
+    lab(at,b){ // contador geiger, sonar, alarme e sequência eletrônica
+      for(let i=0;i<(b%9>6?16:4);i++) sopro(at+R()*1.35,.018,'highpass',2500,.1,{sobe:.002});
+      if(b%4===1) note(1180,at,1.8,'sine',.045,{sobe:.006,ate:1150});
+      if(b%8<4) for(let i=0;i<4;i++) note(um(ESC)*2,at+i*.35,.16,'square',.008,{sobe:.006});
+      if(b%20===15) for(let i=0;i<3;i++) note(520,at+i*.45,.4,'sawtooth',.03,{ate:780,sobe:.05}); },
+  };
   let next=ac.currentTime+1, beat=0;
-  return { master, srcs, schedule(until){
+  return { master, srcs, tema:nome, schedule(until){
     while(next<until){
-      // batida de coração lenta
-      note(72,next,0.22,'sine',0.2,44); note(64,next+0.3,0.2,'sine',0.13,40);
-      if(beat%4===1){ const f=SCALE[Math.floor(Math.random()*SCALE.length)]; note(f,next+0.6,3.4,'triangle',0.06); note(f*1.005,next+0.6,3.4,'sine',0.045); }
-      if(beat%8===3){ const f=SCALE[Math.floor(Math.random()*4)]/2; note(f,next,7,'sawtooth',0.028); note(f*1.414,next+1,6,'sine',0.03); }
-      if(beat%11===6){ const f=85+Math.random()*30; note(f,next+0.9,1.9,'sawtooth',0.32,f*0.62,480+Math.random()*260); } // gemido ao longe
-      if(beat%13===9) note(1480+Math.random()*500,next+0.4,1.6,'square',0.008,900); // metal rangendo
-      beat++; next+=1.9;
+      // batida de coração (onde combina)
+      if(T.coracao){ note(72,next,0.22,'sine',0.17,{ate:44,sobe:.06}); note(64,next+0.3,0.2,'sine',0.11,{ate:40,sobe:.06}); }
+      else if(beat%3===0) note(T.tom,next,1.4,'sine',0.14,{sobe:.3,eco:false});
+      if(beat%6===1){ const f=um(ESC); note(f,next+0.6,3.4,'triangle',0.045); note(f*1.005,next+0.6,3.4,'sine',0.035); }
+      if(beat%13===8){ const f=85+R()*30; note(f,next+0.9,1.9,'sawtooth',0.28,{ate:f*0.62,banda:480+R()*260}); } // gemido ao longe
+      SONS[nome](next,beat);
+      beat++; next+=T.passo;
     }
   } };
 }
@@ -1811,7 +1906,7 @@ function menuGraph(ac, out){
   } };
 }
 let musTimer=0;
-const wantedTrack = () => document.getElementById('cv') ? 'game' : 'menu';
+const wantedTrack = () => document.getElementById('cv') && S?.g ? LEVELS[S.g.level].theme : 'menu';
 /* troca suave entre a trilha do menu e a da partida, no mesmo contexto de áudio */
 function tickMusic(){
   if(!MUS || MUS.ac.state!=='running') return;
@@ -1819,7 +1914,7 @@ function tickMusic(){
   if(track!==MUS.track){ const old=MUS.gr; if(old){ const t=ac.currentTime; old.master.gain.cancelScheduledValues(t);
       old.master.gain.setValueAtTime(old.master.gain.value||0.0001,t); old.master.gain.exponentialRampToValueAtTime(0.0001,t+1.5);
       setTimeout(()=>{ old.srcs.forEach(s=>{ try{s.stop()}catch(e){} }); old.master.disconnect(); },1700); }
-    MUS.track=track; MUS.gr=(track==='game'?musicGraph:menuGraph)(ac,ac.destination); }
+    MUS.track=track; MUS.gr=track==='menu'?menuGraph(ac,ac.destination):musicGraph(ac,ac.destination,track); }
   MUS.gr.schedule(ac.currentTime+4);
 }
 function startMusic(){
@@ -1927,8 +2022,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:10,cfg:S.cfg,acts:S.acts,ms:played()} : {});
-const boot=d=>{ d&&d.cfg&&d.v===10 ? resume(d) : (menu(), splash()); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:11,cfg:S.cfg,acts:S.acts,ms:played()} : {});
+const boot=d=>{ d&&d.cfg&&d.v===11 ? resume(d) : (menu(), splash()); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
