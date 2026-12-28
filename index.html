@@ -144,7 +144,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.11';
+const VERSAO = '0.1.49';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -2520,7 +2520,7 @@ const Perfil=(()=>{
     for(const [k,f] of Object.entries(p?.fases||{})) if(LEVELS[k]&&num(f?.ms)) r.fases[k]={ms:f.ms,sobreviventes:num(f.sobreviventes),quando:num(f.quando)};
     // a versão 1 contava fases não vencidas: os abates dela são descartados
     if(p?.v!==1) for(const [k,a] of Object.entries(p?.abates||{})){ r.abates[k]=conta0(); TIPOS.forEach(t=>r.abates[k][t]=num(a?.[t])); }
-    if(Array.isArray(p?.partidas)) r.partidas=p.partidas.filter(x=>x&&x.id&&x.visto).slice(-8);
+    if(p?.v!==1&&Array.isArray(p?.partidas)) r.partidas=p.partidas.filter(x=>x&&x.id&&x.visto).slice(-8);
     return r;
   }
   /* junta dois perfis sem perder nem contar em dobro: menor tempo por fase, e cada aparelho tem o seu contador */
