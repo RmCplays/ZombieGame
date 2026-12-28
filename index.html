@@ -152,7 +152,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.56';
+const VERSAO = '0.1.57';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -989,7 +989,7 @@ const fx = (g,e) => g.fx.push(e);
 
 function newGame(cfg){
   const L=LEVELS[cfg.level], m=parseMap(L);
-  const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, primeiro:0, pausa:!!cfg.pausa, fase:false, ultimo:0, dark:!!L.dark, types:L.types, threat:L.threat,
+  const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, primeiro:0, pausa:!!cfg.pausa, regra:cfg.regra|0, fase:false, ultimo:0, dark:!!L.dark, types:L.types, threat:L.threat,
     turn:1, over:null, zombies:[], nextZ:1, noise:{}, deck:[], discard:[], kills:0, got:0, bossKills:0, bossOut:false,
     log:[], fx:[], visited:{}, objs:[] };
   g.deck=shuffle(g,fullDeck());
@@ -1072,7 +1072,7 @@ function hurt(g,s,why,n){
   log(g,T('{0} levou {1} de dano ({2}).',CHARS[s.char].n,n,T(why)));
   if(s.hp<=0){ log(g,T('💀 {0} morreu.',CHARS[s.char].n)); s.ap=0; s.pend=[]; checkOver(g); }
 }
-function activate(g,filter){
+function activate(g,filter,primeira){
     const relato=t=>g.rep&&(g.rep[t]=g.rep[t]||{mov:new Set(),atk:[]});
     const list=g.zombies.filter(filter); if(!list.length||g.over) return;
     const noise=c=>(g.noise[c]||0)+sIn(g,c).length;
@@ -1080,6 +1080,10 @@ function activate(g,filter){
     for(const z of list){
       const here=sIn(g,z.c);
       if(here.length){ const t=here.sort((a,b)=>b.hp-a.hp||a.i-b.i)[0]; fx(g,{k:'bite',c:z.c}); const r=relato(z.t); if(r) r.atk.push(t.char); hurt(g,t,ZTYPES[z.t].n,ZTYPES[z.t].dmg); if(g.over) return; continue; }
+      // corredor na 1ª ação com alguém a um passo: avança nessa casa e ataca na 2ª, mesmo ouvindo barulho em outro lugar
+      if(primeira && g.regra>=2 && ZTYPES[z.t].acts>1){
+        const presas=neighbors(g,z.c).filter(n=>sIn(g,n).length).sort((a,b)=>noise(b)-noise(a)||a-b);
+        if(presas.length){ plan.push([z,presas[0]]); continue; } }
       const d0=bfs(g,z.c);
       let targets=alive(g).filter(s=>distLine(g,z.c,s.c)>=0).map(s=>s.c);
       // horda à espera: longe, sem ver nem ouvir ninguém, o zumbi fica onde nasceu (menos na fase de sobrevivência)
@@ -1102,7 +1106,7 @@ function zombiePhase(g){
   const cartas={k:'cards',turn:g.turn,act:[],spawn:[]};
   const fechaAtivacao=()=>{ cartas.act=Object.entries(g.rep).map(([t,r])=>({t,mov:r.mov.size,atk:r.atk})); delete g.rep; fx(g,cartas); };
   // cada zumbi age só as vezes do seu tipo (ZTYPES.acts): Corredor 2, os demais 1. Cada ação é andar 1 ou bater 1
-  activate(g,()=>true);
+  activate(g,()=>true,true);
   activate(g,z=>ZTYPES[z.t].acts>1);
   fechaAtivacao();
   if(g.over) return;
@@ -2033,7 +2037,7 @@ function teamSelect(level){
     on('bk',levelSelect); $('cl').onchange=e=>classic=e.target.checked;
     app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; sel=sel.includes(i)?sel.filter(v=>v!==i):sel.length<6?[...sel,i]:sel; draw(); });
     on('go',()=>{ store.set('team',sel); store.set('classic',classic);
-      startGame({level,classic,pausa:true,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
+      startGame({level,classic,pausa:true,regra:2,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
   };
   draw();
 }
@@ -2320,7 +2324,7 @@ function endScreen(){
     modal(`<h2>${T(win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram')}</h2><p class="tempo">⏱️ ${T('Tempo de jogo')}: <b>${fmtTime(S.dur)}</b>${S.recorde?`<br><b>🏆 ${T('Novo recorde!')}</b>`:''}</p><p>${T('{0} turnos · {1} zumbis abatidos',g.turn,g.kills)}</p>
     <p>${g.surv.map(s=>T('{0}: {1} abates, {2} XP',CHARS[s.char].n,s.kills,s.xp)+(s.hp<=0?' 💀':'')).join('<br>')}</p>
     ${host?`<button class="pri" data-x="0">${T(win&&!last?'Próxima fase':'Jogar de novo')}</button>`:`<p>${T('Aguardando o anfitrião.')}</p>`}<button data-x="1">${T('Menu')}</button>`,
-    [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true}; closeModal();
+    [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true,regra:2}; closeModal();
        if(S.net) S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); },()=>{ closeModal(); menu(); }]);
   },900);
 }
@@ -3002,7 +3006,7 @@ function lobbyScreen(){
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; const picks=me.picks.includes(i)?me.picks.filter(v=>v!==i):total<6?[...me.picks,i]:me.picks;
     me.picks=picks; if(host) sendLobby(); else S.net.t.send({t:'pick',from:S.me,picks}); lobbyScreen(); });
   app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ L.level=+b.dataset.l; sendLobby(); lobbyScreen(); });
-  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,seed:Date.now()%2147483647,team:[0,1,2,3,4,5].flatMap(i=>L.players.filter(p=>p.picks[i]!==undefined).map(p=>({char:p.picks[i],owner:p.id})))};
+  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,regra:2,seed:Date.now()%2147483647,team:[0,1,2,3,4,5].flatMap(i=>L.players.filter(p=>p.picks[i]!==undefined).map(p=>({char:p.picks[i],owner:p.id})))};
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
