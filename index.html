@@ -2307,11 +2307,13 @@ function tap(ev){
   if(c===s.c && !(S.slot!=null&&targetsFor(g,s,S.slot).includes(c)) && !zIn(g,c).length){
     const here=sIn(g,c); if(here.length>1) select(here[(here.indexOf(s)+1)%here.length].i); return; }
   const o=options(c);
-  if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
-    if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent=T('Há zumbi na sua casa: elimine todos antes de sair.');
-    if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) $('toast').textContent=T('Precisa de pé de cabra, machado, marreta ou motosserra na mão.');
-    if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=[0,1].some(i=>weapon(s,i)&&targetsFor(g,s,i).includes(c))?T('Sem ações para atacar.'):whyNot(g,s,c);
-    S.slot=null; render(); return; }
+  if(!o.length){ const h=sIn(g,c)[0], semAcao=myTurn(s)&&s.ap===0&&zIn(g,c).length&&[0,1].some(i=>weapon(s,i));
+    if(h&&!semAcao) return select(h.i);
+    let aviso='';
+    if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) aviso=T('Há zumbi na sua casa: elimine todos antes de sair.');
+    if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) aviso=T('Precisa de pé de cabra, machado, marreta ou motosserra na mão.');
+    if(myTurn(s)&&zIn(g,c).length) aviso=[0,1].some(i=>weapon(s,i)&&targetsFor(g,s,i).includes(c))?T('Sem ações para atacar.'):whyNot(g,s,c);
+    S.slot=null; render(); if(aviso) $('toast').textContent=aviso; return; } // o aviso vem depois do render, senão ele é apagado
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
   if(o.length===1) return go(o[0].a);
   modal(o.map((v,i)=>`<button class="${i?'':'pri'}" data-x="${i}">${v.label}</button>`).join('')+`<button data-x="${o.length}">${T('Cancelar')}</button>`,
