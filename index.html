@@ -138,7 +138,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.6';
+const VERSAO = '4.7';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -659,6 +659,10 @@ const DICT_ROWS=[
 ['{0} zumbis mortos','{0} zombies killed','{0} zombis muertos','{0} zombies tués','{0} zombi uccisi','{0} Zombies getötet','击杀{0}','撃破{0}'],
 ['dano insuficiente','not enough damage','daño insuficiente','dégâts insuffisants','danno insufficiente','zu wenig Schaden','伤害不足','ダメージ不足'],
 ['fogo amigo!','friendly fire!','¡fuego amigo!','tir ami !','fuoco amico!','Eigenbeschuss!','误伤！','誤射！'],
+['Franco-atirador: aliado a salvo','Marksman: ally safe','Francotirador: aliado a salvo','Tireur d’élite : allié épargné','Cecchino: alleato salvo','Scharfschütze: Verbündeter sicher','神枪手：队友无恙','狙撃手：味方は無事'],
+['Sem ações para atacar.','No actions left to attack.','Sin acciones para atacar.','Plus d’action pour attaquer.','Nessuna azione per attaccare.','Keine Aktion zum Angreifen.','没有行动可用于攻击。','攻撃する行動がありません。'],
+['Sem ações para usar.','No actions left to use it.','Sin acciones para usarlo.','Plus d’action pour l’utiliser.','Nessuna azione per usarlo.','Keine Aktion zum Benutzen.','没有行动可用于使用。','使う行動がありません。'],
+['A vida já está cheia.','Health is already full.','La vida ya está llena.','La vie est déjà au maximum.','La vita è già piena.','Das Leben ist schon voll.','生命已满。','体力は満タンです。'],
 ['Continuar','Continue','Continuar','Continuer','Continua','Weiter','继续','続ける'],
 ['Susto!','Jump scare!','¡Susto!','Surprise !','Che paura!','Schreck!','吓！','びっくり！'],
 ['Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.','A <b>{0}</b> leapt at <b>{1}</b> during the search.','Un <b>{0}</b> saltó sobre <b>{1}</b> durante la búsqueda.','Un <b>{0}</b> a bondi sur <b>{1}</b> pendant la fouille.','Un <b>{0}</b> è saltato addosso a <b>{1}</b> durante la ricerca.','Ein <b>{0}</b> sprang <b>{1}</b> beim Suchen an.','搜索时，一只<b>{0}</b>扑向了<b>{1}</b>。','探索中に<b>{0}</b>が<b>{1}</b>に飛びかかった。'],
@@ -1135,9 +1139,13 @@ function attack(g,s,slot,c){
   const k=resolveHits(g,s,c,hits,W.dmg, has(s,'mira'));
   ev.kills=k; ev.segurou=g.segurou;
   log(g,T('{0} usou {1}: {2} acerto(s), {3} morto(s).',CHARS[s.char].n,ITEMS[W.id].n,hits,k));
-  if(!melee && !has(s,'mira')){ // fogo amigo: erros acertam sobreviventes na zona alvo
-    let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; ev.friendly=true; amigo(g,s,o,'fogo amigo'); }
-  }
+  if(!melee) fogoAmigo(g,s,c,ev,dice.length-hits);
+}
+/* cada erro num disparo ou arremesso de faca acerta um aliado da zona alvo; o Franco-atirador nunca acerta */
+function fogoAmigo(g,s,c,ev,erros){
+  const aliados=sIn(g,c).filter(o=>o!==s); if(erros<=0||!aliados.length) return;
+  if(has(s,'mira')){ ev.poupou=true; return; }
+  for(const o of aliados){ if(erros<=0) break; erros--; ev.friendly=true; amigo(g,s,o,'fogo amigo'); }
 }
 function amigo(g,s,o,como,n){
   const antes=o.hp; hurt(g,o,como,n);
@@ -1184,7 +1192,7 @@ function hasFree(g,s){
     || (freeAvail(s,'melee') && zIn(g,s.c).length && [0,1].some(i=>weapon(s,i)?.k==='melee'))
     || (freeAvail(s,'ranged') && [0,1].some(i=>weapon(s,i)?.k==='ranged' && targetsFor(g,s,i).length))
     || (has(s,'livreBusca') && !s.used.search && fresh(g,s))
-    || (has(s,'porteiro') && doorTool(s) && closedDoors(g,s.c).length>0)
+    || (has(s,'porteiro') && doorWay(g,s) && closedDoors(g,s.c).length>0)
     || (has(s,'medico') && !s.used.heal && sIn(g,s.c).some(o=>o.hp<o.max));
 }
 function autoEnd(g){
@@ -1268,7 +1276,7 @@ function apply(g,a){
     if(what==='molotov'||what==='granada') blast(g,s,a.c);
     else if(what==='rojao'){ g.noise[a.c]=(g.noise[a.c]||0)+5; }
     else { const d=roll(g,s,2,4,0), hits=d.filter(v=>v>=4).length, ev={k:'roll',c:a.c,from:s.c,s:s.i,dice:d,need:4,w:'facas',dmg:1,hits}; fx(g,ev);
-      g.segurou=null; ev.kills=resolveHits(g,s,a.c,hits,1,has(s,'mira')); ev.segurou=g.segurou; }
+      g.segurou=null; ev.kills=resolveHits(g,s,a.c,hits,1,has(s,'mira')); ev.segurou=g.segurou; fogoAmigo(g,s,a.c,ev,2-hits); }
     if(what!=='facas') g.noise[a.c]=(g.noise[a.c]||0)+1;
     return done(); }
   case 'use': {
@@ -2033,7 +2041,7 @@ function effect(e,wait){
 }
 /* ---------- avisos em fila: dados, susto, fogo amigo e cartas, um de cada vez ----------
    Cada um só abre depois que o anterior é fechado. A fase dos zumbis espera a fila esvaziar. */
-let diceTimer=0, diceSpin=0, cardHide=0, avisos=[], atual=null;
+let diceTimer=0, diceSpin=0, cardHide=0, avisos=[], atual=null, faseTimer=0;
 const ROLL_MS=1000;
 const PIPS=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 const ocupado = () => !!atual || avisos.length>0;
@@ -2054,7 +2062,11 @@ function closeNotice(){
 function idle(){
   if(!S||!$('cv')||ocupado()) return;
   const g=S.g;
-  if(g.fase&&!g.over){ const s=g.surv[g.ultimo]; if(mine(s)) return act({t:'phase',s:s.i}); }
+  clearTimeout(faseTimer);
+  if(g.fase&&!g.over){ const s=g.surv[g.ultimo], passa=()=>act({t:'phase',s:s.i});
+    if(mine(s)){ passa(); if(S?.net&&!S.net.host) faseTimer=setTimeout(idle,3000); } // convidado insiste se o pedido se perder
+    else if(S.net?.host) faseTimer=setTimeout(()=>{ if(S?.g===g&&g.fase) passa(); },30000); // quem jogou caiu: o anfitrião segue
+    if(!g.fase) return; }
   render();
 }
 function showDice(e){
@@ -2073,7 +2085,7 @@ function showDice(e){
     diceTimer=setTimeout(()=>{ clearInterval(diceSpin);
       faces.forEach((f,i)=>{ f.textContent=e.dice[i]; f.className='die '+(e.dice[i]>=e.need?'hit':'miss'); });
       const k=e.kills||0;
-      res.textContent=T(e.hits===1?'{0} acerto':'{0} acertos',e.hits)+' · '+T(k===1?'{0} zumbi morto':'{0} zumbis mortos',k)+(e.segurou?` (${T('dano insuficiente')})`:'')+(e.friendly?' · '+T('fogo amigo!'):'');
+      res.textContent=T(e.hits===1?'{0} acerto':'{0} acertos',e.hits)+' · '+T(k===1?'{0} zumbi morto':'{0} zumbis mortos',k)+(e.segurou?` (${T('dano insuficiente')})`:'')+(e.friendly?' · '+T('fogo amigo!'):'')+(e.poupou?' · '+T('Franco-atirador: aliado a salvo'):'');
       res.className='dres '+(k?'ok':'no'); sfx(k?'hit':'step');
       if($('toast')) $('toast').textContent=g.log[g.log.length-1]||'';
       ok.style.visibility='visible'; cardHide=setTimeout(closeNotice,8000);
@@ -2201,7 +2213,8 @@ function renderCard(s,my){
   $('card').className=my?'mine':'';
   $('card').innerHTML=`<img src="${purl[s.char]}" alt=""><div class="who"><b>${title}</b><span>${line}</span></div>
     ${use?`<button id="cu" class="pri">${T('Usar')}</button>`:`<div class="stat"><div class="pips">${pips}</div><small>${T('ações · XP {0}',s.xp+(l<3?'/'+LEVELS_XP[l+1]:''))}</small></div>`}`;
-  on('cu',()=>{ const i=S.slot; S.slot=null; act({t:'use',s:s.i,i}); render(); });
+  on('cu',()=>{ const i=S.slot, cheia=['bandagem','medkit'].includes(s.inv[i])&&s.hp>=s.max, semAcao=s.ap<1; S.slot=null; act({t:'use',s:s.i,i}); render();
+    if((cheia||semAcao)&&$('toast')) $('toast').textContent=T(cheia?'A vida já está cheia.':'Sem ações para usar.'); });
 }
 /* inventário: toque num item e depois no destino (seu ou de um aliado na mesma casa) */
 function invScreen(){
@@ -2297,7 +2310,7 @@ function tap(ev){
   if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
     if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent=T('Há zumbi na sua casa: elimine todos antes de sair.');
     if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) $('toast').textContent=T('Precisa de pé de cabra, machado, marreta ou motosserra na mão.');
-    if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=whyNot(g,s,c);
+    if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=[0,1].some(i=>weapon(s,i)&&targetsFor(g,s,i).includes(c))?T('Sem ações para atacar.'):whyNot(g,s,c);
     S.slot=null; render(); return; }
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
   if(o.length===1) return go(o[0].a);
