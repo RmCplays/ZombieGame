@@ -13,18 +13,18 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='icons/manifest.webmanifest';document.head.appendChild(l); navigator.serviceWorker?.register('sw.js').catch(()=>{});}</script>
 <style>
-:root{--bg:#121413;--panel:#1d211f;--line:#343a36;--tx:#ece8de;--mut:#98a098;--acc:#ff7a2f;--red:#e0453a;--green:#57c26b;color-scheme:dark}
+:root{--bg:#121413;--panel:#1d211f;--line:#343a36;--tx:#ece8de;--mut:#98a098;--acc:#cf3428;--red:#e0453a;--green:#57c26b;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #app{height:100%;position:relative;overflow:hidden}
 button{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.35;cursor:default}
-button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d04;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .screen{height:100%;overflow-y:auto;padding:18px 16px 28px;max-width:640px;margin:0 auto}
 .title{font:900 clamp(38px,12vw,64px)/.95 Impact,"Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;text-align:center;margin:8vh 0 6px}
-.title span{color:var(--acc);display:block}
+.title{color:#8aa66c}.title span{color:var(--acc);display:block}
 .sub{text-align:center;color:var(--mut);margin-bottom:28px}
 .stack{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto}
 .stack button{padding:14px}
@@ -78,7 +78,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 #team{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:4px}
 .chip{padding:3px 1px 2px;display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.15;min-width:0;position:relative}
 .chip img{width:24px;height:24px}.chip b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.chip.on{border-color:var(--acc);background:#33261c}.chip.off{opacity:.4}
+.chip.on{border-color:var(--acc);background:#331d1b}.chip.off{opacity:.4}
 .chip.vez{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}
 .hp{color:var(--red);letter-spacing:-1px}
 #card{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:4px 8px;min-height:48px}
@@ -150,7 +150,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.53';
+const VERSAO = '0.1.54';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -701,6 +701,8 @@ const DICT_ROWS=[
 ['Assistir','Watch','Observar','Regarder','Guarda','Zuschauen','观战','観戦する'],
 ['Você caiu: assistindo {0}','You fell: watching {0}','Has caído: viendo a {0}','Vous êtes tombé : vous regardez {0}','Sei caduto: guardi {0}','Gefallen: du siehst {0} zu','你已阵亡：正在观看{0}','脱落：{0}を観戦中'],
 ['Só contam os abates de fases vencidas.','Only kills from levels you win are counted.','Solo cuentan las bajas de fases ganadas.','Seules les victimes des niveaux réussis comptent.','Contano solo le uccisioni dei livelli vinti.','Nur Abschüsse aus gewonnenen Leveln zählen.','只统计通关关卡中的击杀数。','クリアしたステージの撃破数のみ記録されます。'],
+['— Turno {0}: {1} começa —','— Turn {0}: {1} goes first —','— Turno {0}: empieza {1} —','— Tour {0} : {1} commence —','— Turno {0}: inizia {1} —','— Runde {0}: {1} beginnt —','— 第{0}回合：{1}先手 —','— ターン{0}：{1}が先手 —'],
+['Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem. Quem começa muda a cada turno.','One at a time, with <b>3 actions</b>. Then the zombies act. The first player changes every turn.','Uno cada vez, con <b>3 acciones</b>. Después actúan los zombis. Quien empieza cambia cada turno.','Chacun son tour, avec <b>3 actions</b>. Puis les zombies agissent. Le premier change à chaque tour.','Uno alla volta, con <b>3 azioni</b>. Poi agiscono gli zombi. Chi inizia cambia a ogni turno.','Nacheinander, mit <b>3 Aktionen</b>. Dann handeln die Zombies. Der Startspieler wechselt jede Runde.','逐个行动，每人<b>3点行动</b>。然后僵尸行动。每回合先手顺延。','1人ずつ<b>3アクション</b>。その後ゾンビが行動します。先手は毎ターン交代します。'],
 ['Continuar','Continue','Continuar','Continuer','Continua','Weiter','继续','続ける'],
 ['Susto!','Jump scare!','¡Susto!','Surprise !','Che paura!','Schreck!','吓！','びっくり！'],
 ['Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.','A <b>{0}</b> leapt at <b>{1}</b> during the search.','Un <b>{0}</b> saltó sobre <b>{1}</b> durante la búsqueda.','Un <b>{0}</b> a bondi sur <b>{1}</b> pendant la fouille.','Un <b>{0}</b> è saltato addosso a <b>{1}</b> durante la ricerca.','Ein <b>{0}</b> sprang <b>{1}</b> beim Suchen an.','搜索时，一只<b>{0}</b>扑向了<b>{1}</b>。','探索中に<b>{0}</b>が<b>{1}</b>に飛びかかった。'],
@@ -980,7 +982,7 @@ const fx = (g,e) => g.fx.push(e);
 
 function newGame(cfg){
   const L=LEVELS[cfg.level], m=parseMap(L);
-  const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, pausa:!!cfg.pausa, fase:false, ultimo:0, dark:!!L.dark, types:L.types, threat:L.threat,
+  const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, primeiro:0, pausa:!!cfg.pausa, fase:false, ultimo:0, dark:!!L.dark, types:L.types, threat:L.threat,
     turn:1, over:null, zombies:[], nextZ:1, noise:{}, deck:[], discard:[], kills:0, got:0, bossKills:0, bossOut:false,
     log:[], fx:[], visited:{}, objs:[] };
   g.deck=shuffle(g,fullDeck());
@@ -1105,7 +1107,8 @@ function zombiePhase(g){
   if(g.over) return;
   g.noise={}; g.turn++;
   for(const s of alive(g)){ s.used={}; s.lastSearch=null; s.done=false; s.ap=maxAp(s); }
-  log(g,T('— Turno {0} —',g.turn));
+  for(let i=1;i<=g.surv.length;i++){ const n=(g.primeiro+i)%g.surv.length; if(g.surv[n].hp>0){ g.primeiro=n; break; } }
+  log(g,T('— Turno {0}: {1} começa —',g.turn,CHARS[g.surv[g.primeiro].char].n));
   checkOver(g);
 }
 
@@ -1225,7 +1228,9 @@ function inRange(g,s,c,min,max){ const d=distLine(g,s.c,c); return d>=min && d<=
 const fresh = (g,s) => !!g.cells[s.c].room && s.lastSearch!==s.c && !zIn(g,s.c).length;
 function canSearch(g,s){ return fresh(g,s) && canPay(s,'search'); }
 /* a vez é sempre de um só: o primeiro vivo, na ordem da equipe, que ainda não jogou */
-const activeOf = g => g.surv.find(s=>s.hp>0&&!s.done);
+/* ordem da rodada: começa em g.primeiro, que avança a cada turno para todos abrirem e fecharem rodadas */
+const turnOrder = g => [...g.surv.slice(g.primeiro),...g.surv.slice(0,g.primeiro)];
+const activeOf = g => turnOrder(g).find(s=>s.hp>0&&!s.done);
 function hasFree(g,s){
   return (freeAvail(s,'move') && canLeave(g,s) && neighbors(g,s.c).length>0)
     || (freeAvail(s,'melee') && zIn(g,s.c).length && [0,1].some(i=>weapon(s,i)?.k==='melee'))
@@ -1983,7 +1988,7 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   closeTutorial(); clearNotices(); leaveRoom(); S=null;
-  const save=store.get('save14',null);
+  const save=store.get('save15',null);
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
   <div class="stack">${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
@@ -2040,7 +2045,7 @@ function startGame(cfg,acts,ms){
   persist(); if(acts){ registrar(); idle(); }
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts,save.ms); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save14',null); else store.set('save14',{cfg:S.cfg,acts:S.acts,ms:played()}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save15',null); else store.set('save15',{cfg:S.cfg,acts:S.acts,ms:played()}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S?.g) persist(); });
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
@@ -2199,7 +2204,7 @@ function render(){
   $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?`<span>→ ${T('saída')}</span>`:'');
   const d=danger(g), dcol=['#5aa0e8','#f1cf3c','#ff912e','#ef4a3d'][d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
   $('team').style.setProperty('--n',g.surv.length);
-  $('team').innerHTML=g.surv.map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
+  $('team').innerHTML=turnOrder(g).map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
     <img src="${purl[o.char]}" alt=""><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></button>`).join('');
   $('team').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>select(+b.dataset.s));
   renderCard(s,my);
@@ -2631,8 +2636,8 @@ const TUTORIAL=[
    tGrid(x,20,50,7,2,40); for(let i=0;i<3;i++) drawSurv(x,38,62+i*30,13,i);
    tArrow(x,62,90,128,90,'#57c26b'); disc(x,160,89,18,'#ffd23a'); tx(x,'★',160,90,22,'#1a1a10'); tArrow(x,192,90,240,90,'#57c26b');
    tRect(x,250,50,48,78,'#1f6b37','#57c26b'); tx(x,'SAÍDA',274,89,11,null,44); tx(x,'1º pegar',160,155,13,null,105); tx(x,'2º sair',274,155,13,null,88); }},
- {t:'O turno', p:'Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem.', d(x){
-   [0,1,2].forEach(i=>{ const cx=40+i*62; if(!i) disc(x,cx,75,26,'#57c26b'); drawSurv(x,cx,75,22,i); for(let k=0;k<3;k++) disc(x,cx-12+k*12,112,5,'#ff912e'); });
+ {t:'O turno', p:'Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem. Quem começa muda a cada turno.', d(x){
+   [0,1,2].forEach(i=>{ const cx=40+i*62; if(!i) disc(x,cx,75,26,'#57c26b'); drawSurv(x,cx,75,22,i); for(let k=0;k<3;k++) disc(x,cx-12+k*12,112,5,'#e0453a'); });
    tArrow(x,190,75,232,75,'#ece8de'); drawZombie(x,268,75,26,'w',0); tx(x,'vez dos sobreviventes',102,150,13,null,190); tx(x,'zumbis',268,150,13,null,95); tx(x,'↻ repete',160,182,14,'#98a098'); }},
  {t:'Andar e abrir portas', p:'Toque na casa <b>verde</b> para andar (1 ação). Toque na porta <b>laranja</b> para abrir.', d(x){
    tGrid(x,40,40,3,2,56); drawSurv(x,67,123,18,0);
@@ -2640,7 +2645,7 @@ const TUTORIAL=[
    x.fillStyle='#46534c'; x.fillRect(208,40,92,110); x.fillStyle='#0c0d0c'; x.fillRect(206,40,7,110); tRect(x,203,75,13,40,'#e58a2e');
    tx(x,'👆',124,160,26); tx(x,'👆',212,135,26); tx(x,'🪓 🪝 🔨 🪚 abrem portas',160,188,13,'#98a098'); }},
  {t:'Atacar', p:'Toque no zumbi. Cada dado que acerta derruba <b>um</b> zumbi.', d(x){
-   drawSurv(x,40,60,20,1); tArrow(x,66,60,114,60,'#ff912e'); drawZombie(x,150,60,24,'w',0); drawZombie(x,195,60,24,'w',2);
+   drawSurv(x,40,60,20,1); tArrow(x,66,60,114,60,'#e0453a'); drawZombie(x,150,60,24,'w',0); drawZombie(x,195,60,24,'w',2);
    tx(x,'arma na mão · acerta com 4+',160,108,13,'#98a098'); tDie(x,120,142,5,true); tDie(x,190,142,2,false); }},
  {t:'Alcance', p:'O número é a distância em casas, <b>em linha reta</b>. 0 é a sua casa. Parede e porta fechada bloqueiam.', d(x){
    tGrid(x,16,50,4,1,74); drawSurv(x,52,86,20,7); [1,2,3].forEach(i=>drawZombie(x,52+i*74,84,20,'w',i));
@@ -2666,7 +2671,7 @@ const TUTORIAL=[
    tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 '+ITEMS.besta.n,160,30,17,null,170); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
    [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(T(b),150,y,165); }); }},
  {t:'Cuidado no tiro', p:'Errar numa casa com aliado <b>acerta o aliado</b>. Ordem dos alvos: Abominação, Tanque, Lerdo, Corredor. Sem dano suficiente, o primeiro aguenta tudo.', d(x){
-   drawSurv(x,40,80,20,7); tArrow(x,66,80,150,80,'#ff912e'); tRect(x,160,40,140,85,'#4a2a26','#e0453a'); drawSurv(x,195,82,20,0); drawZombie(x,255,80,25,'w',0); tx(x,'💥',195,55,24);
+   drawSurv(x,40,80,20,7); tArrow(x,66,80,150,80,'#e0453a'); tRect(x,160,40,140,85,'#4a2a26','#e0453a'); drawSurv(x,195,82,20,0); drawZombie(x,255,80,25,'w',0); tx(x,'💥',195,55,24);
    [['a',48,20],['b',122,22],['w',196,19],['r',270,20]].forEach(([t,a,r])=>drawZombie(x,a,162,r,t,t==='r'?1:0)); [85,159,233].forEach(a=>tx(x,'›',a,162,26)); }},
  {t:'Olhando o mapa', p:'Arraste para olhar em volta, use dois dedos para aproximar e toque em 🗺️ para ver tudo.', d(x){
    tGrid(x,60,30,5,4,40); drawSurv(x,160,108,16,4); tx(x,'👆',95,120,34); tArrow(x,95,90,95,50,'#57c26b'); tx(x,'🤏',225,120,34); tx(x,'🗺️',292,45,30); }},
@@ -2675,7 +2680,7 @@ const TUTORIAL=[
      const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
  {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
-   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#ff7a2f','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10',225); });
+   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#cf3428','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10',225); });
    disc(x,160,174,17,'#252b27'); tx(x,'?',160,175,20,'#ffd23a'); }},
 ];
 
@@ -2969,8 +2974,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:14,cfg:S.cfg,acts:S.acts,ms:played()} : {});
-const boot=d=>{ d&&d.cfg&&d.v===14 ? resume(d) : (menu(), splash()); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:15,cfg:S.cfg,acts:S.acts,ms:played()} : {});
+const boot=d=>{ d&&d.cfg&&d.v===15 ? resume(d) : (menu(), splash()); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
