@@ -125,6 +125,9 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 #cards p{margin:6px 0;font-size:14px}#cards img.big{height:96px}
 .who{display:flex;justify-content:center;align-items:center;gap:12px;font-size:24px;color:var(--red)}.who img{width:52px;height:52px}
 #cards .dano{color:var(--red);font-weight:800;font-size:18px}
+
+.flag{width:24px;height:16px;vertical-align:-3px;border-radius:2px;box-shadow:0 0 0 1px #0008;margin-right:4px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.langs button{text-align:left;padding:12px 8px}
 </style>
 </head>
 <body>
@@ -132,7 +135,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.4';
+const VERSAO = '4.5';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -295,7 +298,7 @@ const LEVELS = [
   blocks:[['shelfFood',2,2,2,1],['shelfFood',7,2,2,1],['shelfFood',2,4,2,1],['shelfFood',7,4,2,1],['dumpster',2,8,1,1],['dumpster',8,8,1,1]],
   deco:[['register',2,6],['register',3,6],['register',7,6],['register',8,6],['cooler',4,1],['cooler',6,1],['fruit',4,3],['fruit',6,3],['fruit',5,4],
         ['cart',5,7],['cart',3,9],['cart',8,7],['car',1,9,0],['car',9,9,0],['car',7,9,0],['crosswalk',4,7],['crosswalk',5,7],['lamp',0,7],['lamp',10,7]],
-  obj:[[1,1],[9,1],[9,5]], objName:'.uprimentos'},
+  obj:[[1,1],[9,1],[9,5]], objName:'Suprimentos'},
 
  {name:'Escola Municipal', theme:'escola', brief:'Há 3 crianças escondidas. Encontre todas e leve o grupo à saída.',
   goal:{collect:3, exit:true}, types:'wrb', threat:2,
@@ -439,6 +442,431 @@ const LEVELS = [
 const LEVELS_XP = [0, 5, 12, 24]; // azul, amarelo, laranja, vermelho
 const LEVEL_NAMES = ['Azul','Amarelo','Laranja','Vermelho'];
 
+/* Idiomas. A chave é o texto em português; cada linha é [pt, en, es, fr, it, de, zh, ja].
+   T('texto {0}', valor) devolve o texto no idioma do aparelho. Os nomes dos dados (itens, fases...) são trocados por applyLang(). */
+const LANGS=[['pt','Português (Brasil)','pt-BR'],['en','English','en'],['es','Español','es'],['fr','Français','fr'],['it','Italiano','it'],['de','Deutsch','de'],['zh','中文','zh-CN'],['ja','日本語','ja']];
+const DICT_ROWS=[
+/* itens */
+['Faca','Knife','Cuchillo','Couteau','Coltello','Messer','小刀','ナイフ'],
+['Pé de cabra','Crowbar','Palanca','Pied-de-biche','Piede di porco','Brecheisen','撬棍','バール'],
+['Machado','Axe','Hacha','Hache','Ascia','Axt','斧头','斧'],
+['Taco','Bat','Bate','Batte','Mazza','Schläger','球棒','バット'],
+['Frigideira','Frying pan','Sartén','Poêle','Padella','Bratpfanne','平底锅','フライパン'],
+['Marreta','Sledgehammer','Mazo','Masse','Mazzetta','Vorschlaghammer','大锤','大ハンマー'],
+['Facão','Machete','Machete','Machette','Machete','Machete','砍刀','マチェット'],
+['Katana','Katana','Katana','Katana','Katana','Katana','武士刀','刀'],
+['Motosserra','Chainsaw','Motosierra','Tronçonneuse','Motosega','Kettensäge','电锯','チェーンソー'],
+['Pistola','Pistol','Pistola','Pistolet','Pistola','Pistole','手枪','ピストル'],
+['Submetralhadora','SMG','Subfusil','Mitraillette','Mitraglietta','Maschinenpistole','冲锋枪','サブマシンガン'],
+['Escopeta','Shotgun','Escopeta','Fusil à pompe','Fucile a pompa','Schrotflinte','霰弹枪','ショットガン'],
+['Cano serrado','Sawed-off','Recortada','Canon scié','Canne mozze','Abgesägte Flinte','短管霰弹枪','ソードオフ'],
+['Fuzil','Rifle','Fusil','Fusil','Fucile','Gewehr','步枪','ライフル'],
+['Rifle de precisão','Sniper rifle','Fusil de precisión','Fusil de précision','Fucile di precisione','Scharfschützengewehr','狙击步枪','狙撃銃'],
+['Besta','Crossbow','Ballesta','Arbalète','Balestra','Armbrust','弩','クロスボウ'],
+['Facas de arremesso','Throwing knives','Cuchillos arrojadizos','Couteaux de lancer','Coltelli da lancio','Wurfmesser','飞刀','投げナイフ'],
+['Granada','Grenade','Granada','Grenade','Granata','Granate','手榴弹','手榴弾'],
+['Molotov','Molotov','Molotov','Molotov','Molotov','Molotow','燃烧瓶','火炎瓶'],
+['Rojão','Firecracker','Petardo','Pétard','Petardo','Böller','鞭炮','爆竹'],
+['Bandagem','Bandage','Venda','Bandage','Benda','Verband','绷带','包帯'],
+['Kit médico','Medkit','Botiquín','Trousse de soins','Kit medico','Medikit','医疗包','救急キット'],
+['Energético','Energy drink','Bebida energética','Boisson énergisante','Energy drink','Energydrink','能量饮料','エナジードリンク'],
+['Colete','Vest','Chaleco','Gilet','Giubbotto','Weste','防护背心','ベスト'],
+['Lanterna','Flashlight','Linterna','Lampe torche','Torcia','Taschenlampe','手电筒','懐中電灯'],
+['Gasolina','Gasoline','Gasolina','Essence','Benzina','Benzin','汽油','ガソリン'],
+['Garrafa','Bottle','Botella','Bouteille','Bottiglia','Flasche','瓶子','ビン'],
+['2 dados 4+, dano 1, silencioso. Uso único.','2 dice 4+, damage 1, silent. Single use.','2 dados 4+, daño 1, silencioso. Un solo uso.','2 dés 4+, dégâts 1, silencieux. Usage unique.','2 dadi 4+, danno 1, silenzioso. Monouso.','2 Würfel 4+, Schaden 1, lautlos. Einmalig.','2骰 4+，伤害1，无声。一次性。','ダイス2個 4+、ダメージ1、無音。使い切り。'],
+['Explode a casa: mata qualquer zumbi, até a Abominação, e fere aliados.','Blows up the square: kills any zombie, even the Abomination, and hurts allies.','Explota la casilla: mata cualquier zombi, incluso a la Abominación, y hiere aliados.','Fait exploser la case : tue tout zombie, même l’Abomination, et blesse les alliés.','Fa esplodere la casella: uccide ogni zombi, anche l’Abominio, e ferisce gli alleati.','Sprengt das Feld: tötet jeden Zombie, auch die Abscheulichkeit, und verletzt Verbündete.','炸毁该格：消灭任何僵尸（包括憎恶体），并伤及队友。','マスを爆破：アビスさえ倒すが、味方も傷つく。'],
+['Queima tudo na zona, até a Abominação e aliados.','Burns everything in the zone, even the Abomination and allies.','Quema todo en la zona, incluso a la Abominación y aliados.','Brûle tout dans la zone, même l’Abomination et les alliés.','Brucia tutto nella zona, anche l’Abominio e gli alleati.','Verbrennt alles in der Zone, auch Abscheulichkeit und Verbündete.','烧毁区域内一切，包括憎恶体和队友。','エリア内のすべてを燃やす。アビスも味方も。'],
+['Faz muito barulho longe e atrai zumbis.','Makes a lot of noise far away and draws zombies.','Hace mucho ruido lejos y atrae zombis.','Fait beaucoup de bruit au loin et attire les zombies.','Fa molto rumore lontano e attira gli zombi.','Macht weit entfernt viel Lärm und lockt Zombies an.','在远处制造巨大噪音，吸引僵尸。','離れた場所で大きな音を立て、ゾンビを引き寄せる。'],
+['Recupera 1 de vida.','Restores 1 health.','Recupera 1 de vida.','Rend 1 point de vie.','Recupera 1 di vita.','Heilt 1 Leben.','恢复1点生命。','体力を1回復。'],
+['Recupera toda a vida.','Restores all health.','Recupera toda la vida.','Rend toute la vie.','Recupera tutta la vita.','Heilt das ganze Leben.','恢复全部生命。','体力を全回復。'],
+['+2 ações neste turno.','+2 actions this turn.','+2 acciones en este turno.','+2 actions ce tour.','+2 azioni in questo turno.','+2 Aktionen in diesem Zug.','本回合+2行动。','このターン行動+2。'],
+['Vista no espaço de armadura: anula 1 de dano e se quebra.','Wear in the armor slot: blocks 1 damage and breaks.','Úsalo como armadura: anula 1 de daño y se rompe.','À porter en armure : annule 1 dégât puis se casse.','Indossalo come armatura: annulla 1 danno e si rompe.','Im Rüstungsplatz tragen: blockt 1 Schaden und zerbricht.','装备在护甲栏：抵消1点伤害后损坏。','防具枠に装備：ダメージを1防いで壊れる。'],
+['Na mão: a busca acha 2 itens.','In hand: searching finds 2 items.','En la mano: la búsqueda halla 2 objetos.','En main : la fouille trouve 2 objets.','In mano: la ricerca trova 2 oggetti.','In der Hand: Suchen findet 2 Gegenstände.','拿在手中：搜索可获得2件物品。','手に持つと探索でアイテム2個。'],
+['Com uma garrafa vira Molotov.','With a bottle it makes a Molotov.','Con una botella forma un Molotov.','Avec une bouteille, fait un Molotov.','Con una bottiglia diventa Molotov.','Mit einer Flasche wird es ein Molotow.','与瓶子合成燃烧瓶。','ビンと合わせて火炎瓶になる。'],
+['Com gasolina vira Molotov.','With gasoline it makes a Molotov.','Con gasolina forma un Molotov.','Avec de l’essence, fait un Molotov.','Con la benzina diventa Molotov.','Mit Benzin wird es ein Molotow.','与汽油合成燃烧瓶。','ガソリンと合わせて火炎瓶になる。'],
+/* habilidades */
+['Arrombador','Door breaker','Rompepuertas','Enfonceur','Scassinatore','Türbrecher','破门手','ドア破り'],
+['Abrir portas não gasta ação.','Opening doors costs no action.','Abrir puertas no gasta acción.','Ouvrir une porte ne coûte pas d’action.','Aprire porte non costa azioni.','Türen öffnen kostet keine Aktion.','开门不消耗行动。','ドアを開けても行動を消費しない。'],
+['+1 dado à distância','+1 ranged die','+1 dado a distancia','+1 dé à distance','+1 dado a distanza','+1 Fernkampfwürfel','远程+1骰','射撃ダイス+1'],
+['Rola 1 dado a mais com armas de distância.','Roll 1 extra die with ranged weapons.','Lanza 1 dado más con armas a distancia.','Lancez 1 dé de plus avec les armes à distance.','Tira 1 dado in più con armi a distanza.','1 Würfel mehr mit Fernkampfwaffen.','远程武器多掷1骰。','射撃武器のダイスが1個増える。'],
+['Socorrista','Medic','Socorrista','Secouriste','Soccorritore','Sanitäter','急救员','救護'],
+['1x por turno cura 1 de um aliado na zona (ou de si), sem gastar ação.','Once per turn, heal 1 to an ally in the zone (or yourself), free.','1 vez por turno cura 1 a un aliado en la zona (o a ti), sin gastar acción.','1 fois par tour, soigne 1 à un allié de la zone (ou à soi), sans action.','1 volta per turno cura 1 a un alleato nella zona (o a sé), senza azione.','1x pro Zug 1 Leben bei Verbündetem in der Zone (oder sich) heilen, ohne Aktion.','每回合一次，治疗同区队友（或自己）1点，不耗行动。','毎ターン1回、同じ場所の味方か自分を1回復（行動不要）。'],
+['Movimento grátis','Free move','Movimiento gratis','Déplacement gratuit','Movimento gratis','Gratisbewegung','免费移动','無料移動'],
+['1 movimento grátis por turno.','1 free move per turn.','1 movimiento gratis por turno.','1 déplacement gratuit par tour.','1 movimento gratis per turno.','1 Gratisbewegung pro Zug.','每回合1次免费移动。','毎ターン1回無料で移動。'],
+['Vasculhadora','Scavenger','Rebuscadora','Fouineuse','Frugatrice','Sammlerin','拾荒者','探索上手'],
+['A busca encontra 2 itens.','Searching finds 2 items.','La búsqueda encuentra 2 objetos.','La fouille trouve 2 objets.','La ricerca trova 2 oggetti.','Suchen findet 2 Gegenstände.','搜索可获得2件物品。','探索でアイテムを2個入手。'],
+['Casca grossa','Tough','Piel dura','Coriace','Scorza dura','Zäh','皮糙肉厚','タフ'],
+['Vida máxima +1.','Max health +1.','Vida máxima +1.','Vie maximale +1.','Vita massima +1.','Maximales Leben +1.','生命上限+1。','最大体力+1。'],
+['Escorregadio','Slippery','Escurridizo','Insaisissable','Sfuggente','Glitschig','滑溜','すり抜け'],
+['Pode sair de casas que têm zumbis.','Can leave squares that have zombies.','Puede salir de casillas con zombis.','Peut quitter les cases avec des zombies.','Può uscire da caselle con zombi.','Kann Felder mit Zombies verlassen.','可以离开有僵尸的格子。','ゾンビのいるマスから出られる。'],
+['Franco-atirador','Marksman','Francotirador','Tireur d’élite','Cecchino','Scharfschütze','神枪手','狙撃手'],
+['Escolhe os alvos e nunca acerta aliados.','Chooses targets and never hits allies.','Elige los blancos y nunca da a aliados.','Choisit ses cibles et ne touche jamais les alliés.','Sceglie i bersagli e non colpisce mai gli alleati.','Wählt Ziele und trifft nie Verbündete.','自选目标，永不误伤队友。','標的を選べて、味方に当たらない。'],
+['+1 dado corpo a corpo','+1 melee die','+1 dado cuerpo a cuerpo','+1 dé au corps à corps','+1 dado corpo a corpo','+1 Nahkampfwürfel','近战+1骰','近接ダイス+1'],
+['Rola 1 dado a mais corpo a corpo.','Roll 1 extra die in melee.','Lanza 1 dado más cuerpo a cuerpo.','Lancez 1 dé de plus au corps à corps.','Tira 1 dado in più nel corpo a corpo.','1 Würfel mehr im Nahkampf.','近战多掷1骰。','近接攻撃のダイスが1個増える。'],
+['+1 dano corpo a corpo','+1 melee damage','+1 daño cuerpo a cuerpo','+1 dégât au corps à corps','+1 danno corpo a corpo','+1 Nahkampfschaden','近战伤害+1','近接ダメージ+1'],
+['Golpes causam +1 de dano.','Melee hits deal +1 damage.','Los golpes causan +1 de daño.','Les coups font +1 dégât.','I colpi fanno +1 danno.','Schläge machen +1 Schaden.','近战攻击伤害+1。','近接攻撃のダメージ+1。'],
+['+1 dano à distância','+1 ranged damage','+1 daño a distancia','+1 dégât à distance','+1 danno a distanza','+1 Fernkampfschaden','远程伤害+1','射撃ダメージ+1'],
+['Disparos causam +1 de dano.','Shots deal +1 damage.','Los disparos causan +1 de daño.','Les tirs font +1 dégât.','Gli spari fanno +1 danno.','Schüsse machen +1 Schaden.','射击伤害+1。','射撃のダメージ+1。'],
+['+1 no dado corpo a corpo','+1 to melee rolls','+1 a la tirada cuerpo a cuerpo','+1 au jet de mêlée','+1 al tiro corpo a corpo','+1 auf Nahkampfwurf','近战掷骰+1','近接の出目+1'],
+['Soma 1 a cada dado corpo a corpo.','Add 1 to each melee die.','Suma 1 a cada dado cuerpo a cuerpo.','Ajoute 1 à chaque dé de mêlée.','Aggiunge 1 a ogni dado corpo a corpo.','+1 auf jeden Nahkampfwürfel.','每个近战骰点数+1。','近接ダイスの出目に+1。'],
+['+1 no dado à distância','+1 to ranged rolls','+1 a la tirada a distancia','+1 au jet de tir','+1 al tiro a distanza','+1 auf Fernkampfwurf','远程掷骰+1','射撃の出目+1'],
+['Soma 1 a cada dado à distância.','Add 1 to each ranged die.','Suma 1 a cada dado a distancia.','Ajoute 1 à chaque dé de tir.','Aggiunge 1 a ogni dado a distanza.','+1 auf jeden Fernkampfwürfel.','每个远程骰点数+1。','射撃ダイスの出目に+1。'],
+['Golpe grátis','Free melee','Golpe gratis','Coup gratuit','Colpo gratis','Gratisschlag','免费近战','無料の一撃'],
+['1 ataque corpo a corpo grátis por turno.','1 free melee attack per turn.','1 ataque cuerpo a cuerpo gratis por turno.','1 attaque de mêlée gratuite par tour.','1 attacco corpo a corpo gratis per turno.','1 Gratis-Nahangriff pro Zug.','每回合1次免费近战攻击。','毎ターン1回無料で近接攻撃。'],
+['Disparo grátis','Free shot','Disparo gratis','Tir gratuit','Sparo gratis','Gratisschuss','免费射击','無料の射撃'],
+['1 ataque à distância grátis por turno.','1 free ranged attack per turn.','1 ataque a distancia gratis por turno.','1 attaque à distance gratuite par tour.','1 attacco a distanza gratis per turno.','1 Gratis-Fernangriff pro Zug.','每回合1次免费远程攻击。','毎ターン1回無料で射撃。'],
+['Busca grátis','Free search','Búsqueda gratis','Fouille gratuite','Ricerca gratis','Gratissuche','免费搜索','無料探索'],
+['1 busca grátis por turno.','1 free search per turn.','1 búsqueda gratis por turno.','1 fouille gratuite par tour.','1 ricerca gratis per turno.','1 Gratissuche pro Zug.','每回合1次免费搜索。','毎ターン1回無料で探索。'],
+['Sorte','Lucky','Suerte','Chance','Fortuna','Glück','幸运','幸運'],
+['Rola de novo, uma vez, os dados que errarem.','Reroll missed dice once.','Repite una vez los dados fallados.','Relance une fois les dés ratés.','Ritira una volta i dadi mancati.','Fehlwürfel einmal neu würfeln.','未命中的骰子重掷一次。','外れたダイスを1回振り直す。'],
+['+1 ação','+1 action','+1 acción','+1 action','+1 azione','+1 Aktion','+1行动','行動+1'],
+['Uma ação a mais por turno.','One more action per turn.','Una acción más por turno.','Une action de plus par tour.','Un’azione in più per turno.','Eine Aktion mehr pro Zug.','每回合多1次行动。','毎ターン行動が1回増える。'],
+/* personagens, zumbis, níveis */
+['Bombeira','Firefighter','Bombera','Pompière','Pompiera','Feuerwehrfrau','消防员','消防士'],
+['Policial','Police officer','Policía','Policier','Poliziotto','Polizist','警察','警官'],
+['Médica','Doctor','Médica','Médecin','Dottoressa','Ärztin','医生','医師'],
+['Entregador','Courier','Repartidor','Livreur','Fattorino','Kurier','快递员','配達員'],
+['Merendeira','School cook','Cocinera escolar','Cantinière','Cuoca della mensa','Schulköchin','食堂阿姨','給食調理員'],
+['Pedreiro','Builder','Albañil','Maçon','Muratore','Maurer','建筑工','左官'],
+['Atleta','Athlete','Atleta','Athlète','Atleta','Sportlerin','运动员','アスリート'],
+['Vigia','Watchman','Vigilante','Gardien','Guardiano','Wachmann','保安','警備員'],
+['Lerdo','Walker','Caminante','Traînard','Vagante','Schlurfer','行尸','ノロマ'],
+['Corredor','Runner','Corredor','Coureur','Corridore','Läufer','奔跑者','ランナー'],
+['Tanque','Brute','Gordo','Balourd','Bestione','Brocken','胖子','デブ'],
+['Abominação','Abomination','Abominación','Abomination','Abominio','Abscheulichkeit','憎恶体','アビス'],
+['Lerdos','Walkers','Caminantes','Traînards','Vaganti','Schlurfer','行尸','ノロマ'],
+['Corredores','Runners','Corredores','Coureurs','Corridori','Läufer','奔跑者','ランナー'],
+['Tanques','Brutes','Gordos','Balourds','Bestioni','Brocken','胖子','デブ'],
+['Abominações','Abominations','Abominaciones','Abominations','Abomini','Abscheulichkeiten','憎恶体','アビス'],
+['Azul','Blue','Azul','Bleu','Blu','Blau','蓝色','青'],
+['Amarelo','Yellow','Amarillo','Jaune','Giallo','Gelb','黄色','黄'],
+['Laranja','Orange','Naranja','Orange','Arancione','Orange','橙色','橙'],
+['Vermelho','Red','Rojo','Rouge','Rosso','Rot','红色','赤'],
+['Verm.','Red','Rojo','Rouge','Rosso','Rot','红色','赤'],
+/* fases */
+['Rua das Acácias','Acacia Street','Calle de las Acacias','Rue des Acacias','Via delle Acacie','Akazienstraße','金合欢街','アカシア通り'],
+['Posto Beira-Estrada','Roadside Gas Station','Gasolinera de carretera','Station-service','Stazione di servizio','Raststätte','路边加油站','街道沿いのガソリンスタンド'],
+['Mercadinho Central','Central Market','Mercado Central','Supérette centrale','Market Centrale','Zentralmarkt','中心超市','中央スーパー'],
+['Escola Municipal','City School','Escuela Municipal','École municipale','Scuola comunale','Städtische Schule','市立学校','市立学校'],
+['Hospital São Lucas','St. Luke’s Hospital','Hospital San Lucas','Hôpital Saint-Luc','Ospedale San Luca','St.-Lukas-Krankenhaus','圣路加医院','聖ルカ病院'],
+['Delegacia 13º DP','13th Precinct','Comisaría 13','Commissariat du 13e','Commissariato 13','13. Polizeirevier','第13警察局','第13警察署'],
+['Estação de Metrô','Subway Station','Estación de metro','Station de métro','Stazione della metro','U-Bahn-Station','地铁站','地下鉄駅'],
+['Porto de Cargas','Cargo Port','Puerto de carga','Port de marchandises','Porto merci','Frachthafen','货运港口','貨物港'],
+['Shopping Aurora','Aurora Mall','Centro comercial Aurora','Centre commercial Aurora','Centro commerciale Aurora','Aurora-Einkaufszentrum','极光商场','オーロラモール'],
+['Laboratório Gênese','Genesis Laboratory','Laboratorio Génesis','Laboratoire Genèse','Laboratorio Genesi','Genesis-Labor','创世实验室','ジェネシス研究所'],
+['O alarme tocou. Ache a chave da van em uma das casas e chegue até ela.','The alarm went off. Find the van key in one of the houses and get out.','Sonó la alarma. Encuentra la llave de la furgoneta en una casa y sal.','L’alarme a sonné. Trouvez la clé du van dans une maison et fuyez.','L’allarme è suonato. Trova la chiave del furgone in una casa e fuggi.','Der Alarm ging los. Finde den Van-Schlüssel in einem Haus und entkomme.','警报响了。在某间房子里找到面包车钥匙并撤离。','警報が鳴った。家の中でバンの鍵を見つけて脱出せよ。'],
+['A van está sem combustível. Pegue 2 galões e fuja.','The van is out of fuel. Grab 2 gas cans and escape.','La furgoneta no tiene gasolina. Coge 2 bidones y huye.','Le van est à sec. Prenez 2 bidons et fuyez.','Il furgone è a secco. Prendi 2 taniche e fuggi.','Der Van hat keinen Sprit. Hol 2 Kanister und flieh.','面包车没油了。拿2个油桶后逃离。','バンがガス欠だ。携行缶を2つ取って逃げろ。'],
+['O abrigo precisa de comida. Recolha 3 caixas e saia.','The shelter needs food. Collect 3 boxes and leave.','El refugio necesita comida. Recoge 3 cajas y sal.','L’abri a besoin de nourriture. Récupérez 3 caisses et sortez.','Il rifugio ha bisogno di cibo. Raccogli 3 casse ed esci.','Das Lager braucht Essen. Sammle 3 Kisten und geh.','避难所需要食物。收集3箱后离开。','避難所に食料が必要だ。3箱集めて脱出せよ。'],
+['Há 3 crianças escondidas. Encontre todas e leve o grupo à saída.','3 children are hiding. Find them all and lead the group to the exit.','Hay 3 niños escondidos. Encuéntralos y lleva al grupo a la salida.','3 enfants sont cachés. Trouvez-les et menez le groupe à la sortie.','Ci sono 3 bambini nascosti. Trovali e porta il gruppo all’uscita.','3 Kinder verstecken sich. Finde alle und führe die Gruppe zum Ausgang.','有3个孩子躲着。全部找到并带队前往出口。','子供が3人隠れている。全員見つけて出口へ。'],
+['Recupere 4 kits de antibióticos: salas de cirurgia, farmácia e enfermaria.','Recover 4 antibiotic kits: operating rooms, pharmacy and ward.','Recupera 4 kits de antibióticos: quirófanos, farmacia y enfermería.','Récupérez 4 kits d’antibiotiques : blocs, pharmacie et infirmerie.','Recupera 4 kit di antibiotici: sale operatorie, farmacia e reparto.','Hole 4 Antibiotika-Kits: OP-Säle, Apotheke und Station.','取回4个抗生素包：手术室、药房和病房。','抗生物質を4つ回収：手術室、薬局、病室。'],
+['Elimine 20 zumbis, pegue o rádio nas celas e saia.','Kill 20 zombies, get the radio from the cells and leave.','Elimina 20 zombis, coge la radio en las celdas y sal.','Éliminez 20 zombies, prenez la radio dans les cellules et sortez.','Elimina 20 zombi, prendi la radio nelle celle ed esci.','Töte 20 Zombies, hol das Funkgerät aus den Zellen und geh.','消灭20只僵尸，从牢房取走无线电后离开。','ゾンビを20体倒し、留置場の無線機を取って脱出せよ。'],
+['Sem luz: a visão é curta. Cruze as plataformas e o trem parado.','No power: you can barely see. Cross the platforms and the stalled train.','Sin luz: se ve poco. Cruza los andenes y el tren parado.','Plus de courant : on voit mal. Traversez les quais et la rame arrêtée.','Niente luce: si vede poco. Attraversa le banchine e il treno fermo.','Kein Strom: wenig Sicht. Überquere die Bahnsteige und den Zug.','停电了，视野很小。穿过站台和停驶的列车。','停電で視界が狭い。ホームと停車中の電車を抜けろ。'],
+['Uma Abominação domina o cais. Use fogo ou explosivo. Destrua-a.','An Abomination rules the docks. Use fire or explosives. Destroy it.','Una Abominación domina el muelle. Usa fuego o explosivos. Destrúyela.','Une Abomination tient le quai. Feu ou explosifs. Détruisez-la.','Un Abominio domina il molo. Usa fuoco o esplosivi. Distruggilo.','Eine Abscheulichkeit beherrscht den Kai. Nutze Feuer oder Sprengstoff.','憎恶体占据了码头。用火或炸药消灭它。','アビスが埠頭を支配している。火か爆薬で倒せ。'],
+['O resgate chega no turno 8. Resista na galeria circular e corra para a saída.','Rescue arrives on turn 8. Hold the circular gallery, then run for the exit.','El rescate llega en el turno 8. Resiste en la galería circular y corre a la salida.','Les secours arrivent au tour 8. Tenez la galerie et courez vers la sortie.','I soccorsi arrivano al turno 8. Resisti nella galleria e corri all’uscita.','Rettung in Runde 8. Halte die Rundgalerie und renn dann zum Ausgang.','救援在第8回合到达。守住环形走廊，然后冲向出口。','救助は8ターン目。円形ギャラリーで耐えて出口へ走れ。'],
+['A origem de tudo. Colete 2 amostras, mate a Abominação e escape.','Where it all began. Collect 2 samples, kill the Abomination and escape.','El origen de todo. Recoge 2 muestras, mata a la Abominación y escapa.','L’origine de tout. Prenez 2 échantillons, tuez l’Abomination et fuyez.','L’origine di tutto. Prendi 2 campioni, uccidi l’Abominio e fuggi.','Der Ursprung von allem. Sammle 2 Proben, töte die Abscheulichkeit, flieh.','一切的源头。收集2份样本，消灭憎恶体后逃离。','すべての始まり。検体を2つ集め、アビスを倒して脱出せよ。'],
+['Chave da van','Van key','Llave','Clé du van','Chiave','Van-Schlüssel','车钥匙','バンの鍵'],
+['Galão','Gas can','Bidón','Bidon','Tanica','Kanister','油桶','携行缶'],
+['Suprimentos','Supplies','Suministros','Vivres','Provviste','Vorräte','物资','物資'],
+['Criança','Child','Niño','Enfant','Bambino','Kind','孩子','子供'],
+['Antibiótico','Antibiotic','Antibiótico','Antibiotique','Antibiotico','Antibiotikum','抗生素','抗生物質'],
+['Rádio','Radio','Radio','Radio','Radio','Funkgerät','无线电','無線機'],
+['Fusível','Fuse','Fusible','Fusible','Fusibile','Sicherung','保险丝','ヒューズ'],
+['Amostra','Sample','Muestra','Échantillon','Campione','Probe','样本','検体'],
+/* motor: registro e objetivos */
+['Fase {0}: {1}','Level {0}: {1}','Fase {0}: {1}','Niveau {0} : {1}','Livello {0}: {1}','Level {0}: {1}','第{0}关：{1}','ステージ{0}：{1}'],
+['A Abominação apareceu!','The Abomination has appeared!','¡Apareció la Abominación!','L’Abomination est apparue !','È apparso l’Abominio!','Die Abscheulichkeit ist da!','憎恶体出现了！','アビスが現れた！'],
+['O colete protegeu {0}.','The vest protected {0}.','El chaleco protegió a {0}.','Le gilet a protégé {0}.','Il giubbotto ha protetto {0}.','Die Weste hat {0} geschützt.','背心保护了{0}。','ベストが{0}を守った。'],
+['{0} levou {1} de dano ({2}).','{0} took {1} damage ({2}).','{0} recibió {1} de daño ({2}).','{0} subit {1} dégât(s) ({2}).','{0} subisce {1} danni ({2}).','{0} nimmt {1} Schaden ({2}).','{0}受到{1}点伤害（{2}）。','{0}は{1}ダメージ（{2}）。'],
+['fogo amigo','friendly fire','fuego amigo','tir ami','fuoco amico','Eigenbeschuss','误伤','誤射'],
+['explosão','explosion','explosión','explosion','esplosione','Explosion','爆炸','爆発'],
+['💀 {0} morreu.','💀 {0} died.','💀 {0} murió.','💀 {0} est mort.','💀 {0} è morto.','💀 {0} ist gestorben.','💀 {0}死亡。','💀 {0}は死亡した。'],
+['— Turno {0} —','— Turn {0} —','— Turno {0} —','— Tour {0} —','— Turno {0} —','— Runde {0} —','— 第{0}回合 —','— ターン{0} —'],
+['Zumbis','Zombies','Zombis','Zombies','Zombi','Zombies','僵尸','ゾンビ'],
+['Matar a Abominação','Kill the Abomination','Matar a la Abominación','Tuer l’Abomination','Uccidi l’Abominio','Abscheulichkeit töten','消灭憎恶体','アビスを倒す'],
+['Sobreviver: turno {0}/{1}','Survive: turn {0}/{1}','Sobrevivir: turno {0}/{1}','Survivre : tour {0}/{1}','Sopravvivi: turno {0}/{1}','Überlebe: Runde {0}/{1}','生存：回合{0}/{1}','生き残れ：ターン{0}/{1}'],
+['⭐ {0} chegou ao nível {1}!','⭐ {0} reached {1} level!','⭐ ¡{0} llegó al nivel {1}!','⭐ {0} atteint le niveau {1} !','⭐ {0} raggiunge il livello {1}!','⭐ {0} erreicht Stufe {1}!','⭐ {0}升到{1}级！','⭐ {0}が{1}レベルに到達！'],
+['{0} usou {1}: {2} acerto(s), {3} morto(s).','{0} used {1}: {2} hit(s), {3} killed.','{0} usó {1}: {2} acierto(s), {3} muerto(s).','{0} utilise {1} : {2} touche(s), {3} tué(s).','{0} usa {1}: {2} colpi a segno, {3} uccisi.','{0} benutzt {1}: {2} Treffer, {3} getötet.','{0}使用{1}：命中{2}，击杀{3}。','{0}は{1}を使用：命中{2}、撃破{3}。'],
+['{0} segurou os acertos (dano insuficiente).','{0} soaked up the hits (not enough damage).','{0} aguantó los impactos (daño insuficiente).','{0} encaisse les touches (dégâts insuffisants).','{0} ha assorbito i colpi (danno insufficiente).','{0} hält die Treffer aus (zu wenig Schaden).','{0}扛下了攻击（伤害不足）。','{0}が攻撃を耐えた（ダメージ不足）。'],
+['{0} aprendeu {1}.','{0} learned {1}.','{0} aprendió {1}.','{0} apprend {1}.','{0} impara {1}.','{0} lernt {1}.','{0}学会了{1}。','{0}は{1}を習得した。'],
+['{0} abriu uma porta.','{0} opened a door.','{0} abrió una puerta.','{0} ouvre une porte.','{0} apre una porta.','{0} öffnet eine Tür.','{0}打开了门。','{0}はドアを開けた。'],
+['{0} abriu uma porta com barulho.','{0} noisily opened a door.','{0} abrió una puerta con ruido.','{0} force une porte bruyamment.','{0} sfonda una porta rumorosamente.','{0} bricht lautstark eine Tür auf.','{0}砸开了门，声音很大。','{0}は大きな音でドアをこじ開けた。'],
+['Susto! Um zumbi saltou sobre {0}.','Jump scare! A zombie leapt at {0}.','¡Susto! Un zombi saltó sobre {0}.','Surprise ! Un zombie bondit sur {0}.','Che paura! Uno zombi salta addosso a {0}.','Schreck! Ein Zombie springt {0} an.','吓！一只僵尸扑向{0}。','びっくり！ゾンビが{0}に飛びかかった。'],
+['{0} achou {1}.','{0} found {1}.','{0} encontró {1}.','{0} trouve : {1}.','{0} trova: {1}.','{0} findet: {1}.','{0}找到了{1}。','{0}は{1}を見つけた。'],
+['{0} achou material de Molotov.','{0} found Molotov supplies.','{0} encontró material para Molotov.','{0} trouve de quoi faire un Molotov.','{0} trova materiale per Molotov.','{0} findet Molotow-Material.','{0}找到了燃烧瓶材料。','{0}は火炎瓶の材料を見つけた。'],
+['{0} pegou: {1}.','{0} picked up: {1}.','{0} recogió: {1}.','{0} récupère : {1}.','{0} raccoglie: {1}.','{0} nimmt: {1}.','{0}拾取了{1}。','{0}は{1}を入手した。'],
+['{0} fez barulho.','{0} made noise.','{0} hizo ruido.','{0} fait du bruit.','{0} fa rumore.','{0} macht Lärm.','{0}制造了噪音。','{0}は物音を立てた。'],
+['{0} arremessou {1}.','{0} threw {1}.','{0} lanzó {1}.','{0} lance : {1}.','{0} lancia: {1}.','{0} wirft: {1}.','{0}投掷了{1}。','{0}は{1}を投げた。'],
+['{0} usou {1}.','{0} used {1}.','{0} usó {1}.','{0} utilise : {1}.','{0} usa: {1}.','{0} benutzt: {1}.','{0}使用了{1}。','{0}は{1}を使った。'],
+['{0} tratou {1}.','{0} treated {1}.','{0} curó a {1}.','{0} soigne {1}.','{0} cura {1}.','{0} verarztet {1}.','{0}治疗了{1}。','{0}は{1}を手当てした。'],
+['{0} trocou itens com {1}.','{0} traded items with {1}.','{0} intercambió objetos con {1}.','{0} échange des objets avec {1}.','{0} scambia oggetti con {1}.','{0} tauscht mit {1}.','{0}与{1}交换了物品。','{0}は{1}とアイテムを交換した。'],
+['{0} descartou {1}.','{0} discarded {1}.','{0} descartó {1}.','{0} jette : {1}.','{0} scarta: {1}.','{0} wirft weg: {1}.','{0}丢弃了{1}。','{0}は{1}を捨てた。'],
+/* menu e salas */
+['Sobreviva. Coopere. Faça pouco barulho.','Survive. Cooperate. Keep quiet.','Sobrevive. Coopera. No hagas ruido.','Survivez. Coopérez. Faites peu de bruit.','Sopravvivi. Collabora. Fai poco rumore.','Überlebe. Helft euch. Seid leise.','生存。合作。保持安静。','生き延びろ。協力しろ。静かに。'],
+['Continuar fase {0}','Continue level {0}','Continuar fase {0}','Reprendre niveau {0}','Continua livello {0}','Level {0} fortsetzen','继续第{0}关','ステージ{0}を再開'],
+['Jogar sozinho','Play solo','Jugar solo','Jouer seul','Gioca da solo','Allein spielen','单人游戏','ひとりで遊ぶ'],
+['Criar sala','Create room','Crear sala','Créer un salon','Crea stanza','Raum erstellen','创建房间','部屋を作る'],
+['Entrar com código','Join with code','Entrar con código','Rejoindre avec un code','Entra con codice','Mit Code beitreten','输入代码加入','コードで参加'],
+['📖 Tutorial','📖 Tutorial','📖 Tutorial','📖 Tutoriel','📖 Tutorial','📖 Anleitung','📖 教程','📖 遊び方'],
+['Idioma','Language','Idioma','Langue','Lingua','Sprache','语言','言語'],
+['Versão {0}','Version {0}','Versión {0}','Version {0}','Versione {0}','Version {0}','版本 {0}','バージョン {0}'],
+['Fases','Levels','Fases','Niveaux','Livelli','Level','关卡','ステージ'],
+['Fase','Level','Fase','Niveau','Livello','Level','关卡','ステージ'],
+['Escolha de 1 a 6 sobreviventes (6 é o mais fácil, e ainda assim é difícil)','Pick 1 to 6 survivors (6 is easiest, and it is still hard)','Elige de 1 a 6 supervivientes (6 es lo más fácil, y aun así es difícil)','Choisissez 1 à 6 survivants (6 est le plus facile, et ça reste dur)','Scegli da 1 a 6 sopravvissuti (6 è il più facile, ed è comunque difficile)','Wähle 1 bis 6 Überlebende (6 ist am leichtesten und trotzdem schwer)','选择1至6名幸存者（6人最简单，但依然很难）','生存者を1〜6人選ぶ（6人が一番楽、それでも難しい）'],
+['Regra clássica: uma morte perde a fase','Classic rule: one death loses the level','Regla clásica: una muerte pierde la fase','Règle classique : un mort et le niveau est perdu','Regola classica: un morto e il livello è perso','Klassische Regel: ein Toter = Level verloren','经典规则：一人死亡即失败','クラシックルール：1人死ぬと失敗'],
+['Começar com {0}','Start with {0}','Empezar con {0}','Commencer avec {0}','Inizia con {0}','Mit {0} starten','以{0}人开始','{0}人で開始'],
+['Saída em verde. Zumbis surgem nas zonas vermelhas.','Exit in green. Zombies spawn in the red zones.','Salida en verde. Los zombis surgen en las zonas rojas.','Sortie en vert. Les zombies arrivent par les zones rouges.','Uscita in verde. Gli zombi arrivano dalle zone rosse.','Ausgang grün. Zombies erscheinen in den roten Zonen.','出口为绿色。僵尸从红色区域出现。','出口は緑。ゾンビは赤いマスに出現する。'],
+['Vamos','Let’s go','Vamos','C’est parti','Andiamo','Los geht’s','出发','開始'],
+['você','you','tú','vous','tu','du','你','あなた'],
+['Jogador {0}','Player {0}','Jugador {0}','Joueur {0}','Giocatore {0}','Spieler {0}','玩家{0}','プレイヤー{0}'],
+['Jogador','Player','Jugador','Joueur','Giocatore','Spieler','玩家','プレイヤー'],
+['Criando sala…','Creating room…','Creando sala…','Création du salon…','Creazione stanza…','Raum wird erstellt…','正在创建房间…','部屋を作成中…'],
+['Cancelar','Cancel','Cancelar','Annuler','Annulla','Abbrechen','取消','キャンセル'],
+['Voltar','Back','Volver','Retour','Indietro','Zurück','返回','戻る'],
+['Sala','Room','Sala','Salon','Stanza','Raum','房间','部屋'],
+['Passe este código ao seu parceiro.','Share this code with your partner.','Pasa este código a tu compañero.','Donnez ce code à votre partenaire.','Passa questo codice al tuo compagno.','Gib diesen Code deinem Partner.','把此代码发给你的队友。','このコードを仲間に伝えよう。'],
+['(anfitrião)','(host)','(anfitrión)','(hôte)','(host)','(Gastgeber)','（房主）','（ホスト）'],
+['escolhendo…','choosing…','eligiendo…','choisit…','sta scegliendo…','wählt…','选择中…','選択中…'],
+['Seus sobreviventes (total do grupo: {0}/6)','Your survivors (group total: {0}/6)','Tus supervivientes (total del grupo: {0}/6)','Vos survivants (total du groupe : {0}/6)','I tuoi sopravvissuti (totale gruppo: {0}/6)','Deine Überlebenden (Gruppe: {0}/6)','你的幸存者（全队：{0}/6）','あなたの生存者（全体：{0}/6）'],
+['Aguardando o anfitrião começar.','Waiting for the host to start.','Esperando a que el anfitrión empiece.','En attente de l’hôte.','In attesa che l’host inizi.','Warte auf den Gastgeber.','等待房主开始。','ホストの開始を待っています。'],
+['Começar partida','Start game','Empezar partida','Lancer la partie','Inizia partita','Spiel starten','开始游戏','ゲーム開始'],
+['Entrar na sala','Join room','Entrar en la sala','Rejoindre un salon','Entra nella stanza','Raum beitreten','加入房间','部屋に入る'],
+['CÓDIGO','CODE','CÓDIGO','CODE','CODICE','CODE','代码','コード'],
+['Entrar','Join','Entrar','Rejoindre','Entra','Beitreten','加入','参加'],
+['O código tem 5 caracteres.','The code has 5 characters.','El código tiene 5 caracteres.','Le code comporte 5 caractères.','Il codice ha 5 caratteri.','Der Code hat 5 Zeichen.','代码为5个字符。','コードは5文字です。'],
+['Conectando…','Connecting…','Conectando…','Connexion…','Connessione…','Verbinden…','连接中…','接続中…'],
+['Sala não encontrada ou cheia.','Room not found or full.','Sala no encontrada o llena.','Salon introuvable ou complet.','Stanza non trovata o piena.','Raum nicht gefunden oder voll.','房间不存在或已满。','部屋がないか満員です。'],
+['sem internet','no internet','sin internet','pas d’internet','nessuna connessione','kein Internet','无网络','インターネット接続なし'],
+['Este acesso não permite salas. Peça ao dono para compartilhar o jogo com você.','This access does not allow rooms. Ask the owner to share the game with you.','Este acceso no permite salas. Pide al dueño que comparta el juego contigo.','Cet accès ne permet pas les salons. Demandez au propriétaire de partager le jeu.','Questo accesso non consente stanze. Chiedi al proprietario di condividere il gioco.','Dieser Zugang erlaubt keine Räume. Bitte den Besitzer, das Spiel zu teilen.','当前访问方式不支持房间。请让所有者与你分享游戏。','このアクセスでは部屋を使えません。所有者に共有を依頼してください。'],
+['Sem permissão para jogar na sala. O dono precisa compartilhar o jogo com permissão de Colaborador.','No permission to play in the room. The owner must share the game with Contributor access.','Sin permiso para jugar en la sala. El dueño debe compartir el juego como Colaborador.','Pas d’autorisation. Le propriétaire doit partager le jeu en tant que Collaborateur.','Nessun permesso. Il proprietario deve condividere il gioco come Collaboratore.','Keine Berechtigung. Der Besitzer muss das Spiel als Mitwirkender teilen.','没有权限。所有者需以协作者权限分享游戏。','権限がありません。所有者が共同作業者として共有する必要があります。'],
+['Não foi possível conectar. Confira o código e a internet.','Could not connect. Check the code and your internet.','No se pudo conectar. Revisa el código e internet.','Connexion impossible. Vérifiez le code et internet.','Impossibile connettersi. Controlla codice e internet.','Verbindung fehlgeschlagen. Prüfe Code und Internet.','无法连接。请检查代码和网络。','接続できません。コードと通信を確認してください。'],
+['A conexão com o anfitrião caiu.','Connection to the host was lost.','Se perdió la conexión con el anfitrión.','La connexion avec l’hôte est perdue.','Connessione con l’host persa.','Verbindung zum Gastgeber verloren.','与房主的连接已断开。','ホストとの接続が切れました。'],
+['Sala não encontrada.','Room not found.','Sala no encontrada.','Salon introuvable.','Stanza non trovata.','Raum nicht gefunden.','未找到房间。','部屋が見つかりません。'],
+['Falha de conexão ({0}).','Connection failed ({0}).','Fallo de conexión ({0}).','Échec de connexion ({0}).','Errore di connessione ({0}).','Verbindungsfehler ({0}).','连接失败（{0}）。','接続エラー（{0}）。'],
+['Toque para entrar','Tap to enter','Toca para entrar','Touchez pour entrer','Tocca per entrare','Zum Starten tippen','点击进入','タップして開始'],
+/* partida */
+['dado','die','dado','dé','dado','Würfel','骰','個'],
+['dados','dice','dados','dés','dadi','Würfel','骰','個'],
+['para acertar','to hit','para acertar','pour toucher','per colpire','zum Treffen','命中','で命中'],
+['de dano','damage','de daño','de dégâts','di danno','Schaden','伤害','ダメージ'],
+['Rolando…','Rolling…','Tirando…','Lancer…','Lancio…','Würfeln…','掷骰中…','ロール中…'],
+['{0} acerto','{0} hit','{0} acierto','{0} touche','{0} colpo','{0} Treffer','命中{0}','命中{0}'],
+['{0} acertos','{0} hits','{0} aciertos','{0} touches','{0} colpi','{0} Treffer','命中{0}','命中{0}'],
+['{0} zumbi morto','{0} zombie killed','{0} zombi muerto','{0} zombie tué','{0} zombi ucciso','{0} Zombie getötet','击杀{0}','撃破{0}'],
+['{0} zumbis mortos','{0} zombies killed','{0} zombis muertos','{0} zombies tués','{0} zombi uccisi','{0} Zombies getötet','击杀{0}','撃破{0}'],
+['dano insuficiente','not enough damage','daño insuficiente','dégâts insuffisants','danno insufficiente','zu wenig Schaden','伤害不足','ダメージ不足'],
+['fogo amigo!','friendly fire!','¡fuego amigo!','tir ami !','fuoco amico!','Eigenbeschuss!','误伤！','誤射！'],
+['Continuar','Continue','Continuar','Continuer','Continua','Weiter','继续','続ける'],
+['Susto!','Jump scare!','¡Susto!','Surprise !','Che paura!','Schreck!','吓！','びっくり！'],
+['Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.','A <b>{0}</b> leapt at <b>{1}</b> during the search.','Un <b>{0}</b> saltó sobre <b>{1}</b> durante la búsqueda.','Un <b>{0}</b> a bondi sur <b>{1}</b> pendant la fouille.','Un <b>{0}</b> è saltato addosso a <b>{1}</b> durante la ricerca.','Ein <b>{0}</b> sprang <b>{1}</b> beim Suchen an.','搜索时，一只<b>{0}</b>扑向了<b>{1}</b>。','探索中に<b>{0}</b>が<b>{1}</b>に飛びかかった。'],
+['<b>{0}</b> se feriu','<b>{0}</b> got hurt','<b>{0}</b> se hirió','<b>{0}</b> s’est blessé','<b>{0}</b> si è ferito','<b>{0}</b> hat sich verletzt','<b>{0}</b>受伤了','<b>{0}</b>が負傷した'],
+['<b>{0}</b> acertou <b>{1}</b>','<b>{0}</b> hit <b>{1}</b>','<b>{0}</b> alcanzó a <b>{1}</b>','<b>{0}</b> a touché <b>{1}</b>','<b>{0}</b> ha colpito <b>{1}</b>','<b>{0}</b> hat <b>{1}</b> getroffen','<b>{0}</b>击中了<b>{1}</b>','<b>{0}</b>が<b>{1}</b>に当てた'],
+['Explosão','Explosion','Explosión','Explosion','Esplosione','Explosion','爆炸','爆発'],
+['Fogo amigo','Friendly fire','Fuego amigo','Tir ami','Fuoco amico','Eigenbeschuss','误伤','誤射'],
+['−{0} de vida','−{0} health','−{0} de vida','−{0} de vie','−{0} di vita','−{0} Leben','−{0}生命','体力−{0}'],
+['O colete segurou o dano','The vest absorbed the damage','El chaleco aguantó el daño','Le gilet a encaissé les dégâts','Il giubbotto ha retto il danno','Die Weste hat den Schaden abgefangen','背心挡下了伤害','ベストがダメージを防いだ'],
+['{0} morreu','{0} died','{0} murió','{0} est mort','{0} è morto','{0} ist tot','{0}死亡','{0}は死亡'],
+['ATIVAÇÃO','ACTIVATION','ACTIVACIÓN','ACTIVATION','ATTIVAZIONE','AKTIVIERUNG','行动','行動'],
+['{0} andou','{0} moved','{0} avanzó','{0} a avancé','{0} si è mosso','{0} bewegt','{0}只移动','{0}体が移動'],
+['{0} andaram','{0} moved','{0} avanzaron','{0} ont avancé','{0} si sono mossi','{0} bewegt','{0}只移动','{0}体が移動'],
+['{0} ataque em {1}','{0} attack on {1}','{0} ataque a {1}','{0} attaque sur {1}','{0} attacco a {1}','{0} Angriff auf {1}','攻击{1} {0}次','{1}に{0}回攻撃'],
+['{0} ataques em {1}','{0} attacks on {1}','{0} ataques a {1}','{0} attaques sur {1}','{0} attacchi a {1}','{0} Angriffe auf {1}','攻击{1} {0}次','{1}に{0}回攻撃'],
+['ENTRADA {0}','SPAWN {0}','ENTRADA {0}','ENTRÉE {0}','ENTRATA {0}','SPAWN {0}','入口{0}','出現{0}'],
+['Nada','Nothing','Nada','Rien','Niente','Nichts','无','なし'],
+['Ela apareceu!','It has appeared!','¡Apareció!','Elle est là !','È arrivato!','Sie ist da!','它出现了！','現れた！'],
+['chegaram pelo ponto','arrived here','llegaron aquí','sont arrivés ici','sono arrivati qui','sind hier erschienen','从此处出现','ここに出現'],
+['desta vez','this time','esta vez','cette fois','stavolta','diesmal','本次','今回は'],
+['Fase dos zumbis · turno {0}','Zombie phase · turn {0}','Fase zombi · turno {0}','Phase zombie · tour {0}','Fase zombi · turno {0}','Zombiephase · Runde {0}','僵尸阶段 · 第{0}回合','ゾンビフェイズ・ターン{0}'],
+['Os zumbis não se mexeram.','The zombies did not move.','Los zombis no se movieron.','Les zombies n’ont pas bougé.','Gli zombi non si sono mossi.','Die Zombies blieben stehen.','僵尸没有移动。','ゾンビは動かなかった。'],
+['Música','Music','Música','Musique','Musica','Musik','音乐','音楽'],
+['Efeitos','Effects','Efectos','Effets','Effetti','Effekte','音效','効果音'],
+['Menu','Menu','Menú','Menu','Menu','Menü','菜单','メニュー'],
+['Tutorial','Tutorial','Tutorial','Tutoriel','Tutorial','Anleitung','教程','遊び方'],
+['Ver mapa inteiro','View whole map','Ver todo el mapa','Voir toute la carte','Vedi tutta la mappa','Ganze Karte ansehen','查看整张地图','マップ全体を表示'],
+['Assumir sobreviventes dos parceiros','Take over partners’ survivors','Controlar supervivientes de los compañeros','Reprendre les survivants des partenaires','Prendi i sopravvissuti dei compagni','Überlebende der Partner übernehmen','接管队友的角色','仲間のキャラを引き継ぐ'],
+['Pausa','Paused','Pausa','Pause','Pausa','Pause','暂停','一時停止'],
+['Voltar ao jogo','Back to game','Volver al juego','Reprendre','Torna al gioco','Zurück zum Spiel','返回游戏','ゲームに戻る'],
+['Sair para o menu','Quit to menu','Salir al menú','Retour au menu','Esci al menu','Zum Hauptmenü','返回主菜单','メニューへ戻る'],
+['Registro','Log','Registro','Journal','Registro','Protokoll','记录','ログ'],
+['turno {0}','turn {0}','turno {0}','tour {0}','turno {0}','Runde {0}','第{0}回合','ターン{0}'],
+['saída','exit','salida','sortie','uscita','Ausgang','出口','出口'],
+['SAÍDA','EXIT','SALIDA','SORTIE','USCITA','AUSGANG','出口','出口'],
+['S','E','S','S','U','A','出','出'],
+['Mão','Hand','Mano','Main','Mano','Hand','手','手'],
+['Armadura','Armor','Armadura','Armure','Armatura','Rüstung','护甲','防具'],
+['Mochila','Backpack','Mochila','Sac','Zaino','Rucksack','背包','リュック'],
+['Procurar','Search','Buscar','Fouiller','Cerca','Suchen','搜索','探索'],
+['já procurou','searched','ya buscó','déjà fait','già fatto','erledigt','已搜索','探索済み'],
+['só dentro','indoors only','solo dentro','à l’intérieur','solo dentro','nur drinnen','仅室内','屋内のみ'],
+['1 ação','1 action','1 acción','1 action','1 azione','1 Aktion','1行动','行動1'],
+['Pegar','Take','Coger','Prendre','Prendi','Nehmen','拾取','拾う'],
+['Inventário','Inventory','Inventario','Inventaire','Inventario','Inventar','背包','持ち物'],
+['grátis','free','gratis','gratuit','gratis','gratis','免费','無料'],
+['ver / trocar','view / swap','ver / cambiar','voir / trier','vedi / scambia','ansehen','查看/交换','確認/交換'],
+['Curar','Heal','Curar','Soigner','Cura','Heilen','治疗','手当て'],
+['Barulho','Noise','Ruido','Bruit','Rumore','Lärm','噪音','物音'],
+['Encerrar','End','Terminar','Finir','Termina','Beenden','结束','終了'],
+['a vez','turn','turno','le tour','il turno','Zug','回合','手番'],
+['Vendo {0}','Viewing {0}','Viendo a {0}','Vue : {0}','Guardi {0}','Ansicht: {0}','查看{0}','{0}を表示中'],
+['SUA VEZ: {0}','YOUR TURN: {0}','TU TURNO: {0}','À VOUS : {0}','TOCCA A TE: {0}','DU BIST DRAN: {0}','你的回合：{0}','あなたの番：{0}'],
+['VEZ DE: {0}','TURN: {0}','TURNO DE: {0}','TOUR DE : {0}','TURNO DI: {0}','AM ZUG: {0}','当前：{0}','手番：{0}'],
+['Vez de {0} ({1})','{0}’s turn ({1})','Turno de {0} ({1})','Tour de {0} ({1})','Turno di {0} ({1})','{0} ist dran ({1})','{0}的回合（{1}）','{0}の番（{1}）'],
+['Agora joga <b>{0}</b>.','Now playing: <b>{0}</b>.','Ahora juega <b>{0}</b>.','C’est à <b>{0}</b>.','Ora tocca a <b>{0}</b>.','Jetzt spielt <b>{0}</b>.','现在轮到<b>{0}</b>。','次は<b>{0}</b>の番。'],
+['Usar','Use','Usar','Utiliser','Usa','Benutzen','使用','使う'],
+['ações · XP {0}','actions · XP {0}','acciones · XP {0}','actions · XP {0}','azioni · XP {0}','Aktionen · XP {0}','行动 · XP {0}','行動 · XP {0}'],
+['Mochila cheia! Você achou <b>{0}</b>. Toque no item que vai descartar.','Backpack full! You found <b>{0}</b>. Tap the item to discard.','¡Mochila llena! Encontraste <b>{0}</b>. Toca el objeto que vas a descartar.','Sac plein ! Vous trouvez <b>{0}</b>. Touchez l’objet à jeter.','Zaino pieno! Hai trovato <b>{0}</b>. Tocca l’oggetto da scartare.','Rucksack voll! Du hast <b>{0}</b> gefunden. Tippe an, was du wegwirfst.','背包已满！你找到了<b>{0}</b>。点击要丢弃的物品。','持ち物がいっぱい！<b>{0}</b>を見つけた。捨てる物をタップ。'],
+['Só dá para mexer na sua vez.','You can only do this on your turn.','Solo puedes hacerlo en tu turno.','Possible seulement à votre tour.','Puoi farlo solo nel tuo turno.','Nur in deinem Zug möglich.','只能在你的回合操作。','自分の番だけ操作できます。'],
+['✅ Organizar está <b>grátis</b> agora.','✅ Organizing is <b>free</b> now.','✅ Organizar es <b>gratis</b> ahora.','✅ Ranger est <b>gratuit</b> maintenant.','✅ Riordinare è <b>gratis</b> ora.','✅ Umräumen ist jetzt <b>gratis</b>.','✅ 现在整理<b>免费</b>。','✅ 今なら整理は<b>無料</b>。'],
+['Organizar custa <b>1 ação</b> (as trocas seguintes saem de graça).','Organizing costs <b>1 action</b> (further swaps are free).','Organizar cuesta <b>1 acción</b> (los siguientes cambios son gratis).','Ranger coûte <b>1 action</b> (les échanges suivants sont gratuits).','Riordinare costa <b>1 azione</b> (gli scambi successivi sono gratis).','Umräumen kostet <b>1 Aktion</b> (weitere Tausche gratis).','整理消耗<b>1次行动</b>（之后的交换免费）。','整理は<b>行動1</b>（以降の交換は無料）。'],
+['Sem ações para organizar.','No actions left to organize.','Sin acciones para organizar.','Plus d’action pour ranger.','Nessuna azione per riordinare.','Keine Aktion zum Umräumen.','没有行动可用于整理。','整理する行動がありません。'],
+['NOVO','NEW','NUEVO','NOUVEAU','NUOVO','NEU','新','NEW'],
+['(mesma casa)','(same square)','(misma casilla)','(même case)','(stessa casella)','(gleiches Feld)','（同一格）','（同じマス）'],
+['<b>{0}</b> selecionado: toque no destino.','<b>{0}</b> selected: tap the destination.','<b>{0}</b> seleccionado: toca el destino.','<b>{0}</b> sélectionné : touchez la destination.','<b>{0}</b> selezionato: tocca la destinazione.','<b>{0}</b> gewählt: Ziel antippen.','已选<b>{0}</b>：点击目标位置。','<b>{0}</b>を選択中：移動先をタップ。'],
+['Toque num item para ver os detalhes, depois no destino.','Tap an item for details, then the destination.','Toca un objeto para ver detalles y luego el destino.','Touchez un objet pour les détails, puis la destination.','Tocca un oggetto per i dettagli, poi la destinazione.','Gegenstand antippen für Details, dann das Ziel.','点击物品查看详情，再点击目标位置。','アイテムをタップして詳細、次に移動先。'],
+['🎲 dados · 4+ acerta com · 💥 dano · 🎯 alcance','🎲 dice · 4+ to hit · 💥 damage · 🎯 range','🎲 dados · 4+ acierta con · 💥 daño · 🎯 alcance','🎲 dés · 4+ touche sur · 💥 dégâts · 🎯 portée','🎲 dadi · 4+ colpisce con · 💥 danno · 🎯 gittata','🎲 Würfel · 4+ Treffer ab · 💥 Schaden · 🎯 Reichweite','🎲骰数 · 4+命中 · 💥伤害 · 🎯射程','🎲ダイス · 4+で命中 · 💥ダメージ · 🎯射程'],
+['Descartar o item novo','Discard the new item','Descartar el objeto nuevo','Jeter le nouvel objet','Scarta il nuovo oggetto','Neuen Gegenstand wegwerfen','丢弃新物品','新しいアイテムを捨てる'],
+['Descartar','Discard','Descartar','Jeter','Scarta','Wegwerfen','丢弃','捨てる'],
+['Pronto e encerrar','Done and end turn','Listo y terminar','OK et finir','Fatto e termina','Fertig & Zug beenden','完成并结束','完了して終了'],
+['Pronto','Done','Listo','OK','Fatto','Fertig','完成','完了'],
+['Nível {0}','{0} level','Nivel {0}','Niveau {0}','Livello {0}','Stufe {0}','{0}等级','{0}レベル'],
+['{0}, escolha uma habilidade:','{0}, choose a skill:','{0}, elige una habilidad:','{0}, choisissez une compétence :','{0}, scegli un’abilità:','{0}, wähle eine Fähigkeit:','{0}，选择一项技能：','{0}、スキルを選んでください：'],
+['Humanidade salva!','Humanity saved!','¡Humanidad salvada!','L’humanité est sauvée !','Umanità salvata!','Menschheit gerettet!','人类得救了！','人類は救われた！'],
+['Fase concluída','Level complete','Fase completada','Niveau réussi','Livello completato','Level geschafft','过关','ステージクリア'],
+['Vocês caíram','You fell','Habéis caído','Vous êtes tombés','Siete caduti','Ihr seid gefallen','全军覆没','全滅'],
+['Tempo de jogo','Play time','Tiempo de juego','Temps de jeu','Tempo di gioco','Spielzeit','游戏时间','プレイ時間'],
+['{0} turnos · {1} zumbis abatidos','{0} turns · {1} zombies killed','{0} turnos · {1} zombis abatidos','{0} tours · {1} zombies abattus','{0} turni · {1} zombi abbattuti','{0} Runden · {1} Zombies erledigt','{0}回合 · 消灭{1}只僵尸','{0}ターン・ゾンビ{1}体撃破'],
+['{0}: {1} abates, {2} XP','{0}: {1} kills, {2} XP','{0}: {1} bajas, {2} XP','{0} : {1} éliminations, {2} XP','{0}: {1} uccisioni, {2} XP','{0}: {1} Abschüsse, {2} XP','{0}：击杀{1}，{2} XP','{0}：撃破{1}、{2} XP'],
+['Próxima fase','Next level','Siguiente fase','Niveau suivant','Prossimo livello','Nächstes Level','下一关','次のステージ'],
+['Jogar de novo','Play again','Jugar de nuevo','Rejouer','Rigioca','Nochmal','再玩一次','もう一度'],
+['Aguardando o anfitrião.','Waiting for the host.','Esperando al anfitrión.','En attente de l’hôte.','In attesa dell’host.','Warte auf den Gastgeber.','等待房主。','ホストを待っています。'],
+['🎲 {0} dado(s)','🎲 {0} die/dice','🎲 {0} dado(s)','🎲 {0} dé(s)','🎲 {0} dado/i','🎲 {0} Würfel','🎲 {0}骰','🎲 ダイス{0}個'],
+['acerta com {0}+','hits on {0}+','acierta con {0}+','touche sur {0}+','colpisce con {0}+','trifft ab {0}+','{0}+命中','{0}+で命中'],
+['💥 dano {0}','💥 damage {0}','💥 daño {0}','💥 dégâts {0}','💥 danno {0}','💥 Schaden {0}','💥 伤害{0}','💥 ダメージ{0}'],
+['🎯 alcance 0 (própria casa)','🎯 range 0 (own square)','🎯 alcance 0 (tu casilla)','🎯 portée 0 (sa case)','🎯 gittata 0 (propria casella)','🎯 Reichweite 0 (eigenes Feld)','🎯 射程0（本格）','🎯 射程0（自分のマス）'],
+['🎯 alcance {0}–{1}','🎯 range {0}–{1}','🎯 alcance {0}–{1}','🎯 portée {0}–{1}','🎯 gittata {0}–{1}','🎯 Reichweite {0}–{1}','🎯 射程{0}–{1}','🎯 射程{0}–{1}'],
+['com duas iguais, dobra os dados','two of them double the dice','con dos iguales, dobla los dados','deux identiques : dés doublés','con due uguali, dadi doppi','zwei gleiche: doppelte Würfel','双持时骰数翻倍','2つ持ちでダイス倍'],
+['abre porta (faz barulho)','opens doors (noisy)','abre puertas (con ruido)','ouvre les portes (bruyant)','apre porte (rumoroso)','öffnet Türen (laut)','可开门（有噪音）','ドアを開ける（音あり）'],
+['abre porta sem barulho','opens doors quietly','abre puertas sin ruido','ouvre les portes sans bruit','apre porte in silenzio','öffnet Türen leise','可静音开门','静かにドアを開ける'],
+['📢 barulhenta','📢 noisy','📢 ruidosa','📢 bruyante','📢 rumorosa','📢 laut','📢 噪音大','📢 音が出る'],
+['explode','explodes','explota','explose','esplode','explodiert','爆炸','爆発'],
+['queima','burns','quema','brûle','brucia','brennt','燃烧','炎上'],
+['barulho','noise','ruido','bruit','rumore','Lärm','噪音','音'],
+['❤ cheio','❤ full','❤ llena','❤ max','❤ piena','❤ voll','❤全满','❤全快'],
+['+2 ações','+2 actions','+2 acciones','+2 actions','+2 azioni','+2 Aktionen','+2行动','行動+2'],
+['-1 dano','-1 damage','-1 daño','-1 dégât','-1 danno','-1 Schaden','-1伤害','被害-1'],
+['busca 2','finds 2','halla 2','trouve 2','trova 2','findet 2','搜2件','2個発見'],
+['alcance {0}','range {0}','alcance {0}','portée {0}','gittata {0}','Reichweite {0}','射程{0}','射程{0}'],
+['{0} dado(s)','{0} die/dice','{0} dado(s)','{0} dé(s)','{0} dado/i','{0} Würfel','{0}骰','ダイス{0}個'],
+['dano {0}','damage {0}','daño {0}','dégâts {0}','danno {0}','Schaden {0}','伤害{0}','ダメージ{0}'],
+['abre porta','opens doors','abre puertas','ouvre les portes','apre porte','öffnet Türen','可开门','ドアを開ける'],
+['leve à mão','move to hand','llévalo a la mano','à prendre en main','mettilo in mano','in die Hand nehmen','请装备到手上','手に装備しよう'],
+['só na própria casa','own square only','solo en tu casilla','sa case seulement','solo nella propria casella','nur eigenes Feld','仅本格','自分のマスのみ'],
+['a {0} casa(s)','{0} square(s) away','a {0} casilla(s)','à {0} case(s)','a {0} casella/e','{0} Feld(er) weit','{0}格距离','{0}マス先'],
+['de {0} a {1} casas','{0} to {1} squares','de {0} a {1} casillas','de {0} à {1} cases','da {0} a {1} caselle','{0} bis {1} Felder','{0}至{1}格','{0}〜{1}マス'],
+['Coloque uma arma na mão para atacar.','Put a weapon in your hand to attack.','Pon un arma en la mano para atacar.','Prenez une arme en main pour attaquer.','Metti un’arma in mano per attaccare.','Nimm eine Waffe in die Hand.','请先把武器装备到手上。','攻撃するには武器を手に持とう。'],
+['Fora de alcance. {0} (em linha reta).','Out of range. {0} (straight line).','Fuera de alcance. {0} (en línea recta).','Hors de portée. {0} (en ligne droite).','Fuori gittata. {0} (in linea retta).','Außer Reichweite. {0} (gerade Linie).','超出射程。{0}（直线）。','射程外。{0}（直線のみ）。'],
+['Arremessar {0}','Throw {0}','Lanzar {0}','Lancer : {0}','Lancia: {0}','{0} werfen','投掷{0}','{0}を投げる'],
+['Atacar: {0}','Attack: {0}','Atacar: {0}','Attaquer : {0}','Attacca: {0}','Angriff: {0}','攻击：{0}','攻撃：{0}'],
+['Mover','Move','Mover','Avancer','Muovi','Bewegen','移动','移動'],
+['Abrir porta','Open door','Abrir puerta','Ouvrir la porte','Apri porta','Tür öffnen','开门','ドアを開ける'],
+['Há zumbi na sua casa: elimine todos antes de sair.','Zombie in your square: kill them all before leaving.','Hay zombis en tu casilla: elimínalos antes de salir.','Zombie sur votre case : éliminez-les avant de sortir.','Zombi nella tua casella: eliminali prima di uscire.','Zombie auf deinem Feld: erst alle töten.','本格有僵尸：清除后才能离开。','同じマスにゾンビ：全滅させるまで出られない。'],
+['Precisa de pé de cabra, machado, marreta ou motosserra na mão.','You need a crowbar, axe, sledgehammer or chainsaw in hand.','Necesitas palanca, hacha, mazo o motosierra en la mano.','Il faut pied-de-biche, hache, masse ou tronçonneuse en main.','Serve piede di porco, ascia, mazzetta o motosega in mano.','Brecheisen, Axt, Hammer oder Kettensäge nötig.','需要手持撬棍、斧头、大锤或电锯。','バール・斧・大ハンマー・チェーンソーが必要。'],
+['h','h','h','h','h','h','小时','時間'],
+['min','min','min','min','min','min','分','分'],
+['s','s','s','s','s','s','秒','秒'],
+/* tutorial */
+['Objetivo','Goal','Objetivo','Objectif','Obiettivo','Ziel','目标','目的'],
+['Pegue os <b>★ objetivos</b> e leve o grupo até a <b>saída</b>.','Grab the <b>★ objectives</b> and lead the group to the <b>exit</b>.','Recoge los <b>★ objetivos</b> y lleva al grupo a la <b>salida</b>.','Prenez les <b>★ objectifs</b> et menez le groupe à la <b>sortie</b>.','Prendi gli <b>★ obiettivi</b> e porta il gruppo all’<b>uscita</b>.','Hol die <b>★ Ziele</b> und führe die Gruppe zum <b>Ausgang</b>.','拿到<b>★目标</b>，带队前往<b>出口</b>。','<b>★目標</b>を取り、全員で<b>出口</b>へ。'],
+['1º pegar','1. grab','1º coger','1. prendre','1º prendere','1. holen','① 拿取','①取る'],
+['2º sair','2. leave','2º salir','2. sortir','2º uscire','2. raus','② 撤离','②脱出'],
+['O turno','The turn','El turno','Le tour','Il turno','Der Zug','回合','ターン'],
+['Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem.','One at a time, with <b>3 actions</b>. Then the zombies act.','De uno en uno, con <b>3 acciones</b>. Después actúan los zombis.','Chacun son tour, avec <b>3 actions</b>. Puis les zombies agissent.','Uno alla volta, con <b>3 azioni</b>. Poi agiscono gli zombi.','Nacheinander mit <b>3 Aktionen</b>. Dann handeln die Zombies.','每人轮流行动，有<b>3次行动</b>。之后僵尸行动。','1人ずつ<b>行動3回</b>。その後ゾンビが動く。'],
+['vez dos sobreviventes','survivors’ turn','turno de supervivientes','tour des survivants','turno dei sopravvissuti','Überlebende','幸存者回合','生存者の番'],
+['zumbis','zombies','zombis','zombies','zombi','Zombies','僵尸','ゾンビ'],
+['↻ repete','↻ repeat','↻ se repite','↻ en boucle','↻ si ripete','↻ von vorn','↻ 循环','↻ くり返し'],
+['Andar e abrir portas','Moving and doors','Moverse y abrir puertas','Se déplacer, ouvrir','Muoversi e porte','Gehen und Türen','移动与开门','移動とドア'],
+['Toque na casa <b>verde</b> para andar (1 ação). Toque na porta <b>laranja</b> para abrir.','Tap a <b>green</b> square to move (1 action). Tap an <b>orange</b> door to open it.','Toca una casilla <b>verde</b> para moverte (1 acción). Toca una puerta <b>naranja</b> para abrirla.','Touchez une case <b>verte</b> pour avancer (1 action). Touchez une porte <b>orange</b> pour l’ouvrir.','Tocca una casella <b>verde</b> per muoverti (1 azione). Tocca una porta <b>arancione</b> per aprirla.','<b>Grünes</b> Feld antippen zum Gehen (1 Aktion). <b>Orange</b> Tür antippen zum Öffnen.','点击<b>绿色</b>格子移动（1行动）。点击<b>橙色</b>门打开。','<b>緑</b>のマスをタップで移動（行動1）。<b>橙</b>のドアをタップで開く。'],
+['🪓 🪝 🔨 🪚 abrem portas','🪓 🪝 🔨 🪚 open doors','🪓 🪝 🔨 🪚 abren puertas','🪓 🪝 🔨 🪚 ouvrent les portes','🪓 🪝 🔨 🪚 aprono porte','🪓 🪝 🔨 🪚 öffnen Türen','🪓 🪝 🔨 🪚 可开门','🪓 🪝 🔨 🪚 でドアが開く'],
+['Atacar','Attack','Atacar','Attaquer','Attaccare','Angreifen','攻击','攻撃'],
+['Toque no zumbi. Cada dado que acerta derruba <b>um</b> zumbi.','Tap a zombie. Each die that hits drops <b>one</b> zombie.','Toca al zombi. Cada dado que acierta derriba <b>un</b> zombi.','Touchez le zombie. Chaque dé réussi abat <b>un</b> zombie.','Tocca lo zombi. Ogni dado a segno abbatte <b>uno</b> zombi.','Zombie antippen. Jeder Treffer erledigt <b>einen</b> Zombie.','点击僵尸。每个命中的骰子击倒<b>一只</b>。','ゾンビをタップ。命中1個につき<b>1体</b>倒す。'],
+['arma na mão · acerta com 4+','weapon in hand · hits on 4+','arma en mano · acierta con 4+','arme en main · touche sur 4+','arma in mano · colpisce con 4+','Waffe in der Hand · ab 4+','手持武器 · 4+命中','手に武器 · 4+で命中'],
+['Alcance','Range','Alcance','Portée','Gittata','Reichweite','射程','射程'],
+['O número é a distância em casas, <b>em linha reta</b>. 0 é a sua casa. Parede e porta fechada bloqueiam.','The number is distance in squares, <b>in a straight line</b>. 0 is your square. Walls and closed doors block.','El número es la distancia en casillas, <b>en línea recta</b>. 0 es tu casilla. Paredes y puertas cerradas bloquean.','Le nombre est la distance en cases, <b>en ligne droite</b>. 0 = votre case. Murs et portes fermées bloquent.','Il numero è la distanza in caselle, <b>in linea retta</b>. 0 è la tua casella. Muri e porte chiuse bloccano.','Die Zahl ist der Abstand in Feldern, <b>in gerader Linie</b>. 0 ist dein Feld. Wände und Türen blockieren.','数字表示<b>直线</b>格数距离。0为所在格。墙和关闭的门会阻挡。','数字は<b>直線</b>のマス数。0は自分のマス。壁と閉じたドアは遮る。'],
+['🏹 besta: 1–2 (não atira na própria casa)','🏹 crossbow: 1–2 (not your own square)','🏹 ballesta: 1–2 (no en tu casilla)','🏹 arbalète : 1–2 (pas sur sa case)','🏹 balestra: 1–2 (non sulla tua casella)','🏹 Armbrust: 1–2 (nicht eigenes Feld)','🏹 弩：1–2（不能射本格）','🏹 クロスボウ：1–2（自分のマス不可）'],
+['🔪 faca: só 0','🔪 knife: 0 only','🔪 cuchillo: solo 0','🔪 couteau : 0 seulement','🔪 coltello: solo 0','🔪 Messer: nur 0','🔪 小刀：仅0','🔪 ナイフ：0のみ'],
+['Encurralado','Cornered','Acorralado','Acculé','Alle strette','In die Enge','被围困','足止め'],
+['Com zumbi na sua casa, você <b>não sai</b>. Elimine todos primeiro.','With a zombie in your square you <b>can’t leave</b>. Kill them all first.','Con un zombi en tu casilla <b>no sales</b>. Elimínalos antes.','Avec un zombie sur votre case, vous <b>restez bloqué</b>. Éliminez-les d’abord.','Con uno zombi nella tua casella <b>non esci</b>. Eliminali prima.','Mit Zombie auf dem Feld kommst du <b>nicht weg</b>. Erst alle töten.','格子里有僵尸时<b>无法离开</b>。先全部消灭。','同じマスにゾンビがいると<b>出られない</b>。先に倒そう。'],
+['Os zumbis','The zombies','Los zombis','Les zombies','Gli zombi','Die Zombies','僵尸种类','ゾンビの種類'],
+['❤ vida · 💥 dano. Abominação: granada, Molotov ou dano 3.','❤ health · 💥 damage. Abomination: grenade, Molotov or damage 3.','❤ vida · 💥 daño. Abominación: granada, Molotov o daño 3.','❤ vie · 💥 dégâts. Abomination : grenade, Molotov ou dégâts 3.','❤ vita · 💥 danno. Abominio: granata, Molotov o danno 3.','❤ Leben · 💥 Schaden. Abscheulichkeit: Granate, Molotow oder Schaden 3.','❤生命 · 💥伤害。憎恶体：手榴弹、燃烧瓶或3点伤害。','❤体力・💥ダメージ。アビス：手榴弾、火炎瓶、ダメージ3。'],
+['age 2x','acts 2x','actúa 2x','agit 2x','agisce 2x','2x aktiv','行动2次','2回行動'],
+['De onde eles vêm','Where they come from','De dónde vienen','D’où ils viennent','Da dove arrivano','Woher sie kommen','僵尸从哪来','どこから来る？'],
+['Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver, seguem o <b>barulho</b>. Longe e sem ouvir nada, <b>ficam esperando</b>.','Each round ends with zombies spawning on <b>red</b> squares. They chase who they see; otherwise they follow <b>noise</b>. Far away and hearing nothing, they <b>wait</b>.','Al final de cada ronda surgen zombis en las casillas <b>rojas</b>. Siguen a quien ven; si no, al <b>ruido</b>. Lejos y sin oír nada, <b>esperan</b>.','À chaque fin de manche, des zombies arrivent sur les cases <b>rouges</b>. Ils suivent ceux qu’ils voient, sinon le <b>bruit</b>. Loin et sans rien entendre, ils <b>attendent</b>.','A fine round arrivano zombi sulle caselle <b>rosse</b>. Inseguono chi vedono, altrimenti il <b>rumore</b>. Lontani e senza sentire, <b>aspettano</b>.','Am Rundenende erscheinen Zombies auf <b>roten</b> Feldern. Sie folgen dem, was sie sehen, sonst dem <b>Lärm</b>. Weit weg und ohne Geräusch <b>warten</b> sie.','每轮结束时，<b>红色</b>格子会出现僵尸。它们追看得见的人，否则循<b>声音</b>而行。太远又听不到时会<b>原地等待</b>。','ラウンドの終わりに<b>赤い</b>マスからゾンビが出現。見える相手を追い、いなければ<b>音</b>を追う。遠くて何も聞こえなければ<b>待機</b>。'],
+['surge','spawns','surge','arrive','appare','erscheint','出现','出現'],
+['persegue','chases','persigue','poursuit','insegue','verfolgt','追击','追跡'],
+['📢 tiros atraem','📢 shots attract','📢 tiros atraen','📢 les tirs attirent','📢 spari attirano','📢 Schüsse locken','📢 枪声吸引','📢 銃声で寄る'],
+['🔫 🪚 🔨 fazem barulho','🔫 🪚 🔨 make noise','🔫 🪚 🔨 hacen ruido','🔫 🪚 🔨 font du bruit','🔫 🪚 🔨 fanno rumore','🔫 🪚 🔨 machen Lärm','🔫 🪚 🔨 会发出噪音','🔫 🪚 🔨 は音が出る'],
+['Procurar itens','Searching for items','Buscar objetos','Fouiller','Cercare oggetti','Gegenstände suchen','搜索物品','アイテム探索'],
+['Só <b>dentro das casas</b>. Organizar depois é grátis. Cuidado: às vezes salta um <b>zumbi</b>!','Only <b>inside buildings</b>. Organizing right after is free. Careful: sometimes a <b>zombie</b> jumps out!','Solo <b>dentro de edificios</b>. Organizar después es gratis. ¡Ojo: a veces salta un <b>zombi</b>!','Seulement <b>à l’intérieur</b>. Ranger ensuite est gratuit. Attention : parfois un <b>zombie</b> surgit !','Solo <b>dentro gli edifici</b>. Riordinare dopo è gratis. Attento: a volte salta fuori uno <b>zombi</b>!','Nur <b>in Gebäuden</b>. Umräumen danach ist gratis. Vorsicht: manchmal springt ein <b>Zombie</b> raus!','只能在<b>室内</b>。之后整理免费。小心：有时会跳出<b>僵尸</b>！','<b>屋内</b>のみ。直後の整理は無料。時々<b>ゾンビ</b>が飛び出す！'],
+['2 mãos · 1 armadura · 6 na mochila','2 hands · 1 armor · 6 in backpack','2 manos · 1 armadura · 6 en mochila','2 mains · 1 armure · 6 dans le sac','2 mani · 1 armatura · 6 nello zaino','2 Hände · 1 Rüstung · 6 im Rucksack','双手 · 1护甲 · 背包6格','両手・防具1・リュック6'],
+['Ler um item','Reading an item','Leer un objeto','Lire un objet','Leggere un oggetto','Gegenstand lesen','物品数值','アイテムの見方'],
+['No 🎒 Inventário, cada item mostra estes números.','In the 🎒 Inventory, each item shows these numbers.','En el 🎒 Inventario, cada objeto muestra estos números.','Dans l’🎒 Inventaire, chaque objet affiche ces chiffres.','Nell’🎒 Inventario ogni oggetto mostra questi numeri.','Im 🎒 Inventar zeigt jeder Gegenstand diese Werte.','在🎒背包中，每件物品显示这些数值。','🎒持ち物で各アイテムの数値を確認。'],
+['quantos dados','number of dice','cuántos dados','nombre de dés','quanti dadi','Anzahl Würfel','骰子数量','ダイスの数'],
+['número para acertar','number needed to hit','número para acertar','score pour toucher','numero per colpire','nötige Augenzahl','命中所需点数','命中に必要な目'],
+['dano de cada acerto','damage per hit','daño por acierto','dégâts par touche','danno per colpo','Schaden pro Treffer','每次命中伤害','1命中のダメージ'],
+['alcance em casas','range in squares','alcance en casillas','portée en cases','gittata in caselle','Reichweite in Feldern','射程（格）','射程（マス）'],
+['Cuidado no tiro','Shoot carefully','Cuidado al disparar','Attention au tir','Attenzione a sparare','Vorsicht beim Schießen','小心射击','射撃の注意'],
+['Errar numa casa com aliado <b>acerta o aliado</b>. Ordem dos alvos: Abominação, Tanque, Lerdo, Corredor. Sem dano suficiente, o primeiro aguenta tudo.','A miss into an ally’s square <b>hits the ally</b>. Target order: Abomination, Brute, Walker, Runner. Without enough damage, the first one soaks it all.','Fallar en la casilla de un aliado <b>le da a él</b>. Orden: Abominación, Gordo, Caminante, Corredor. Sin daño suficiente, el primero lo aguanta todo.','Un raté sur la case d’un allié <b>le touche</b>. Ordre : Abomination, Balourd, Traînard, Coureur. Sans assez de dégâts, le premier encaisse tout.','Un colpo mancato sulla casella di un alleato <b>colpisce lui</b>. Ordine: Abominio, Bestione, Vagante, Corridore. Se il danno non basta, il primo assorbe tutto.','Fehlschüsse aufs Feld eines Verbündeten <b>treffen ihn</b>. Reihenfolge: Abscheulichkeit, Brocken, Schlurfer, Läufer. Reicht der Schaden nicht, hält der Erste alles aus.','射向队友所在格时，打偏会<b>击中队友</b>。目标顺序：憎恶体、胖子、行尸、奔跑者。伤害不足时，第一个目标扛下全部。','味方のいるマスで外すと<b>味方に当たる</b>。順番：アビス、デブ、ノロマ、ランナー。ダメージ不足なら先頭が全部耐える。'],
+['Olhando o mapa','Looking around','Mirar el mapa','Observer la carte','Guardare la mappa','Karte ansehen','查看地图','マップの見方'],
+['Arraste para olhar em volta, use dois dedos para aproximar e toque em 🗺️ para ver tudo.','Drag to look around, pinch to zoom and tap 🗺️ to see it all.','Arrastra para mirar, usa dos dedos para acercar y toca 🗺️ para verlo todo.','Glissez pour regarder, pincez pour zoomer et touchez 🗺️ pour tout voir.','Trascina per guardare, usa due dita per lo zoom e tocca 🗺️ per vedere tutto.','Ziehen zum Umsehen, zwei Finger zum Zoomen, 🗺️ zeigt alles.','拖动查看，双指缩放，点击🗺️查看全图。','ドラッグで移動、2本指で拡大、🗺️で全体表示。'],
+['Experiência','Experience','Experiencia','Expérience','Esperienza','Erfahrung','经验','経験値'],
+['Cada zumbi dá <b>1 XP</b>; Abominação e objetivo dão <b>5 XP</b>. Quanto mais forte o grupo, mais zumbis.','Each zombie gives <b>1 XP</b>; Abomination and objectives give <b>5 XP</b>. The stronger you get, the more zombies.','Cada zombi da <b>1 XP</b>; Abominación y objetivos dan <b>5 XP</b>. Cuanto más fuerte el grupo, más zombis.','Chaque zombie donne <b>1 XP</b> ; Abomination et objectifs <b>5 XP</b>. Plus le groupe est fort, plus il y a de zombies.','Ogni zombi dà <b>1 XP</b>; Abominio e obiettivi <b>5 XP</b>. Più il gruppo è forte, più zombi arrivano.','Jeder Zombie gibt <b>1 XP</b>; Abscheulichkeit und Ziele <b>5 XP</b>. Je stärker die Gruppe, desto mehr Zombies.','每只僵尸<b>1 XP</b>；憎恶体和目标<b>5 XP</b>。队伍越强，僵尸越多。','ゾンビ1体で<b>1 XP</b>、アビスと目標は<b>5 XP</b>。強くなるほど敵も増える。'],
+['início','start','inicio','début','inizio','Start','初始','開始'],
+['habilidade','skill','habilidad','compétence','abilità','Fähigkeit','技能','スキル'],
+['Bora jogar!','Let’s play!','¡A jugar!','À vous de jouer !','Si gioca!','Los geht’s!','开始游戏！','さあ遊ぼう！'],
+['Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.','Play solo or create a room and share the code. The <b>?</b> button at the top reopens this tutorial.','Juega solo o crea una sala y comparte el código. El botón <b>?</b> arriba reabre este tutorial.','Jouez seul ou créez un salon et partagez le code. Le bouton <b>?</b> en haut rouvre ce tutoriel.','Gioca da solo o crea una stanza e condividi il codice. Il tasto <b>?</b> in alto riapre il tutorial.','Spiele allein oder erstelle einen Raum und teile den Code. <b>?</b> oben öffnet die Anleitung erneut.','单人游玩，或创建房间分享代码。顶部的<b>?</b>可重新打开教程。','ひとりで、または部屋を作ってコードを共有。上の<b>?</b>でいつでも再表示。'],
+['Fechar','Close','Cerrar','Fermer','Chiudi','Schließen','关闭','閉じる'],
+['Anterior','Previous','Anterior','Précédent','Precedente','Zurück','上一页','前へ'],
+['Já sei jogar · Pular tutorial','I know how to play · Skip tutorial','Ya sé jugar · Saltar tutorial','Je sais jouer · Passer','So giocare · Salta','Ich kenne das · Überspringen','我会玩 · 跳过教程','遊び方は知ってる・スキップ'],
+['Próximo ›','Next ›','Siguiente ›','Suivant ›','Avanti ›','Weiter ›','下一页 ›','次へ ›'],
+['Entendi','Got it','Entendido','Compris','Ho capito','Verstanden','明白了','OK'],
+];
+const DICT=new Map(DICT_ROWS.map(r=>[r[0],r]));
+const langIdx = l => LANGS.findIndex(v=>v[0]===l);
+let LANG=(()=>{ let l;
+  try{ l=JSON.parse(localStorage.getItem('qm_lang')); }catch(e){}
+  if(langIdx(l)<0){ try{ l=navigator.language.slice(0,2); }catch(e){} }
+  if(typeof window==='undefined') return 'pt';
+  return langIdx(l)>=0?l:'en'; })();
+function T(pt,...a){
+  let s=pt; if(LANG!=='pt'){ const r=DICT.get(pt); if(r) s=r[langIdx(LANG)]; }
+  return a.length ? s.replace(/\{(\d)\}/g,(m,i)=>a[i]) : s;
+}
+/* troca os nomes nos dados; guarda o português para poder voltar */
+const TRADUZIVEIS=(()=>{ const l=[]; const add=(o,k)=>{ if(o[k]!==undefined) l.push([o,k,o[k]]); };
+  Object.values(ITEMS).forEach(o=>{ add(o,'n'); add(o,'desc'); }); Object.values(SKILLS).forEach(o=>{ add(o,'n'); add(o,'d'); });
+  CHARS.forEach(o=>add(o,'role')); Object.values(ZTYPES).forEach(o=>add(o,'n'));
+  LEVELS.forEach(o=>{ add(o,'name'); add(o,'brief'); add(o,'objName'); }); LEVEL_NAMES.forEach((v,i)=>add(LEVEL_NAMES,i));
+  return l; })();
+function applyLang(){ for(const [o,k,pt] of TRADUZIVEIS) o[k]=T(pt);
+  if(typeof document!=='undefined') document.documentElement.lang=LANGS[langIdx(LANG)][2]; }
+function setLang(l){ if(langIdx(l)<0) return; LANG=l; try{ localStorage.setItem('qm_lang',JSON.stringify(l)); }catch(e){} applyLang(); }
+/* bandeiras em SVG (os emojis de bandeira não aparecem no Windows) */
+const FLAGS=(()=>{ const svg=b=>`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`,
+  rect=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`,
+  star=(cx,cy,r,f)=>`<polygon fill="${f}" points="${Array.from({length:10},(_,i)=>{ const a=-Math.PI/2+i*Math.PI/5, d=i%2?r*.42:r; return (cx+Math.cos(a)*d).toFixed(2)+','+(cy+Math.sin(a)*d).toFixed(2); }).join(' ')}"/>`,
+  tri=(a,b,c)=>rect(0,0,10,20,a)+rect(10,0,10,20,b)+rect(20,0,10,20,c);
+  return {
+    pt:svg(rect(0,0,30,20,'#009b3a')+'<path d="M15 2.5 27 10 15 17.5 3 10Z" fill="#fedf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/><path d="M10.6 9q5-1.2 8.9 2.2" stroke="#fff" stroke-width=".9" fill="none"/>'),
+    en:svg(rect(0,0,30,20,'#fff')+Array.from({length:7},(_,i)=>rect(0,i*40/13,30,20/13,'#b22234')).join('')+rect(0,0,13,140/13,'#3c3b6e')+[2.5,6.5,10.5].map(x=>star(x,3,1.2,'#fff')+star(x,7.6,1.2,'#fff')).join('')),
+    es:svg(rect(0,0,30,20,'#aa151b')+rect(0,5,30,10,'#f1bf00')+rect(7,7.5,3,5,'#aa151b')),
+    fr:svg(tri('#0055a4','#fff','#ef4135')),
+    it:svg(tri('#009246','#fff','#ce2b37')),
+    de:svg(rect(0,0,30,20,'#000')+rect(0,6.67,30,6.67,'#dd0000')+rect(0,13.33,30,6.67,'#ffce00')),
+    zh:svg(rect(0,0,30,20,'#de2910')+star(5,5,3,'#ffde00')+[[10,2],[12,4],[12,7],[10,9]].map(([x,y])=>star(x,y,1,'#ffde00')).join('')),
+    ja:svg(rect(0,0,30,20,'#fff')+'<circle cx="15" cy="10" r="6" fill="#bc002d"/>'),
+  }; })();
+applyLang();
+
 /* Motor de regras, sem DOM. Determinístico: mesma config + mesmas ações = mesmo jogo.
    Isso permite salvar, reproduzir e sincronizar o multiplayer só enviando ações. */
 const HANDS = 2, BAG = 6, ARMOR = HANDS+BAG, SLOTS = ARMOR+1; // 0-1 mãos, 2-7 mochila, 8 armadura
@@ -523,7 +951,7 @@ function newGame(cfg){
   g.spawns=placeSpawns(g,[g.exit, ...g.objs.filter(o=>!o.supply).map(o=>o.c)]);
   // primeiro surgimento
   g.spawns.forEach(c=>spawnCard(g,c,0,true));
-  log(g,`Fase ${cfg.level+1}: ${L.name}`);
+  log(g,T('Fase {0}: {1}',cfg.level+1,L.name));
   if(L.boss){ const far=bfs(g,g.start); addZ(g,'a',[...g.spawns].sort((a,b)=>far[b]-far[a])[0],1); }
   g.fx=[];
   return g;
@@ -576,7 +1004,7 @@ function spawnCard(g,c,lvl,first){
   if(p < .72 && g.types.includes('r')) return addZ(g,'r',c,scaled(g,[1,2,2,3][d]));
   if(p < .85 && g.types.includes('b')) return addZ(g,'b',c,scaled(g,[1,1,2,2][d]));
   if(p < .93) return addZ(g,'w',c,scaled(g,nW));
-  if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,'A Abominação apareceu!'); return addZ(g,'a',c,1); }
+  if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,T('A Abominação apareceu!')); return addZ(g,'a',c,1); }
   return addZ(g,'w',c,scaled(g,2));
 }
 
@@ -584,10 +1012,10 @@ function spawnCard(g,c,lvl,first){
 function hurt(g,s,why,n){
   if(s.hp<=0) return;
   n=n||1;
-  if(s.inv[ARMOR]==='colete'){ s.inv[ARMOR]=null; n--; log(g,`O colete protegeu ${CHARS[s.char].n}.`); if(!n) return; }
+  if(s.inv[ARMOR]==='colete'){ s.inv[ARMOR]=null; n--; log(g,T('O colete protegeu {0}.',CHARS[s.char].n)); if(!n) return; }
   s.hp=Math.max(0,s.hp-n); fx(g,{k:'hurt',c:s.c,s:s.i,n});
-  log(g,`${CHARS[s.char].n} levou ${n} de dano (${why}).`);
-  if(s.hp<=0){ log(g,`💀 ${CHARS[s.char].n} morreu.`); s.ap=0; s.pend=[]; checkOver(g); }
+  log(g,T('{0} levou {1} de dano ({2}).',CHARS[s.char].n,n,T(why)));
+  if(s.hp<=0){ log(g,T('💀 {0} morreu.',CHARS[s.char].n)); s.ap=0; s.pend=[]; checkOver(g); }
 }
 function activate(g,filter){
     const relato=t=>g.rep&&(g.rep[t]=g.rep[t]||{mov:new Set(),atk:[]});
@@ -631,7 +1059,7 @@ function zombiePhase(g){
   if(g.over) return;
   g.noise={}; g.turn++;
   for(const s of alive(g)){ s.used={}; s.lastSearch=null; s.done=false; s.ap=maxAp(s); }
-  log(g,`— Turno ${g.turn} —`);
+  log(g,T('— Turno {0} —',g.turn));
   checkOver(g);
 }
 
@@ -639,9 +1067,9 @@ function zombiePhase(g){
 function goalState(g){
   const G=LEVELS[g.level].goal, list=[];
   if(G.collect) list.push({t:`${LEVELS[g.level].objName}: ${Math.min(g.got,G.collect)}/${G.collect}`, ok:g.got>=G.collect});
-  if(G.kills) list.push({t:`Zumbis: ${Math.min(g.kills,G.kills)}/${G.kills}`, ok:g.kills>=G.kills});
-  if(G.boss) list.push({t:'Matar a Abominação', ok:g.bossKills>0});
-  if(G.survive) list.push({t:`Sobreviver: turno ${Math.min(g.turn,G.survive)}/${G.survive}`, ok:g.turn>=G.survive});
+  if(G.kills) list.push({t:`${T('Zumbis')}: ${Math.min(g.kills,G.kills)}/${G.kills}`, ok:g.kills>=G.kills});
+  if(G.boss) list.push({t:T('Matar a Abominação'), ok:g.bossKills>0});
+  if(G.survive) list.push({t:T('Sobreviver: turno {0}/{1}',Math.min(g.turn,G.survive),G.survive), ok:g.turn>=G.survive});
   return list;
 }
 function checkOver(g){
@@ -654,7 +1082,7 @@ function checkOver(g){
 /* ---------- combate ---------- */
 function gainXp(g,s,n){
   const a=levelOf(s.xp); s.xp+=n; const b=levelOf(s.xp);
-  for(let l=a+1;l<=b;l++){ log(g,`⭐ ${CHARS[s.char].n} chegou ao nível ${LEVEL_NAMES[l]}!`); fx(g,{k:'level',c:s.c,s:s.i});
+  for(let l=a+1;l<=b;l++){ log(g,T('⭐ {0} chegou ao nível {1}!',CHARS[s.char].n,LEVEL_NAMES[l])); fx(g,{k:'level',c:s.c,s:s.i});
     if(l===1) s.ap++; }
 }
 function killZ(g,z,s){
@@ -682,14 +1110,16 @@ function roll(g,s,n,acc,bonus){
   const r=[]; for(let i=0;i<n;i++){ let v=1+rint(g,6); if(has(s,'sorte') && v+bonus<acc) v=1+rint(g,6); r.push(v); }
   return r;
 }
+/* prioridade por zona: Abominação > Tanque > Lerdo > Corredor. Cada dado que acerta vai no primeiro da fila;
+   se o dano não derruba esse zumbi, ele aguenta os acertos e ninguém atrás é atingido. Só o Franco-atirador escolhe. */
+const ALVO={a:0,b:1,w:2,r:3};
 function resolveHits(g,s,c,hits,dmg,pick){
-  let zs=zIn(g,c);
-  // prioridade de alvo do tiro: Abominação/Tanque, Lerdo, Corredor. Corpo a corpo e franco-atirador escolhem.
-  zs.sort((a,b)=> pick ? ((ZTYPES[b.t].hp<=dmg)-(ZTYPES[a.t].hp<=dmg)) || ZTYPES[b.t].hp-ZTYPES[a.t].hp || (b.t==='r')-(a.t==='r')
-                       : ZTYPES[a.t].prio-ZTYPES[b.t].prio || ZTYPES[b.t].hp-ZTYPES[a.t].hp);
-  if(pick) zs=zs.filter(z=>ZTYPES[z.t].hp<=dmg);
+  let zs=zIn(g,c).sort((a,b)=>ALVO[a.t]-ALVO[b.t]);
+  if(pick) zs=zs.filter(z=>ZTYPES[z.t].hp<=dmg).sort((a,b)=>ZTYPES[b.t].hp-ZTYPES[a.t].hp || (b.t==='r')-(a.t==='r'));
   let k=0;
-  for(const z of zs){ if(hits<=0) break; hits--; if(dmg>=ZTYPES[z.t].hp){ killZ(g,z,s); k++; } }
+  for(const z of zs){ if(hits<=0) break;
+    if(dmg<ZTYPES[z.t].hp){ log(g,T('{0} segurou os acertos (dano insuficiente).',ZTYPES[z.t].n)); g.segurou=z.t; break; }
+    hits--; killZ(g,z,s); k++; }
   return k;
 }
 function attack(g,s,slot,c){
@@ -698,9 +1128,10 @@ function attack(g,s,slot,c){
   const hits=dice.filter(v=>v+W.bonus>=W.acc).length;
   const ev={k:'roll',c,from:s.c,s:s.i,dice,need:W.acc-W.bonus,w:W.id,melee,dmg:W.dmg,hits}; fx(g,ev);
   if(W.noisy) g.noise[s.c]=(g.noise[s.c]||0)+1;
-  const k=resolveHits(g,s,c,hits,W.dmg, melee||has(s,'mira'));
-  ev.kills=k;
-  log(g,`${CHARS[s.char].n} usou ${W.n}: ${hits} acerto(s), ${k} morto(s).`);
+  g.segurou=null;
+  const k=resolveHits(g,s,c,hits,W.dmg, has(s,'mira'));
+  ev.kills=k; ev.segurou=g.segurou;
+  log(g,T('{0} usou {1}: {2} acerto(s), {3} morto(s).',CHARS[s.char].n,ITEMS[W.id].n,hits,k));
   if(!melee && !has(s,'mira')){ // fogo amigo: erros acertam sobreviventes na zona alvo
     let miss=dice.length-hits; for(const o of sIn(g,c)){ if(o===s||miss<=0) continue; miss--; ev.friendly=true; amigo(g,s,o,'fogo amigo'); }
   }
@@ -780,7 +1211,7 @@ function apply(g,a){
   if(a.t==='skill'){ const p=pendingSkill(s); if(!p||!p.opts.includes(a.k)) return false;
     s.picked[p.tier]=a.k; if(!s.skills.includes(a.k)){ s.skills.push(a.k);
       if(a.k==='acaoExtra' && !s.done) s.ap++; if(a.k==='duro'){ s.max++; s.hp++; } }
-    log(g,`${name} aprendeu ${SKILLS[a.k].n}.`); autoEnd(g); finishIfDone(g); return true; }
+    log(g,T('{0} aprendeu {1}.',name,SKILLS[a.k].n)); autoEnd(g); finishIfDone(g); return true; }
   if(a.t==='discard'){ if(!s.pend.length) return false;
     if(a.i===-1) s.pend.shift();
     else { if(a.i<0||a.i>=SLOTS||!s.inv[a.i]||!fits(s.pend[0],a.i)) return false; s.inv[a.i]=s.pend.shift(); }
@@ -795,7 +1226,7 @@ function apply(g,a){
   case 'door': {
     const tool=doorWay(g,s); if(!tool || !closedDoors(g,s.c).includes(a.c) || !canPay(s,'door')) return false;
     pay(s,'door'); g.doors[ekey(s.c,a.c)]=true; if(tool==='loud') g.noise[s.c]=(g.noise[s.c]||0)+1;
-    fx(g,{k:'door',c:a.c}); log(g,`${name} abriu uma porta${tool==='loud'?' com barulho':''}.`);
+    fx(g,{k:'door',c:a.c}); log(g,T(tool==='loud'?'{0} abriu uma porta com barulho.':'{0} abriu uma porta.',name));
     revealRoom(g,a.c); revealRoom(g,s.c); return done(); }
   case 'search': {
     if(!canSearch(g,s)) return false;
@@ -804,18 +1235,18 @@ function apply(g,a){
     for(let i=0;i<n;i++){
       if(!g.deck.length){ g.deck=shuffle(g,fullDeck(g.surv)); g.discard.length=0; }
       const k=g.deck.pop(); g.discard.push(k);
-      if(k==='susto'){ log(g,`Susto! Um zumbi saltou sobre ${name}.`); addZ(g,'w',s.c,1); fx(g,{k:'susto',c:s.c,s:s.i}); break; }
-      give(s,k); log(g,`${name} achou ${ITEMS[k].n}.`); fx(g,{k:'loot',c:s.c,item:k,s:s.i});
+      if(k==='susto'){ log(g,T('Susto! Um zumbi saltou sobre {0}.',name)); addZ(g,'w',s.c,1); fx(g,{k:'susto',c:s.c,s:s.i}); break; }
+      give(s,k); log(g,T('{0} achou {1}.',name,ITEMS[k].n)); fx(g,{k:'loot',c:s.c,item:k,s:s.i});
     }
     return done(); }
   case 'take': {
     const o=g.objs.find(o=>o.c===s.c && !o.taken); if(!o || zIn(g,s.c).length || s.ap<1) return false;
     s.ap--; o.taken=true;
-    if(o.supply){ give(s,'gasolina'); give(s,'garrafa'); log(g,`${name} achou material de Molotov.`); }
-    else { g.got++; gainXp(g,s,5); log(g,`${name} pegou: ${LEVELS[g.level].objName}.`); }
+    if(o.supply){ give(s,'gasolina'); give(s,'garrafa'); log(g,T('{0} achou material de Molotov.',name)); }
+    else { g.got++; gainXp(g,s,5); log(g,T('{0} pegou: {1}.',name,LEVELS[g.level].objName)); }
     fx(g,{k:'take',c:s.c}); return done(); }
   case 'noise': { if(s.ap<1) return false; s.ap--; g.noise[s.c]=(g.noise[s.c]||0)+2;
-    fx(g,{k:'noise',c:s.c}); log(g,`${name} fez barulho.`); return done(); }
+    fx(g,{k:'noise',c:s.c}); log(g,T('{0} fez barulho.',name)); return done(); }
   case 'melee': case 'ranged': {
     const W=weapon(s,a.slot); if(!W || W.k!==a.t || !targetsFor(g,s,a.slot).includes(a.c) || !canPay(s,a.t)) return false;
     pay(s,a.t); attack(g,s,a.slot,a.c); return done(); }
@@ -827,11 +1258,11 @@ function apply(g,a){
     let what=k;
     if(I.k==='part'){ const [x,y]=molotovSlots(s); s.inv[x]=null; s.inv[y]=null; what='molotov'; }
     else s.inv[a.slot]=null;
-    fx(g,{k:'throw',c:a.c,from:s.c,item:what}); log(g,`${name} arremessou ${ITEMS[what].n}.`);
+    fx(g,{k:'throw',c:a.c,from:s.c,item:what}); log(g,T('{0} arremessou {1}.',name,ITEMS[what].n));
     if(what==='molotov'||what==='granada') blast(g,s,a.c);
     else if(what==='rojao'){ g.noise[a.c]=(g.noise[a.c]||0)+5; }
     else { const d=roll(g,s,2,4,0), hits=d.filter(v=>v>=4).length, ev={k:'roll',c:a.c,from:s.c,s:s.i,dice:d,need:4,w:'facas',dmg:1,hits}; fx(g,ev);
-      ev.kills=resolveHits(g,s,a.c,hits,1,has(s,'mira')); }
+      g.segurou=null; ev.kills=resolveHits(g,s,a.c,hits,1,has(s,'mira')); ev.segurou=g.segurou; }
     if(what!=='facas') g.noise[a.c]=(g.noise[a.c]||0)+1;
     return done(); }
   case 'use': {
@@ -839,10 +1270,10 @@ function apply(g,a){
     if((k==='bandagem'||k==='medkit') && s.hp>=s.max) return false;
     s.ap--; s.inv[a.i]=null;
     if(k==='bandagem') s.hp++; else if(k==='medkit') s.hp=s.max; else s.ap+=2;
-    fx(g,{k:'heal',c:s.c}); log(g,`${name} usou ${ITEMS[k].n}.`); return done(); }
+    fx(g,{k:'heal',c:s.c}); log(g,T('{0} usou {1}.',name,ITEMS[k].n)); return done(); }
   case 'heal': {
     const o=g.surv[a.to]; if(!has(s,'medico')||s.used.heal||!o||o.hp<=0||o.c!==s.c||o.hp>=o.max) return false;
-    s.used.heal=true; o.hp++; fx(g,{k:'heal',c:s.c}); log(g,`${name} tratou ${CHARS[o.char].n}.`); return done(); }
+    s.used.heal=true; o.hp++; fx(g,{k:'heal',c:s.c}); log(g,T('{0} tratou {1}.',name,CHARS[o.char].n)); return done(); }
   case 'swap': {
     const {i,j}=a; if(!(i>=0&&i<SLOTS&&j>=0&&j<SLOTS)||i===j||(!s.inv[i]&&!s.inv[j])||!fits(s.inv[i],j)||!fits(s.inv[j],i)) return false;
     if(!payReorg(s)) return false;
@@ -851,9 +1282,9 @@ function apply(g,a){
     const o=g.surv[a.to], {i,j}=a; if(!o||o===s||o.hp<=0||o.c!==s.c||!(i>=0&&i<SLOTS&&j>=0&&j<SLOTS)) return false;
     const x=s.inv[i], y=o.inv[j]; if((!x&&!y)||!fits(x,j)||!fits(y,i)) return false;
     if(!payReorg(s)) return false;
-    s.inv[i]=y; o.inv[j]=x; log(g,`${name} trocou itens com ${CHARS[o.char].n}.`); return done(); }
+    s.inv[i]=y; o.inv[j]=x; log(g,T('{0} trocou itens com {1}.',name,CHARS[o.char].n)); return done(); }
   case 'drop': {
-    const k=s.inv[a.i]; if(!k) return false; s.inv[a.i]=null; log(g,`${name} descartou ${ITEMS[k].n}.`); return done(); }
+    const k=s.inv[a.i]; if(!k) return false; s.inv[a.i]=null; log(g,T('{0} descartou {1}.',name,ITEMS[k].n)); return done(); }
   case 'end': { s.done=true; s.ap=0; finishIfDone(g); return true; }
   }
   return false;
@@ -885,15 +1316,15 @@ function finishIfDone(g){
    Transportes: sala do claude.ai (quando publicado lá) ou PeerJS/WebRTC (arquivo hospedado ou app).
    Para Steam ou servidor próprio, basta criar outro transporte com send() e close(). */
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('sem internet')); document.head.appendChild(s); }); }
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error(T('sem internet'))); document.head.appendChild(s); }); }
 
 async function makeTransport(code, isHost, onMsg, onFail){
   if(window.QM_TRANSPORT) return window.QM_TRANSPORT(code,isHost,onMsg,onFail); // usado nos testes
   if(window.claude && window.claude.use){
     const lobby = await window.claude.use('room');
-    if(!lobby) throw new Error('Este acesso não permite salas. Peça ao dono para compartilhar o jogo com você.');
+    if(!lobby) throw new Error(T('Este acesso não permite salas. Peça ao dono para compartilhar o jogo com você.'));
     const r = await lobby.join('qm-'+code.toLowerCase());
-    const denied = e => { if(e && e.code!=='upstream_error') onFail('Sem permissão para jogar na sala. O dono precisa compartilhar o jogo com permissão de Colaborador.'); };
+    const denied = e => { if(e && e.code!=='upstream_error') onFail(T('Sem permissão para jogar na sala. O dono precisa compartilhar o jogo com permissão de Colaborador.')); };
     r.on('m', m=>{ if(!m.sameTab && m.data) onMsg(m.data); }, denied);
     return { send:d=>r.emit('m',d).catch(denied), close:()=>r.leave() };
   }
@@ -901,10 +1332,10 @@ async function makeTransport(code, isHost, onMsg, onFail){
   const hostId='quarteirao-morto-'+code, conns=[];
   return new Promise((ok,no)=>{
     const peer = isHost ? new Peer(hostId) : new Peer();
-    const timer = setTimeout(()=>{ peer.destroy(); no(new Error('Não foi possível conectar. Confira o código e a internet.')); }, 12000);
-    const wire = c => { c.on('data',onMsg); c.on('close',()=>{ const i=conns.indexOf(c); if(i>=0) conns.splice(i,1); if(!isHost) onFail('A conexão com o anfitrião caiu.'); }); };
+    const timer = setTimeout(()=>{ peer.destroy(); no(new Error(T('Não foi possível conectar. Confira o código e a internet.'))); }, 12000);
+    const wire = c => { c.on('data',onMsg); c.on('close',()=>{ const i=conns.indexOf(c); if(i>=0) conns.splice(i,1); if(!isHost) onFail(T('A conexão com o anfitrião caiu.')); }); };
     const api = { send:d=>conns.forEach(c=>c.open&&c.send(d)), close:()=>peer.destroy() };
-    peer.on('error',e=>{ clearTimeout(timer); const m = e.type==='peer-unavailable'?'Sala não encontrada.':'Falha de conexão ('+e.type+').'; no(new Error(m)); onFail(m); });
+    peer.on('error',e=>{ clearTimeout(timer); const m = e.type==='peer-unavailable'?T('Sala não encontrada.'):T('Falha de conexão ({0}).',e.type); no(new Error(m)); onFail(m); });
     peer.on('open',()=>{
       if(isHost){ clearTimeout(timer); peer.on('connection',c=>{ conns.push(c); wire(c); }); ok(api); }
       else { const c=peer.connect(hostId,{reliable:true}); c.on('open',()=>{ clearTimeout(timer); conns.push(c); wire(c); ok(api); }); }
@@ -1499,16 +1930,20 @@ function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</d
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
 function menu(){
   closeTutorial(); leaveRoom(); S=null;
-  const save=store.get('save13',null);
-  screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">Sobreviva. Coopere. Faça pouco barulho.</p>
-  <div class="stack">${save?'<button class="pri" id="cont">Continuar fase '+(save.cfg.level+1)+'</button>':''}
-  <button class="${save?'':'pri'}" id="solo">Jogar sozinho</button><button id="create">Criar sala</button><button id="join">Entrar com código</button>
-  <button id="how">📖 Tutorial</button>${volHTML()}<p class="msg">Versão ${VERSAO}</p></div><p class="by">By RmC</p>`);
+  const save=store.get('save14',null);
+  screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
+  <div class="stack">${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
+  <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
+  <button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button>${volHTML()}<p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createRoom); on('join',joinScreen); on('how',()=>openTutorial());
-  volBind();
+  on('lang',languageMenu); volBind();
+}
+function languageMenu(){
+  modal(`<h2>${T('Idioma')}</h2><div class="langs">${LANGS.map((l,i)=>`<button class="${l[0]===LANG?'pri':''}" data-x="${i}" lang="${l[2]}">${FLAGS[l[0]]} ${l[1]}</button>`).join('')}</div><button data-x="${LANGS.length}">${T('Voltar')}</button>`,
+    [...LANGS.map(l=>()=>{ setLang(l[0]); menu(); }),closeModal]);
 }
 function levelSelect(){
-  screen(`<div class="bar"><button id="bk">←</button><h2>Fases</h2></div><div class="grid">${LEVELS.map((L,i)=>
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Fases')}</h2></div><div class="grid">${LEVELS.map((L,i)=>
     `<button class="card" data-l="${i}"><b>${i+1}. ${L.name}</b><small>${L.brief}</small></button>`).join('')}</div>`);
   on('bk',menu);
   app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>teamSelect(+b.dataset.l));
@@ -1523,9 +1958,9 @@ function teamSelect(level){
   const L=LEVELS[level];
   const draw=()=>{ const top=app.querySelector('.screen')?.scrollTop||0;
     screen(`<div class="bar"><button id="bk">←</button><h2>${L.name}</h2></div><p>${L.brief}</p>
-    <h3>Escolha de 1 a 6 sobreviventes (6 é o mais fácil, e ainda assim é difícil)</h3>${charCards(sel)}
-    <label class="chk"><input type="checkbox" id="cl" style="width:auto" ${classic?'checked':''}> Regra clássica: uma morte perde a fase</label>
-    <button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${sel.length?'':'disabled'}>Começar com ${sel.length}</button>`);
+    <h3>${T('Escolha de 1 a 6 sobreviventes (6 é o mais fácil, e ainda assim é difícil)')}</h3>${charCards(sel)}
+    <label class="chk"><input type="checkbox" id="cl" style="width:auto" ${classic?'checked':''}> ${T('Regra clássica: uma morte perde a fase')}</label>
+    <button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${sel.length?'':'disabled'}>${T('Começar com {0}',sel.length)}</button>`);
     app.querySelector('.screen').scrollTop=top;
     on('bk',levelSelect); $('cl').onchange=e=>classic=e.target.checked;
     app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; sel=sel.includes(i)?sel.filter(v=>v!==i):sel.length<6?[...sel,i]:sel; draw(); });
@@ -1538,7 +1973,7 @@ function teamSelect(level){
 /* ---------- sessão ---------- */
 /* tempo de jogo: soma o que já foi jogado (partida salva ou em andamento) com o que passa agora */
 const played = () => S.clock.base + (Date.now()-S.clock.t0);
-const fmtTime = ms => { const t=Math.round(ms/1000), h=(t/3600)|0, mn=((t/60)|0)%60, sg=t%60; return (h?h+' h ':'')+(h||mn?mn+' min ':'')+sg+' s'; };
+const fmtTime = ms => { const t=Math.round(ms/1000), h=(t/3600)|0, mn=((t/60)|0)%60, sg=t%60; return (h?h+' '+T('h')+' ':'')+(h||mn?mn+' '+T('min')+' ':'')+sg+' '+T('s'); };
 function startGame(cfg,acts,ms){
   const me=S?.me||null, same=S?.clock&&S.cfg?.seed===cfg.seed&&acts;
   const clock=same?S.clock:{base:ms||0,t0:Date.now()};
@@ -1546,15 +1981,15 @@ function startGame(cfg,acts,ms){
   (acts||[]).forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[];
   S.sel=activeOf(S.g)?.i||0; S.turnOf=S.sel;
   buildGameUI();
-  if(!acts) modal(`<h2>${esc(LEVELS[cfg.level].name)}</h2><p>${esc(LEVELS[cfg.level].brief)}</p><p style="color:var(--mut)">Saída em verde. Zumbis surgem nas zonas vermelhas.</p><button class="pri" data-x="0">Vamos</button>`,[closeModal]);
+  if(!acts) modal(`<h2>${esc(LEVELS[cfg.level].name)}</h2><p>${esc(LEVELS[cfg.level].brief)}</p><p style="color:var(--mut)">${T('Saída em verde. Zumbis surgem nas zonas vermelhas.')}</p><button class="pri" data-x="0">${T('Vamos')}</button>`,[closeModal]);
   persist();
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts,save.ms); }
-function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save13',null); else store.set('save13',{cfg:S.cfg,acts:S.acts,ms:played()}); }
+function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save14',null); else store.set('save14',{cfg:S.cfg,acts:S.acts,ms:played()}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S?.g) persist(); });
 const mine = s => !S.net || s.owner===S.me;
 const myTurn = s => mine(s) && activeOf(S.g)===s;
-function ownerName(s){ if(!S.net) return ''; if(mine(s)) return 'você'; return 'Jogador '+([...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
+function ownerName(s){ if(!S.net) return ''; if(mine(s)) return T('você'); return T('Jogador {0}',[...new Set(S.g.surv.map(o=>o.owner))].indexOf(s.owner)+1); }
 /* toda jogada passa por aqui */
 function act(a){
   if(!S||S.g.over) return false;
@@ -1597,15 +2032,15 @@ const PIPS=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 function showDice(e){
   const d=$('dice'); if(!d) return; d.hidden=false; clearTimeout(diceTimer); clearInterval(diceSpin); S.rollUntil=performance.now()+ROLL_MS;
   d.innerHTML=`<div class="dtitle">${ico(e.w)} ${CHARS[S.g.surv[e.s].char].n} · ${ITEMS[e.w].n}</div>
-    <div class="dstats"><span><b>${e.dice.length}</b>${e.dice.length>1?'dados':'dado'}</span><span><b>${e.need}+</b>para acertar</span><span><b>${e.dmg}</b>de dano</span></div>
-    <div class="droll">${e.dice.map(()=>'<span class="die rolling">?</span>').join('')}</div><div class="dres">Rolando…</div>`;
+    <div class="dstats"><span><b>${e.dice.length}</b>${T(e.dice.length>1?'dados':'dado')}</span><span><b>${e.need}+</b>${T('para acertar')}</span><span><b>${e.dmg}</b>${T('de dano')}</span></div>
+    <div class="droll">${e.dice.map(()=>'<span class="die rolling">?</span>').join('')}</div><div class="dres">${T('Rolando…')}</div>`;
   const faces=[...d.querySelectorAll('.die')], res=d.querySelector('.dres');
   const spin=()=>faces.forEach(f=>f.textContent=PIPS[1+Math.floor(Math.random()*6)]);
   spin(); diceSpin=setInterval(spin,80);
   diceTimer=setTimeout(()=>{ clearInterval(diceSpin);
     faces.forEach((f,i)=>{ f.textContent=e.dice[i]; f.className='die '+(e.dice[i]>=e.need?'hit':'miss'); });
     const k=e.kills||0;
-    res.textContent=`${e.hits} ${e.hits===1?'acerto':'acertos'} · ${k} ${k===1?'zumbi morto':'zumbis mortos'}`+(e.hits>k&&k===0?' (dano insuficiente)':'')+(e.friendly?' · fogo amigo!':'');
+    res.textContent=T(e.hits===1?'{0} acerto':'{0} acertos',e.hits)+' · '+T(k===1?'{0} zumbi morto':'{0} zumbis mortos',k)+(e.segurou?` (${T('dano insuficiente')})`:'')+(e.friendly?' · '+T('fogo amigo!'):'');
     res.className='dres '+(k?'ok':'no'); sfx(k?'hit':'step');
     if(S&&$('toast')) $('toast').textContent=S.g.log[S.g.log.length-1]||'';
     diceTimer=setTimeout(()=>d.hidden=true,1500);
@@ -1620,42 +2055,42 @@ function nextNotice(){
   const d=$('cards'); if(!d||!d.hidden||cardTimer) return;
   const n=avisos.shift(); if(!n) return;
   cardTimer=setTimeout(()=>{ cardTimer=0; const d=$('cards'); if(!d||!S||S.g!==n.g) return;
-    d.className=n.cls; d.innerHTML=n.html+'<button type="button">Continuar</button>'; d.hidden=false;
+    d.className=n.cls; d.innerHTML=n.html+`<button type="button">${T('Continuar')}</button>`; d.hidden=false;
     d.querySelector('button').onclick=closeCards; n.onShow?.(); cardHide=setTimeout(closeCards,n.ms);
   },Math.max(0,n.at-performance.now()));
 }
 function closeCards(){ clearTimeout(cardHide); const d=$('cards'); if(d) d.hidden=true; nextNotice(); }
 function showScare(e,wait){
   const s=S.g.surv[e.s];
-  notice(`<div class="dtitle">😱 Susto!</div><img class="big" alt="" src="${fig('w')}"><p>Um <b>Lerdo</b> saltou sobre <b>${CHARS[s.char].n}</b> durante a busca.</p>`,'',6000,wait);
+  notice(`<div class="dtitle">😱 ${T('Susto!')}</div><img class="big" alt="" src="${fig('w')}"><p>${T('Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.',ZTYPES.w.n,CHARS[s.char].n)}</p>`,'',6000,wait);
 }
 function showFriendly(e,wait){
   const de=CHARS[S.g.surv[e.from].char].n, para=CHARS[S.g.surv[e.to].char].n;
-  const quem=e.from===e.to?`<b>${de}</b> se feriu`:`<b>${de}</b> acertou <b>${para}</b>`;
-  notice(`<div class="dtitle">💥 ${e.como==='explosão'?'Explosão':'Fogo amigo'}!</div>
+  const quem=e.from===e.to?T('<b>{0}</b> se feriu',de):T('<b>{0}</b> acertou <b>{1}</b>',de,para);
+  notice(`<div class="dtitle">💥 ${T(e.como==='explosão'?'Explosão':'Fogo amigo')}!</div>
     <div class="who"><img alt="" src="${purl[S.g.surv[e.from].char]}"><span>➜</span><img alt="" src="${purl[S.g.surv[e.to].char]}"></div>
-    <p>${quem}</p><p class="dano">${e.n?`−${e.n} de vida`:'O colete segurou o dano'}${e.morreu?` · 💀 ${para} morreu`:''}</p>`,'',6000,wait);
+    <p>${quem}</p><p class="dano">${e.n?T('−{0} de vida',e.n):T('O colete segurou o dano')}${e.morreu?` · 💀 ${T('{0} morreu',para)}`:''}</p>`,'',6000,wait);
 }
 const figs={}, fig = t => figs[t]||(figs[t]=MINI.zombie(t,0).c.toDataURL());
 const PLURAL={w:'Lerdos',r:'Corredores',b:'Tanques',a:'Abominações'};
-const qtd=(n,t)=>`${n} ${n===1?ZTYPES[t].n:PLURAL[t]}`;
+const qtd=(n,t)=>`${n} ${n===1?ZTYPES[t].n:T(PLURAL[t])}`;
 function showCards(e,wait){
   const g=S.g;
   const carta=(tipo,cls,t,titulo,texto)=>`<div class="zc ${cls}"><small>${tipo}</small>${t?`<img alt="" src="${fig(t)}">`:'<span class="nada">—</span>'}<b>${titulo}</b><em>${texto}</em></div>`;
-  const ativ=e.act.filter(a=>a.mov||a.atk.length).map(a=>carta('ATIVAÇÃO','act',a.t,PLURAL[a.t],
-    [a.mov?(a.mov===1?'1 andou':a.mov+' andaram'):'', a.atk.length?`<i>${a.atk.length===1?'1 ataque':a.atk.length+' ataques'} em ${[...new Set(a.atk)].map(c=>CHARS[c].n).join(', ')}</i>`:''].filter(Boolean).join('<br>')));
-  const entra=[...e.spawn].sort((a,b)=>g.spawns.indexOf(a.c)-g.spawns.indexOf(b.c)).map(s=>carta('ENTRADA '+(g.spawns.indexOf(s.c)+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):'Nada',s.n?(s.t==='a'?'<i>Ela apareceu!</i>':'chegaram pelo ponto'):'desta vez'));
-  notice(`<div class="dtitle">🧟 Fase dos zumbis · turno ${e.turn}</div><div class="zrow">${ativ.join('')+entra.join('')||'<p>Os zumbis não se mexeram.</p>'}</div>`,'fase',9000,wait,
+  const ativ=e.act.filter(a=>a.mov||a.atk.length).map(a=>carta(T('ATIVAÇÃO'),'act',a.t,T(PLURAL[a.t]),
+    [a.mov?T(a.mov===1?'{0} andou':'{0} andaram',a.mov):'', a.atk.length?`<i>${T(a.atk.length===1?'{0} ataque em {1}':'{0} ataques em {1}',a.atk.length,[...new Set(a.atk)].map(c=>CHARS[c].n).join(', '))}</i>`:''].filter(Boolean).join('<br>')));
+  const entra=[...e.spawn].sort((a,b)=>g.spawns.indexOf(a.c)-g.spawns.indexOf(b.c)).map(s=>carta(T('ENTRADA {0}',g.spawns.indexOf(s.c)+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):T('Nada'),s.n?(s.t==='a'?`<i>${T('Ela apareceu!')}</i>`:T('chegaram pelo ponto')):T('desta vez')));
+  notice(`<div class="dtitle">🧟 ${T('Fase dos zumbis · turno {0}',e.turn)}</div><div class="zrow">${ativ.join('')+entra.join('')||`<p>${T('Os zumbis não se mexeram.')}</p>`}</div>`,'fase',9000,wait,
     ()=>e.spawn.forEach(s=>s.n&&S.flash.push({c:s.c,t:performance.now(),col:'#ff2a2a',d:1800,txt:'+'+s.n})));
 }
 /* ---------- controles de volume ---------- */
-const volHTML=()=>[['vm','🎵 Música',volMus],['vs','🔊 Efeitos',volSfx]].map(([id,n,v])=>`<label class="vol"><span>${n}</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}" aria-label="Volume: ${n.slice(3)}"><output>${v}%</output></label>`).join('');
+const volHTML=()=>[['vm','🎵','Música',volMus],['vs','🔊','Efeitos',volSfx]].map(([id,ic,n,v])=>`<label class="vol"><span>${ic} ${T(n)}</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}" aria-label="${T(n)}"><output>${v}%</output></label>`).join('');
 function volBind(){ [['vm',setMusVol],['vs',setSfxVol]].forEach(([id,set])=>{ const r=$(id); if(!r) return;
   r.oninput=()=>{ set(+r.value); r.nextElementSibling.textContent=r.value+'%'; }; if(id==='vs') r.onchange=()=>sfx('loot'); }); }
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
-  app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="Menu">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="Tutorial">?</button></div>
-  <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="Ver mapa inteiro">🗺️</button><div id="dice" hidden></div><div id="cards" hidden></div><div id="toast"></div></div>
+  app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="${T('Menu')}">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="${T('Tutorial')}">?</button></div>
+  <div id="board"><canvas id="cv"></canvas><button id="map" aria-label="${T('Ver mapa inteiro')}">🗺️</button><div id="dice" hidden></div><div id="cards" hidden></div><div id="toast"></div></div>
   <div id="hud"><div id="team"></div><div id="card"></div><div id="inv"></div><div id="acts"></div></div></div>`;
   on('back',pauseMenu); on('help',()=>openTutorial());
   clearNotices(); touches.clear(); boardInput($('cv'));
@@ -1669,34 +2104,34 @@ function closeModal(){ modalEl?.remove(); modalEl=null; if(S) S.ask=null; }
 function pauseMenu(){
   const fns=[closeModal, null, ()=>{ closeModal(); menu(); }];
   let extra='';
-  if(S.net&&S.net.host){ extra='<button data-x="3">Assumir sobreviventes dos parceiros</button>';
+  if(S.net&&S.net.host){ extra='<button data-x="3">'+T('Assumir sobreviventes dos parceiros')+'</button>';
     fns[3]=()=>{ closeModal(); [...new Set(S.g.surv.map(s=>s.owner))].filter(o=>o!==S.me).forEach(o=>commit({t:'takeover',from:o,to:S.me})); }; }
-  modal(`<h2>Pausa</h2>${S.net?'<p>Sala <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">Voltar ao jogo</button>${volHTML()}${extra}
-  <button data-x="2">Sair para o menu</button><h3>Registro</h3><p style="font-size:12px;color:var(--mut)">${S.g.log.slice(-14).reverse().map(esc).join('<br>')}</p>`,fns);
+  modal(`<h2>${T('Pausa')}</h2>${S.net?'<p>'+T('Sala')+' <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">${T('Voltar ao jogo')}</button>${volHTML()}${extra}
+  <button data-x="2">${T('Sair para o menu')}</button><h3>${T('Registro')}</h3><p style="font-size:12px;color:var(--mut)">${S.g.log.slice(-14).reverse().map(esc).join('<br>')}</p>`,fns);
   volBind();
 }
 function render(){
   if(!$('team')) return;
   const g=S.g, L=LEVELS[g.level], s=g.surv[S.sel], my=myTurn(s), vez=activeOf(g);
-  $('lname').textContent=`${g.level+1}. ${L.name} · turno ${g.turn}`;
-  $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?'<span>→ saída</span>':'');
+  $('lname').textContent=`${g.level+1}. ${L.name} · ${T('turno {0}',g.turn)}`;
+  $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?`<span>→ ${T('saída')}</span>`:'');
   const d=danger(g), dcol=['#5aa0e8','#f1cf3c','#ff912e','#ef4a3d'][d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
   $('team').style.setProperty('--n',g.surv.length);
   $('team').innerHTML=g.surv.map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
     <img src="${purl[o.char]}" alt=""><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></button>`).join('');
   $('team').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>select(+b.dataset.s));
   renderCard(s,my);
-  $('inv').innerHTML=slotBtn(s,0,'Mão')+slotBtn(s,1,'Mão')+slotBtn(s,ARMOR,'Armadura')+'<div class="bag">'+Array.from({length:BAG},(_,i)=>slotBtn(s,HANDS+i,'')).join('')+'</div>';
+  $('inv').innerHTML=slotBtn(s,0,T('Mão'))+slotBtn(s,1,T('Mão'))+slotBtn(s,ARMOR,T('Armadura'))+'<div class="bag">'+Array.from({length:BAG},(_,i)=>slotBtn(s,HANDS+i,'')).join('')+'</div>';
   $('inv').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>slotTap(+b.dataset.i));
   const obj=g.objs.find(o=>o.c===s.c&&!o.taken), medT=has(s,'medico')&&!s.used.heal&&sIn(g,s.c).find(o=>o.hp<o.max);
   const B=(id,ic,tx,sub,en,cls)=>`<button id="${id}" class="${cls||''}" ${en?'':'disabled'}><span>${ic}</span>${tx}<small>${sub}</small></button>`;
   const fim=my&&s.ap===0;
   $('acts').innerHTML=
-    B('aSearch','🔍','Procurar',my&&s.lastSearch===s.c?'já procurou':!g.cells[s.c].room?'só dentro':'1 ação',my&&canSearch(g,s))+
-    B('aTake','⭐','Pegar','1 ação',my&&obj&&!zIn(g,s.c).length&&s.ap>0,obj&&my?'hl':'')+
-    B('aInv','🎒','Inventário',my&&s.used.reorg?'grátis':'ver / trocar',s.hp>0)+
-    (medT?B('aHeal','➕','Curar','grátis',my):B('aNoise','📢','Barulho','1 ação',my&&s.ap>0))+
-    B('aEnd','✋','Encerrar','a vez',my,fim?'pri':'');
+    B('aSearch','🔍',T('Procurar'),T(my&&s.lastSearch===s.c?'já procurou':!g.cells[s.c].room?'só dentro':'1 ação'),my&&canSearch(g,s))+
+    B('aTake','⭐',T('Pegar'),T('1 ação'),my&&obj&&!zIn(g,s.c).length&&s.ap>0,obj&&my?'hl':'')+
+    B('aInv','🎒',T('Inventário'),T(my&&s.used.reorg?'grátis':'ver / trocar'),s.hp>0)+
+    (medT?B('aHeal','➕',T('Curar'),T('grátis'),my):B('aNoise','📢',T('Barulho'),T('1 ação'),my&&s.ap>0))+
+    B('aEnd','✋',T('Encerrar'),T('a vez'),my,fim?'pri':'');
   on('aSearch',()=>act({t:'search',s:s.i})); on('aTake',()=>act({t:'take',s:s.i})); on('aNoise',()=>act({t:'noise',s:s.i}));
   on('aHeal',()=>act({t:'heal',s:s.i,to:medT.i})); on('aEnd',()=>act({t:'end',s:s.i})); on('aInv',()=>{ S.novo=null; S.invOpen=s.i; S.pick=null; render(); });
   $('toast').textContent=performance.now()<S.rollUntil?'':g.log[g.log.length-1]||''; // não entrega o resultado antes dos dados
@@ -1706,7 +2141,7 @@ function render(){
   const lvl=mineAlive.find(o=>pendingSkill(o)), full=mineAlive.find(o=>o.pend.length);
   if(lvl){ const q=pendingSkill(lvl), sig='skill'+lvl.i+q.tier;
     if(modalEl&&S.ask===sig) return;
-    modal(`<h2>Nível ${q.tier==='orange'?'Laranja':'Vermelho'}</h2><p>${CHARS[lvl.char].n}, escolha uma habilidade:</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
+    modal(`<h2>${T('Nível {0}',LEVEL_NAMES[q.tier==='orange'?2:3])}</h2><p>${T('{0}, escolha uma habilidade:',CHARS[lvl.char].n)}</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
       q.opts.map(k=>()=>{ closeModal(); act({t:'skill',s:lvl.i,k}); }));
     S.ask=sig; return; }
   if(full){ if(S.invOpen!==full.i) S.pick=null; S.invOpen=full.i; }
@@ -1718,11 +2153,11 @@ function itemStats(s,k){
   const I=ITEMS[k];
   if(I.k==='melee'||I.k==='ranged'){ const W=weapon({...s,inv:[k,null]},0);
     return {a:`🎲${W.dice} ${W.acc-W.bonus}+ 💥${W.dmg}`, b:I.k==='melee'?'🎯0':`🎯${I.min===I.max?I.min:I.min+'–'+I.max}`,
-      full:[`🎲 ${W.dice} dado(s)`,`acerta com ${W.acc-W.bonus}+`,`💥 dano ${W.dmg}`,I.k==='melee'?'🎯 alcance 0 (própria casa)':`🎯 alcance ${I.min}–${I.max}`,
-        ...(I.dual?['com duas iguais, dobra os dados']:[]),...(I.door?[I.door==='loud'?'abre porta (faz barulho)':'abre porta sem barulho']:[]),...(I.noisy?['📢 barulhenta']:[])]}; }
-  const curto={facas:'🎲2 4+ 💥1',granada:'explode',molotov:'queima',rojao:'barulho',bandagem:'+1 ❤',medkit:'❤ cheio',energetico:'+2 ações',colete:'-1 dano',lanterna:'busca 2',gasolina:'Molotov',garrafa:'Molotov'}[k]||'';
+      full:[T('🎲 {0} dado(s)',W.dice),T('acerta com {0}+',W.acc-W.bonus),T('💥 dano {0}',W.dmg),I.k==='melee'?T('🎯 alcance 0 (própria casa)'):T('🎯 alcance {0}–{1}',I.min,I.max),
+        ...(I.dual?[T('com duas iguais, dobra os dados')]:[]),...(I.door?[T(I.door==='loud'?'abre porta (faz barulho)':'abre porta sem barulho')]:[]),...(I.noisy?[T('📢 barulhenta')]:[])]}; }
+  const curto=T({facas:'🎲2 4+ 💥1',granada:'explode',molotov:'queima',rojao:'barulho',bandagem:'+1 ❤',medkit:'❤ cheio',energetico:'+2 ações',colete:'-1 dano',lanterna:'busca 2',gasolina:'Molotov',garrafa:'Molotov'}[k]||'');
   const alc=I.k==='throw'?`🎯${I.min}–${I.max}`:'';
-  return {a:curto, b:alc, full:[I.desc,...(alc?[`🎯 alcance ${I.min}–${I.max}`]:[])]};
+  return {a:curto, b:alc, full:[I.desc,...(alc?[T('🎯 alcance {0}–{1}',I.min,I.max)]:[])]};
 }
 const itemCard = (s,k,tag) => `<div class="icard${tag?' new':''}">${tag?`<em>${tag}</em>`:''}<b>${ico(k)} ${ITEMS[k].n}</b><div>${itemStats(s,k).full.map(t=>`<span>${t}</span>`).join('')}</div></div>`;
 function slotBtn(s,i,label,extra,stats){
@@ -1731,13 +2166,13 @@ function slotBtn(s,i,label,extra,stats){
 }
 function renderCard(s,my){
   const g=S.g, v=activeOf(g), C=CHARS[s.char];
-  const title = s.hp<=0 ? `${C.n} morreu` : s!==v ? `Vendo ${C.n}` : mine(s) ? `${S.net?'SUA VEZ':'VEZ DE'}: ${C.n}` : `Vez de ${C.n} (${ownerName(s)})`;
-  const line = S.slot!=null&&s.inv[S.slot] ? itemInfo(s,S.slot) : s!==v ? `Agora joga <b>${v?CHARS[v.char].n:''}</b>.` : s.skills.map(k=>SKILLS[k].n).join(' · ');
+  const title = s.hp<=0 ? T('{0} morreu',C.n) : s!==v ? T('Vendo {0}',C.n) : mine(s) ? T(S.net?'SUA VEZ: {0}':'VEZ DE: {0}',C.n) : T('Vez de {0} ({1})',C.n,ownerName(s));
+  const line = S.slot!=null&&s.inv[S.slot] ? itemInfo(s,S.slot) : s!==v ? T('Agora joga <b>{0}</b>.',v?CHARS[v.char].n:'') : s.skills.map(k=>SKILLS[k].n).join(' · ');
   const l=levelOf(s.xp), pips=Array.from({length:Math.max(maxAp(s),s.ap)},(_,i)=>`<i class="${i<s.ap?'on':''}"></i>`).join('');
   const use = my&&S.slot!=null&&ITEMS[s.inv[S.slot]]?.k==='use';
   $('card').className=my?'mine':'';
   $('card').innerHTML=`<img src="${purl[s.char]}" alt=""><div class="who"><b>${title}</b><span>${line}</span></div>
-    ${use?'<button id="cu" class="pri">Usar</button>':`<div class="stat"><div class="pips">${pips}</div><small>ações · XP ${s.xp}${l<3?'/'+LEVELS_XP[l+1]:''}</small></div>`}`;
+    ${use?`<button id="cu" class="pri">${T('Usar')}</button>`:`<div class="stat"><div class="pips">${pips}</div><small>${T('ações · XP {0}',s.xp+(l<3?'/'+LEVELS_XP[l+1]:''))}</small></div>`}`;
   on('cu',()=>{ const i=S.slot; S.slot=null; act({t:'use',s:s.i,i}); render(); });
 }
 /* inventário: toque num item e depois no destino (seu ou de um aliado na mesma casa) */
@@ -1747,17 +2182,17 @@ function invScreen(){
   const my=myTurn(s), pend=s.pend[0], P=S.pick, free=s.used.reorg;
   const can=my&&(free||s.ap>0);
   const allies=sIn(g,s.c).filter(o=>o!==s);
-  const grid=o=>{ const sel=i=>P&&P.o===o.i&&P.i===i?'sel':''; return `<div class="row3">${slotBtn(o,0,'Mão',sel(0),1)}${slotBtn(o,1,'Mão',sel(1),1)}${slotBtn(o,ARMOR,'Armadura',sel(ARMOR),1)}</div>
-    <div class="row3">${Array.from({length:BAG},(_,i)=>slotBtn(o,HANDS+i,'Mochila',sel(HANDS+i),1)).join('')}</div>`; };
+  const grid=o=>{ const sel=i=>P&&P.o===o.i&&P.i===i?'sel':''; return `<div class="row3">${slotBtn(o,0,T('Mão'),sel(0),1)}${slotBtn(o,1,T('Mão'),sel(1),1)}${slotBtn(o,ARMOR,T('Armadura'),sel(ARMOR),1)}</div>
+    <div class="row3">${Array.from({length:BAG},(_,i)=>slotBtn(o,HANDS+i,T('Mochila'),sel(HANDS+i),1)).join('')}</div>`; };
   const pk=P&&g.surv[P.o].inv[P.i];
-  let status = pend ? `Mochila cheia! Você achou <b>${ico(pend)} ${ITEMS[pend].n}</b>. Toque no item que vai descartar.`
-    : !my ? 'Só dá para mexer na sua vez.' : free ? '✅ Organizar está <b>grátis</b> agora.' : s.ap>0 ? 'Organizar custa <b>1 ação</b> (as trocas seguintes saem de graça).' : 'Sem ações para organizar.';
-  modal(`<h2>🎒 ${CHARS[s.char].n}</h2><p>${status}</p>${pend?itemCard(s,pend,'NOVO'):''}${(S.novo?.s===s.i?S.novo.items:[]).filter(k=>k!==pend&&s.inv.includes(k)).map(k=>itemCard(s,k,'NOVO')).join('')}
+  let status = pend ? T('Mochila cheia! Você achou <b>{0}</b>. Toque no item que vai descartar.',ico(pend)+' '+ITEMS[pend].n)
+    : T(!my ? 'Só dá para mexer na sua vez.' : free ? '✅ Organizar está <b>grátis</b> agora.' : s.ap>0 ? 'Organizar custa <b>1 ação</b> (as trocas seguintes saem de graça).' : 'Sem ações para organizar.');
+  modal(`<h2>🎒 ${CHARS[s.char].n}</h2><p>${status}</p>${pend?itemCard(s,pend,T('NOVO')):''}${(S.novo?.s===s.i?S.novo.items:[]).filter(k=>k!==pend&&s.inv.includes(k)).map(k=>itemCard(s,k,T('NOVO'))).join('')}
     ${pk&&!pend?itemCard(g.surv[P.o],pk):''}<div data-o="${s.i}">${grid(s)}</div>
-    ${allies.map(o=>`<h3>${CHARS[o.char].n} (mesma casa)</h3><div data-o="${o.i}">${grid(o)}</div>`).join('')}
-    <p class="hint">${pend?'':pk?`<b>${ITEMS[pk].n}</b> selecionado: toque no destino.`:'Toque num item para ver os detalhes, depois no destino.'}<br><small>🎲 dados · 4+ acerta com · 💥 dano · 🎯 alcance</small></p>
-    <div class="row2">${pend?'<button class="pri" id="ivNew">Descartar o item novo</button>':
-      `<button id="ivDrop" ${my&&pk&&P.o===s.i?'':'disabled'}>🗑️ Descartar</button><button class="pri" id="ivOk">${my&&s.ap===0?'Pronto e encerrar':'Pronto'}</button>`}</div>`,[]);
+    ${allies.map(o=>`<h3>${CHARS[o.char].n} ${T('(mesma casa)')}</h3><div data-o="${o.i}">${grid(o)}</div>`).join('')}
+    <p class="hint">${pend?'':pk?T('<b>{0}</b> selecionado: toque no destino.',ITEMS[pk].n):T('Toque num item para ver os detalhes, depois no destino.')}<br><small>${T('🎲 dados · 4+ acerta com · 💥 dano · 🎯 alcance')}</small></p>
+    <div class="row2">${pend?`<button class="pri" id="ivNew">${T('Descartar o item novo')}</button>`:
+      `<button id="ivDrop" ${my&&pk&&P.o===s.i?'':'disabled'}>🗑️ ${T('Descartar')}</button><button class="pri" id="ivOk">${T(my&&s.ap===0?'Pronto e encerrar':'Pronto')}</button>`}</div>`,[]);
   modalEl.classList.add('inv');
   S.ask='inv';
   modalEl.querySelectorAll('[data-o] [data-i]').forEach(b=>b.onclick=()=>{
@@ -1782,9 +2217,9 @@ function endScreen(){
   const g=S.g, win=g.over==='win', last=g.level===9;
   const host=!S.net||S.net.host;
   setTimeout(()=>{ if(!S||S.g!==g) return;
-    modal(`<h2>${win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram'}</h2><p class="tempo">⏱️ Tempo de jogo: <b>${fmtTime(S.dur)}</b></p><p>${g.turn} turnos · ${g.kills} zumbis abatidos</p>
-    <p>${g.surv.map(s=>`${CHARS[s.char].n}: ${s.kills} abates, ${s.xp} XP${s.hp<=0?' 💀':''}`).join('<br>')}</p>
-    ${host?`<button class="pri" data-x="0">${win&&!last?'Próxima fase':'Jogar de novo'}</button>`:'<p>Aguardando o anfitrião.</p>'}<button data-x="1">Menu</button>`,
+    modal(`<h2>${T(win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram')}</h2><p class="tempo">⏱️ ${T('Tempo de jogo')}: <b>${fmtTime(S.dur)}</b></p><p>${T('{0} turnos · {1} zumbis abatidos',g.turn,g.kills)}</p>
+    <p>${g.surv.map(s=>T('{0}: {1} abates, {2} XP',CHARS[s.char].n,s.kills,s.xp)+(s.hp<=0?' 💀':'')).join('<br>')}</p>
+    ${host?`<button class="pri" data-x="0">${T(win&&!last?'Próxima fase':'Jogar de novo')}</button>`:`<p>${T('Aguardando o anfitrião.')}</p>`}<button data-x="1">${T('Menu')}</button>`,
     [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647}; closeModal();
        if(S.net) S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); },()=>{ closeModal(); menu(); }]);
   },g.fx.some(e=>e.k==='roll')?2200:900);
@@ -1794,18 +2229,18 @@ function slotTap(i){ const s=S.g.surv[S.sel]; S.slot = S.slot===i||!s.inv[i] ? n
 function itemInfo(s,i){
   const k=s.inv[i], I=ITEMS[k], W=weapon(s,i);
   if(I.k==='melee'||I.k==='ranged'){ const w=W||I;
-    return `<b>${I.n}${w.dual?' x2':''}</b> · ${I.k==='ranged'?'alcance '+I.min+'-'+I.max+' · ':''}${w.dice} dado(s) ${w.acc-(w.bonus||0)}+ · dano ${w.dmg}${I.door?' · abre porta':''}${i>=HANDS?' · <i>leve à mão</i>':''}`; }
+    return `<b>${I.n}${w.dual?' x2':''}</b> · ${I.k==='ranged'?T('alcance {0}',I.min+'-'+I.max)+' · ':''}${T('{0} dado(s)',w.dice)} ${w.acc-(w.bonus||0)}+ · ${T('dano {0}',w.dmg)}${I.door?' · '+T('abre porta'):''}${i>=HANDS?` · <i>${T('leve à mão')}</i>`:''}`; }
   return `<b>${I.n}</b> · ${I.desc}`;
 }
 /* ---------- toque no tabuleiro ---------- */
 let view={x:0,y:0,s:50};
 const chosenWeapon = s => S.slot!=null && S.slot<HANDS && !!weapon(s,S.slot);
-const reach = I => I.k==='melee' ? 'só na própria casa' : I.min===I.max ? `a ${I.min} casa(s)` : `de ${I.min} a ${I.max} casas`;
+const reach = I => I.k==='melee' ? T('só na própria casa') : I.min===I.max ? T('a {0} casa(s)',I.min) : T('de {0} a {1} casas',I.min,I.max);
 /* explica por que não dá para atacar o zumbi tocado */
 function whyNot(g,s,c){
   const list=(chosenWeapon(s)?[S.slot]:[0,1]).map(i=>weapon(s,i)).filter(Boolean);
-  if(!list.length) return 'Coloque uma arma na mão para atacar.';
-  return 'Fora de alcance. '+list.map(I=>`${I.n}: ${reach(I)}`).join(' · ')+' (em linha reta).';
+  if(!list.length) return T('Coloque uma arma na mão para atacar.');
+  return T('Fora de alcance. {0} (em linha reta).',list.map(I=>`${ITEMS[I.id].n}: ${reach(I)}`).join(' · '));
 }
 function options(c){
   const g=S.g, s=g.surv[S.sel], o=[];
@@ -1816,11 +2251,11 @@ function options(c){
     const I=ITEMS[k], throwing=I.k==='throw'||I.k==='part';
     if(throwing&&S.slot!==i) continue;
     const W=weapon(s,i), score=W?W.dice*W.dmg:99, type=throwing?'throw':I.k;
-    if(throwing ? s.ap>0 : canPay(s,type)) if(!best||score>best.score) best={score,label:(throwing?'Arremessar ':'Atacar: ')+(I.k==='part'?'Molotov':I.n),a:{t:type,s:s.i,slot:i,c}}; }
+    if(throwing ? s.ap>0 : canPay(s,type)) if(!best||score>best.score) best={score,label:T(throwing?'Arremessar {0}':'Atacar: {0}',I.k==='part'?ITEMS.molotov.n:I.n),a:{t:type,s:s.i,slot:i,c}}; }
   if(best) o.push(best);
   if(S.slot!=null&&best&&['throw','part'].includes(ITEMS[s.inv[S.slot]]?.k)) return o;
-  if(neighbors(g,s.c).includes(c)&&canLeave(g,s)&&canPay(s,'move')) o.push({label:'Mover',a:{t:'move',s:s.i,c}});
-  if(closedDoors(g,s.c).includes(c)&&doorWay(g,s)&&canPay(s,'door')) o.push({label:'Abrir porta',a:{t:'door',s:s.i,c}});
+  if(neighbors(g,s.c).includes(c)&&canLeave(g,s)&&canPay(s,'move')) o.push({label:T('Mover'),a:{t:'move',s:s.i,c}});
+  if(closedDoors(g,s.c).includes(c)&&doorWay(g,s)&&canPay(s,'door')) o.push({label:T('Abrir porta'),a:{t:'door',s:s.i,c}});
   return o;
 }
 function tap(ev){
@@ -1832,13 +2267,13 @@ function tap(ev){
     const here=sIn(g,c); if(here.length>1) select(here[(here.indexOf(s)+1)%here.length].i); return; }
   const o=options(c);
   if(!o.length){ const h=sIn(g,c)[0]; if(h) return select(h.i);
-    if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent='Há zumbi na sua casa: elimine todos antes de sair.';
-    if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) $('toast').textContent='Precisa de pé de cabra, machado, marreta ou motosserra na mão.';
+    if(myTurn(s)&&neighbors(g,s.c).includes(c)&&!canLeave(g,s)) $('toast').textContent=T('Há zumbi na sua casa: elimine todos antes de sair.');
+    if(closedDoors(g,s.c).includes(c)&&!doorWay(g,s)) $('toast').textContent=T('Precisa de pé de cabra, machado, marreta ou motosserra na mão.');
     if(myTurn(s)&&zIn(g,c).length) $('toast').textContent=whyNot(g,s,c);
     S.slot=null; render(); return; }
   const go=a=>{ if(a.t==='throw') S.slot=null; act(a); };
   if(o.length===1) return go(o[0].a);
-  modal(o.map((v,i)=>`<button class="${i?'':'pri'}" data-x="${i}">${v.label}</button>`).join('')+`<button data-x="${o.length}">Cancelar</button>`,
+  modal(o.map((v,i)=>`<button class="${i?'':'pri'}" data-x="${i}">${v.label}</button>`).join('')+`<button data-x="${o.length}">${T('Cancelar')}</button>`,
     [...o.map(v=>()=>{ closeModal(); go(v.a); }),closeModal]);
 }
 document.addEventListener('keydown',e=>{
@@ -1869,7 +2304,7 @@ function draw(now){
     for(let i=1;i<g.W;i++){ x.moveTo(i*sz+off,0); x.lineTo(i*sz+off,g.H*sz); }
     for(let j=1;j<g.H;j++){ x.moveTo(0,j*sz+off); x.lineTo(g.W*sz,j*sz+off); } x.stroke(); }
   // saída e surgimentos
-  { const [px,py]=pos(g.exit); x.fillStyle='#2fae5688'; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,'SAÍDA',px+sz/2,py+sz*.14,sz*.19,'#dfffe6'); }
+  { const [px,py]=pos(g.exit); x.fillStyle='#2fae5688'; x.fillRect(px+2,py+2,sz-4,sz-4); label(x,T('SAÍDA'),px+sz/2,py+sz*.14,sz*.19,'#dfffe6',sz-4); }
   // paredes e portas
   g.cells.forEach((c,i)=>{ const [px,py]=pos(i);
     for(const [j,x1,y1,x2,y2] of [[c.x<g.W-1?i+1:-1,px+sz,py,px+sz,py+sz],[c.y<g.H-1?i+g.W:-1,px,py+sz,px+sz,py+sz]]){
@@ -1896,7 +2331,7 @@ function draw(now){
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
   // só a escrita, no pé da casa, por cima de tudo para continuar legível
   x.font=`700 ${sz*.14}px system-ui`; x.textAlign='center'; x.textBaseline='alphabetic'; x.lineJoin='round'; x.lineWidth=Math.max(2,sz*.045); x.strokeStyle='#000c'; x.fillStyle='#ff8f86';
-  g.spawns.forEach((i,n)=>{ const [px,py]=pos(i), t='ENTRADA '+(n+1); x.strokeText(t,px+sz/2,py+sz*.95,sz-2); x.fillText(t,px+sz/2,py+sz*.95,sz-2); });
+  g.spawns.forEach((i,n)=>{ const [px,py]=pos(i), t=T('ENTRADA {0}',n+1); x.strokeText(t,px+sz/2,py+sz*.95,sz-2); x.fillText(t,px+sz/2,py+sz*.95,sz-2); });
   S.flash=S.flash.filter(f=>now-f.t<f.d);
   for(const f of S.flash){ if(now<f.t) continue; const a=1-(now-f.t)/f.d; x.globalAlpha=a*(f.all?.3:.6); x.fillStyle=f.col;
     if(f.all) x.fillRect(0,0,sz*g.W,sz*g.H); else { const [px,py]=pos(f.c); x.fillRect(px,py,sz,sz); x.globalAlpha=a; if(f.txt) label(x,f.txt,px+sz/2,py+sz*.5-(1-a)*sz*.5,sz*.4,'#fff'); }
@@ -1953,7 +2388,7 @@ function camera(g,w,h){
 }
 /* setas na borda apontam saída e objetivos fora da tela */
 function pointers(x,g,sz,w,h){
-  const alvo=[[g.exit,'#3fd06a','S'],...g.objs.filter(o=>!o.taken).map(o=>[o.c,o.supply?'#ff7a3a':'#ffd23a',o.supply?'🔥':'★'])];
+  const alvo=[[g.exit,'#3fd06a',T('S')],...g.objs.filter(o=>!o.taken).map(o=>[o.c,o.supply?'#ff7a3a':'#ffd23a',o.supply?'🔥':'★'])];
   x.save(); x.translate(-view.x,-view.y);
   for(const [c,col,t] of alvo){ const px=view.x+(c%g.W+.5)*sz, py=view.y+(((c/g.W)|0)+.5)*sz;
     if(px>0&&px<w&&py>0&&py<h-18) continue;
@@ -1977,7 +2412,7 @@ function boardInput(cv){
   cv.onwheel=ev=>{ ev.preventDefault(); zoomTo(view.s*(ev.deltaY<0?1.12:.89)); };
 }
 function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSize(S.g,cv.clientWidth,cv.clientHeight),Math.min(90,z)); }
-function label(x,t,px,py,s,col){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py); }
+function label(x,t,px,py,s,col,max){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py,max); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
 /* Tutorial ilustrado (primeira visita e botão "?" na partida): desenhos com a própria arte do jogo e pouco texto. */
@@ -1988,16 +2423,16 @@ function tArrow(x,x1,y1,x2,y2,col){ const a=Math.atan2(y2-y1,x2-x1); x.strokeSty
   x.beginPath(); x.moveTo(x2+Math.cos(a)*7,y2+Math.sin(a)*7); x.lineTo(x2+Math.cos(a+2.4)*9,y2+Math.sin(a+2.4)*9); x.lineTo(x2+Math.cos(a-2.4)*9,y2+Math.sin(a-2.4)*9); x.fill(); }
 function tDie(x,cx,cy,v,ok){ tRect(x,cx-17,cy-17,34,34,ok?'#f4efe2':'#5a5f5b'); const P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
   for(const p of P[v]) disc(x,cx-9+(p%3)*9,cy-9+((p/3)|0)*9,3.2,ok?'#181a19':'#22251f'); label(x,ok?'✔':'✖',cx,cy+29,16,ok?'#57c26b':'#e0453a'); }
-const tx=(x,t,a,b,s,c)=>label(x,t,a,b,s||13,c||'#ece8de');
+const tx=(x,t,a,b,s,c,max)=>label(x,T(t),a,b,s||13,c||'#ece8de',max||Math.max(24,2*Math.min(a,TW-a)-4));
 
 const TUTORIAL=[
  {t:'Objetivo', p:'Pegue os <b>★ objetivos</b> e leve o grupo até a <b>saída</b>.', d(x){
    tGrid(x,20,50,7,2,40); for(let i=0;i<3;i++) drawSurv(x,38,62+i*30,13,i);
    tArrow(x,62,90,128,90,'#57c26b'); disc(x,160,89,18,'#ffd23a'); tx(x,'★',160,90,22,'#1a1a10'); tArrow(x,192,90,240,90,'#57c26b');
-   tRect(x,250,50,48,78,'#1f6b37','#57c26b'); tx(x,'SAÍDA',274,89,11); tx(x,'1º pegar',160,155); tx(x,'2º sair',274,155); }},
+   tRect(x,250,50,48,78,'#1f6b37','#57c26b'); tx(x,'SAÍDA',274,89,11,null,44); tx(x,'1º pegar',160,155,13,null,105); tx(x,'2º sair',274,155,13,null,88); }},
  {t:'O turno', p:'Um de cada vez, com <b>3 ações</b>. Depois, os zumbis agem.', d(x){
    [0,1,2].forEach(i=>{ const cx=40+i*62; if(!i) disc(x,cx,75,26,'#57c26b'); drawSurv(x,cx,75,22,i); for(let k=0;k<3;k++) disc(x,cx-12+k*12,112,5,'#ff912e'); });
-   tArrow(x,190,75,232,75,'#ece8de'); drawZombie(x,268,75,26,'w',0); tx(x,'vez dos sobreviventes',102,150); tx(x,'zumbis',268,150); tx(x,'↻ repete',160,182,14,'#98a098'); }},
+   tArrow(x,190,75,232,75,'#ece8de'); drawZombie(x,268,75,26,'w',0); tx(x,'vez dos sobreviventes',102,150,13,null,190); tx(x,'zumbis',268,150,13,null,95); tx(x,'↻ repete',160,182,14,'#98a098'); }},
  {t:'Andar e abrir portas', p:'Toque na casa <b>verde</b> para andar (1 ação). Toque na porta <b>laranja</b> para abrir.', d(x){
    tGrid(x,40,40,3,2,56); drawSurv(x,67,123,18,0);
    x.setLineDash([7,5]); tRect(x,102,102,44,42,null,'#57c26b'); x.setLineDash([]); tArrow(x,85,123,108,123,'#57c26b');
@@ -2015,11 +2450,11 @@ const TUTORIAL=[
    tArrow(x,95,95,50,95,'#666'); tx(x,'✖',62,95,34,'#e0453a'); tx(x,'🔒',160,178,24); }},
  {t:'Os zumbis', p:'❤ vida · 💥 dano. Abominação: granada, Molotov ou dano 3.', d(x){
    [['w','Lerdo',1,1],['r','Corredor',1,1],['b','Tanque',2,2],['a','Abominação',3,2]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
-     drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
-   tx(x,'age 2x',120,192,11,'#ffd23a'); }},
+     drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12,null,76); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
+   tx(x,'age 2x',120,192,11,'#ffd23a',76); }},
  {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver, seguem o <b>barulho</b>. Longe e sem ouvir nada, <b>ficam esperando</b>.', d(x){
-   tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,'ENTRADA',57,100,12,'#ff8f86'); tx(x,'1',57,76,22,'#ff8f86'); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
-   drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145); tx(x,'persegue',158,145); tx(x,'📢 tiros atraem',262,145); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
+   tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,T('ENTRADA {0}',1),57,100,12,'#ff8f86',62); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
+   drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145,13,null,90); tx(x,'persegue',158,145,13,null,95); tx(x,'📢 tiros atraem',262,145,13,null,112); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
  {t:'Procurar itens', p:'Só <b>dentro das casas</b>. Organizar depois é grátis. Cuidado: às vezes salta um <b>zumbi</b>!', d(x){
    x.fillStyle='#46534c'; x.fillRect(25,35,105,105); x.strokeStyle='#0c0d0c'; x.lineWidth=7; x.strokeRect(25,35,105,105);
    drawSurv(x,62,95,19,3); tx(x,'🔍',100,70,30); tArrow(x,142,88,178,88,'#57c26b');
@@ -2027,27 +2462,27 @@ const TUTORIAL=[
    slot(192,40,'✋'); slot(232,40,'✋'); slot(272,40,'🛡️'); for(let i=0;i<6;i++) slot(192+(i%3)*40,86+((i/3)|0)*40,'·');
    tx(x,'2 mãos · 1 armadura · 6 na mochila',160,184,12,'#98a098'); }},
  {t:'Ler um item', p:'No 🎒 Inventário, cada item mostra estes números.', d(x){
-   tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 Besta',160,30,17); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
-   [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(b,150,y); }); }},
- {t:'Cuidado no tiro', p:'Tiro errado numa casa com aliado <b>acerta o aliado</b>. O tiro pega primeiro os mais fortes.', d(x){
+   tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 '+ITEMS.besta.n,160,30,17,null,170); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
+   [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(T(b),150,y,165); }); }},
+ {t:'Cuidado no tiro', p:'Errar numa casa com aliado <b>acerta o aliado</b>. Ordem dos alvos: Abominação, Tanque, Lerdo, Corredor. Sem dano suficiente, o primeiro aguenta tudo.', d(x){
    drawSurv(x,40,80,20,7); tArrow(x,66,80,150,80,'#ff912e'); tRect(x,160,40,140,85,'#4a2a26','#e0453a'); drawSurv(x,195,82,20,0); drawZombie(x,255,80,25,'w',0); tx(x,'💥',195,55,24);
-   drawZombie(x,75,162,22,'b',0); tx(x,'›',115,162,26); drawZombie(x,155,162,19,'w',0); tx(x,'›',195,162,26); drawZombie(x,238,162,20,'r',1); }},
+   [['a',48,20],['b',122,22],['w',196,19],['r',270,20]].forEach(([t,a,r])=>drawZombie(x,a,162,r,t,t==='r'?1:0)); [85,159,233].forEach(a=>tx(x,'›',a,162,26)); }},
  {t:'Olhando o mapa', p:'Arraste para olhar em volta, use dois dedos para aproximar e toque em 🗺️ para ver tudo.', d(x){
    tGrid(x,60,30,5,4,40); drawSurv(x,160,108,16,4); tx(x,'👆',95,120,34); tArrow(x,95,90,95,50,'#57c26b'); tx(x,'🤏',225,120,34); tx(x,'🗺️',292,45,30); }},
  {t:'Experiência', p:'Cada zumbi dá <b>1 XP</b>; Abominação e objetivo dão <b>5 XP</b>. Quanto mais forte o grupo, mais zumbis.', d(x){
    [['Azul','#5aa0e8','início'],['Amarelo','#f1cf3c','+1 ação'],['Laranja','#ff912e','habilidade'],['Verm.','#ef4a3d','habilidade']].forEach(([n,c,g],i)=>{
-     const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111'); tx(x,g,a+34,183,11); });
+     const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
  {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
-   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#ff7a2f','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10'); });
+   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#ff7a2f','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10',225); });
    disc(x,160,174,17,'#252b27'); tx(x,'?',160,175,20,'#ffd23a'); }},
 ];
 
 let tutEl=null, tutPage=0;
 function openTutorial(first){
   closeTutorial(); tutPage=0; tutEl=document.createElement('div'); tutEl.id='tut';
-  tutEl.innerHTML=`<div><div class="th"><h2 id="tTit"></h2><button id="tX" aria-label="Fechar">✕</button></div><canvas id="tCv"></canvas><p id="tTxt"></p>
-    <div class="tn"><button id="tPrev" aria-label="Anterior">‹</button><span id="tDots"></span><button id="tNext" class="pri"></button></div>${first===true?'<button id="tSkip">Já sei jogar · Pular tutorial</button>':''}</div>`;
+  tutEl.innerHTML=`<div><div class="th"><h2 id="tTit"></h2><button id="tX" aria-label="${T('Fechar')}">✕</button></div><canvas id="tCv"></canvas><p id="tTxt"></p>
+    <div class="tn"><button id="tPrev" aria-label="${T('Anterior')}">‹</button><span id="tDots"></span><button id="tNext" class="pri"></button></div>${first===true?'<button id="tSkip">'+T('Já sei jogar · Pular tutorial')+'</button>':''}</div>`;
   document.body.appendChild(tutEl);
   $('tX').onclick=closeTutorial; if($('tSkip')) $('tSkip').onclick=closeTutorial; $('tPrev').onclick=()=>tutGo(-1); $('tNext').onclick=()=>tutPage<TUTORIAL.length-1?tutGo(1):closeTutorial();
   let x0=null; const cv=$('tCv'); cv.onpointerdown=e=>x0=e.clientX; cv.onpointerup=e=>{ if(x0!=null&&Math.abs(e.clientX-x0)>40) tutGo(e.clientX<x0?1:-1); x0=null; };
@@ -2059,8 +2494,8 @@ function firstTutorial(){ if(store.get('tutVisto',false)) return; store.set('tut
 function tutGo(n){
   tutPage=Math.max(0,Math.min(TUTORIAL.length-1,tutPage+n)); const P=TUTORIAL[tutPage], cv=$('tCv'), r=2;
   cv.width=TW*r; cv.height=TH*r; const x=cv.getContext('2d'); x.scale(r,r); P.d(x);
-  $('tTit').textContent=P.t; $('tTxt').innerHTML=P.p; $('tPrev').disabled=!tutPage;
-  $('tNext').textContent=tutPage<TUTORIAL.length-1?'Próximo ›':'Entendi';
+  $('tTit').textContent=T(P.t); $('tTxt').innerHTML=T(P.p); $('tPrev').disabled=!tutPage;
+  $('tNext').textContent=T(tutPage<TUTORIAL.length-1?'Próximo ›':'Entendi');
   $('tDots').textContent=`${tutPage+1} / ${TUTORIAL.length}`;
 }
 
@@ -2242,13 +2677,12 @@ function setMusVol(v){ volMus=v; musicOn=v>0; store.set('volMus',v); store.set('
 function splash(){
   if(!musicOn) return firstTutorial();
   const d=document.createElement('div'); d.id='splash';
-  d.innerHTML='<h1 class="title">Quarteirão<span>Morto</span></h1><p>🔊 Toque para entrar</p>';
+  d.innerHTML='<h1 class="title">Quarteirão<span>Morto</span></h1><p>🔊 '+T('Toque para entrar')+'</p>';
   d.onclick=()=>{ d.remove(); firstTutorial(); }; document.body.appendChild(d);
 }
 document.addEventListener('visibilitychange',()=>{ if(MUS) document.hidden?MUS.ac.suspend():MUS.ac.resume(); });
 
 /* Salas: criar, entrar pelo código, escolher sobreviventes e sincronizar. */
-let myName=()=>'Jogador';
 const newId=()=>Math.random().toString(36).slice(2,10);
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 let hb=0;
@@ -2256,14 +2690,14 @@ function leaveRoom(){ clearInterval(hb); if(S?.net){ try{ if(!S.net.host) S.net.
 function netFail(m){ if(!S?.net) return; menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(m)}</p>`); }
 async function createRoom(){
   const code=newCode(), me=newId();
-  screen(`<p class="msg">Criando sala…</p><div class="stack"><button id="bk">Cancelar</button></div>`); on('bk',menu);
+  screen(`<p class="msg">${T('Criando sala…')}</p><div class="stack"><button id="bk">${T('Cancelar')}</button></div>`); on('bk',menu);
   try{
     const sess={me,net:{host:true,code},lobby:{level:0,classic:false,players:[{id:me,picks:[0]}]}}; S=sess;
     sess.net.t=await makeTransport(code,true,m=>hostMsg(sess,m),netFail);
     if(S!==sess){ sess.net.t.close(); return; }
     hb=setInterval(()=>{ if(!S?.net) return; if(S.g) S.net.t.send({t:'hb',h:1,n:S.acts.length,s:S.cfg.seed}); else sendLobby(); },2500);
     lobbyScreen();
-  }catch(e){ S=null; screen(`<p class="msg">${esc(e.message)}</p><div class="stack"><button id="bk">Voltar</button></div>`); on('bk',menu); }
+  }catch(e){ S=null; screen(`<p class="msg">${esc(e.message)}</p><div class="stack"><button id="bk">${T('Voltar')}</button></div>`); on('bk',menu); }
 }
 function sendLobby(){ S.net.t.send({t:'lobby',h:1,lobby:S.lobby}); }
 function hostMsg(sess,m){
@@ -2285,16 +2719,16 @@ function hostMsg(sess,m){
 }
 function sendLog(to,from){ S.net.t.send({t:'log',h:1,to,cfg:S.cfg,ms:played(),from,acts:S.acts.slice(from,from+40),total:S.acts.length}); }
 function joinScreen(err){
-  screen(`<div class="bar"><button id="bk">←</button><h2>Entrar na sala</h2></div><div class="stack"><input id="code" maxlength="5" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters">
-  <button class="pri" id="go">Entrar</button><p class="msg" id="m">${typeof err==='string'?esc(err):''}</p></div>`);
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Entrar na sala')}</h2></div><div class="stack"><input id="code" maxlength="5" placeholder="${T('CÓDIGO')}" autocomplete="off" autocapitalize="characters">
+  <button class="pri" id="go">${T('Entrar')}</button><p class="msg" id="m">${typeof err==='string'?esc(err):''}</p></div>`);
   on('bk',menu);
   on('go',async()=>{
-    const code=$('code').value.trim().toUpperCase(); if(code.length!==5){ $('m').textContent='O código tem 5 caracteres.'; return; }
-    const me=newId(), sess={me,net:{host:false,code},lobby:null,acts:[]}; S=sess; $('m').textContent='Conectando…'; $('go').disabled=true;
+    const code=$('code').value.trim().toUpperCase(); if(code.length!==5){ $('m').textContent=T('O código tem 5 caracteres.'); return; }
+    const me=newId(), sess={me,net:{host:false,code},lobby:null,acts:[]}; S=sess; $('m').textContent=T('Conectando…'); $('go').disabled=true;
     try{
       sess.net.t=await makeTransport(code,false,m=>guestMsg(sess,m),netFail);
       if(S!==sess){ sess.net.t.close(); return; }
-      let tries=0; const hello=()=>{ if(S!==sess||sess.lobby) return; if(++tries>8){ leaveRoom(); S=null; joinScreen('Sala não encontrada ou cheia.'); return; } sess.net.t.send({t:'hello',from:me}); setTimeout(hello,1000); }; hello();
+      let tries=0; const hello=()=>{ if(S!==sess||sess.lobby) return; if(++tries>8){ leaveRoom(); S=null; joinScreen(T('Sala não encontrada ou cheia.')); return; } sess.net.t.send({t:'hello',from:me}); setTimeout(hello,1000); }; hello();
     }catch(e){ S=null; joinScreen(e.message); }
   });
 }
@@ -2319,12 +2753,12 @@ function lobbyScreen(){
   const L=S.lobby, me=L.players.find(p=>p.id===S.me), host=S.net.host;
   const taken=new Set(L.players.filter(p=>p!==me).flatMap(p=>p.picks)), total=L.players.reduce((n,p)=>n+p.picks.length,0);
   const top=app.querySelector('.screen')?.scrollTop||0;
-  screen(`<div class="bar"><button id="bk">←</button><h2>Sala</h2></div><div class="code">${S.net.code}</div><p class="msg">Passe este código ao seu parceiro.</p>
-  <p>${L.players.map((p,i)=>`${p.id===S.me?'▶ ':''}Jogador ${i+1}${i===0?' (anfitrião)':''}: ${p.picks.map(c=>CHARS[c].n).join(', ')||'escolhendo…'}`).join('<br>')}</p>
-  <h3>Fase</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b></button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
-  <h3>Seus sobreviventes (total do grupo: ${total}/6)</h3>${charCards(me.picks,taken)}
-  <p class="msg">${host?'':'Aguardando o anfitrião começar.'}</p>
-  ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.picks.length)?'':'disabled'}>Começar partida</button>`:''}`);
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Sala')}</h2></div><div class="code">${S.net.code}</div><p class="msg">${T('Passe este código ao seu parceiro.')}</p>
+  <p>${L.players.map((p,i)=>`${p.id===S.me?'▶ ':''}${T('Jogador {0}',i+1)}${i===0?' '+T('(anfitrião)'):''}: ${p.picks.map(c=>CHARS[c].n).join(', ')||T('escolhendo…')}`).join('<br>')}</p>
+  <h3>${T('Fase')}</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b></button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
+  <h3>${T('Seus sobreviventes (total do grupo: {0}/6)',total)}</h3>${charCards(me.picks,taken)}
+  <p class="msg">${host?'':T('Aguardando o anfitrião começar.')}</p>
+  ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.picks.length)?'':'disabled'}>${T('Começar partida')}</button>`:''}`);
   app.querySelector('.screen').scrollTop=top;
   on('bk',menu);
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; const picks=me.picks.includes(i)?me.picks.filter(v=>v!==i):total<6?[...me.picks,i]:me.picks;
@@ -2334,8 +2768,8 @@ function lobbyScreen(){
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
-window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:13,cfg:S.cfg,acts:S.acts,ms:played()} : {});
-const boot=d=>{ d&&d.cfg&&d.v===11 ? resume(d) : (menu(), splash()); };
+window.claude?.hot?.snapshot?.(()=> S&&!S.net&&S.g ? {v:14,cfg:S.cfg,acts:S.acts,ms:played()} : {});
+const boot=d=>{ d&&d.cfg&&d.v===14 ? resume(d) : (menu(), splash()); };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data??{});
 
 </script>
