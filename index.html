@@ -152,7 +152,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.55';
+const VERSAO = '0.1.56';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -1040,10 +1040,10 @@ function placeSpawns(g,targets){
   return spawns;
 }
 function countZ(g,t){ return g.zombies.filter(z=>z.t===t).length; }
-function addZ(g,t,c,n){
+function addZ(g,t,c,n,semLimite){
   if(!g.types.includes(t) && t!=='a') t='w';
   for(let k=0;k<n;k++){
-    if(countZ(g,t)>=ZTYPES[t].max) return; // limite do tipo no mapa (ninguém ganha ativação extra)
+    if(!semLimite && countZ(g,t)>=ZTYPES[t].max) return; // limite do tipo no mapa (ninguém ganha ativação extra)
     const z={id:g.nextZ++,t,c}; g.zombies.push(z); fx(g,{k:'spawn',c});
     if(t==='a') g.bossOut=true;
   }
@@ -1301,7 +1301,7 @@ function apply(g,a){
     for(let i=0;i<n;i++){
       if(!g.deck.length){ g.deck=shuffle(g,fullDeck(g.surv)); g.discard.length=0; }
       const k=g.deck.pop(); g.discard.push(k);
-      if(k==='susto'){ log(g,T('Susto! Um zumbi saltou sobre {0}.',name)); addZ(g,'w',s.c,1); fx(g,{k:'susto',c:s.c,s:s.i}); break; }
+      if(k==='susto'){ log(g,T('Susto! Um zumbi saltou sobre {0}.',name)); addZ(g,'w',s.c,1,true); fx(g,{k:'susto',c:s.c,s:s.i}); break; }
       give(s,k); g.itens[k]=1; log(g,T('{0} achou {1}.',name,ITEMS[k].n)); fx(g,{k:'loot',c:s.c,item:k,s:s.i});
     }
     return done(); }
@@ -2454,18 +2454,19 @@ function drawUnits(x,g,sz,now){
     const i=+c, cx=i%g.W, cy=(i/g.W)|0, junto=!!vivos[i];
     const zs=[...todos].sort((a,b)=>ORDEM[a.t]-ORDEM[b.t]||a.id-b.id).slice(0,20), n=zs.length;
     const cols=Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols), k=sz*(n<2?.42:n<3?.38:n<5?.33:n<10?.27:.22);
-    const alto=junto?.42:.5, baixo=junto?.64:.9;
+    const alto=junto?.46:.5, baixo=.9;
     zs.forEach((z,j)=>{ const col=j%cols, lin=(j/cols)|0, naLinha=Math.min(cols,n-lin*cols);
-      const u=n===1?.5:.1+.8*(col+.5)/naLinha+(lin%2?.04:-.04), w=rows===1?(junto?.56:n===1?.84:.72):alto+(baixo-alto)*lin/(rows-1);
-      const boss=z.t==='a', id=z.id|0, [px,py]=smooth('z'+(z.id??('g'+i+'-'+j)),cx+(boss?.5:u),cy+(boss?(junto?.6:.84):w));
+      const u=junto?(n===1?.27:.07+.5*(col+.5)/naLinha+(lin%2?.03:-.03)):n===1?.5:.1+.8*(col+.5)/naLinha+(lin%2?.04:-.04), w=rows===1?(junto?.68:n===1?.84:.72):alto+(baixo-alto)*lin/(rows-1);
+      const boss=z.t==='a', id=z.id|0, [px,py]=smooth('z'+(z.id??('g'+i+'-'+j)),cx+(boss?(junto?.34:.5):u),cy+(boss?(junto?.76:.84):w));
       itens.push({y:py+(boss?sz*.2:0),f:()=>{ oval(px,py,(boss?Math.max(k*1.25,sz*.3):k)*(z.t==='a'?.8:z.t==='b'?.6:.4),'#0007');
         MINI.draw(x,MINI.zombie(z.t,id%6),px,py+Math.sin(now/260+id)*sz*.008,boss?Math.max(k*1.25,sz*.3):k); }});
     });
     if(todos.length>=4) contas.push(()=>{ const px=(cx+.19)*sz, py=(cy+.14)*sz; disc(x,px,py,sz*.15,'#000d'); label(x,'×'+todos.length,px,py+sz*.01,sz*.17,'#fff'); });
   }
   for(const [c,list] of Object.entries(vivos)){
-    const i=+c, cx=i%g.W, cy=(i/g.W)|0, n=list.length, k=sz*(n>3?.3:n>1?.36:.43);
-    list.forEach((o,j)=>{ const cols=Math.min(3,n), u=(j%cols+.5)/cols, w=(byCell[i]?.91:.82)-(n>3&&j<3?.26:0);
+    const i=+c, cx=i%g.W, cy=(i/g.W)|0, n=list.length, junto=!!byCell[i], k=sz*(junto?(n>2?.27:n>1?.32:.4):n>3?.3:n>1?.36:.43);
+    list.forEach((o,j)=>{ const cols=Math.min(junto?2:3,n), rows=Math.ceil(n/cols), lin=(j/cols)|0;
+      const u=junto?.57+.4*(j%cols+.5)/cols:(j%cols+.5)/cols, w=junto?(rows===1?.86:.5+.44*lin/(rows-1)):.82-(n>3&&j<3?.26:0);
       const [px,py]=smooth('s'+o.i,cx+u,cy+w);
       itens.push({y:py,f:()=>{ const rx=k*.52;
         oval(px,py,rx,CHARS[o.char].color); oval(px,py,rx*.72,'#000a');
