@@ -144,7 +144,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.9';
+const VERSAO = '4.10';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -694,6 +694,7 @@ const DICT_ROWS=[
 ['Você é o anfitrião: se sair, a partida deles acaba.','You are the host: if you leave, their game ends.','Eres el anfitrión: si sales, su partida termina.','Vous êtes l’hôte : si vous partez, leur partie s’arrête.','Sei l’host: se esci, la loro partita finisce.','Du bist der Host: Wenn du gehst, endet ihre Partie.','你是房主：如果退出，他们的游戏也会结束。','あなたはホストです。退出すると仲間のゲームも終了します。'],
 ['Assistir','Watch','Observar','Regarder','Guarda','Zuschauen','观战','観戦する'],
 ['Você caiu: assistindo {0}','You fell: watching {0}','Has caído: viendo a {0}','Vous êtes tombé : vous regardez {0}','Sei caduto: guardi {0}','Gefallen: du siehst {0} zu','你已阵亡：正在观看{0}','脱落：{0}を観戦中'],
+['Só contam os abates de fases vencidas.','Only kills from levels you win are counted.','Solo cuentan las bajas de fases ganadas.','Seules les victimes des niveaux réussis comptent.','Contano solo le uccisioni dei livelli vinti.','Nur Abschüsse aus gewonnenen Leveln zählen.','只统计通关关卡中的击杀数。','クリアしたステージの撃破数のみ記録されます。'],
 ['Continuar','Continue','Continuar','Continuer','Continua','Weiter','继续','続ける'],
 ['Susto!','Jump scare!','¡Susto!','Surprise !','Che paura!','Schreck!','吓！','びっくり！'],
 ['Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.','A <b>{0}</b> leapt at <b>{1}</b> during the search.','Un <b>{0}</b> saltó sobre <b>{1}</b> durante la búsqueda.','Un <b>{0}</b> a bondi sur <b>{1}</b> pendant la fouille.','Un <b>{0}</b> è saltato addosso a <b>{1}</b> durante la ricerca.','Ein <b>{0}</b> sprang <b>{1}</b> beim Suchen an.','搜索时，一只<b>{0}</b>扑向了<b>{1}</b>。','探索中に<b>{0}</b>が<b>{1}</b>に飛びかかった。'],
@@ -2572,11 +2573,10 @@ const Perfil=(()=>{
 /* a casca nativa pode definir window.QM_CONTA antes de o jogo abrir */
 if(window.QM_CONTA) Perfil.conectar(window.QM_CONTA);
 
-/* chamado a cada mudança na partida */
+/* chamado a cada mudança na partida; só grava quando a fase é vencida */
 function registrar(){
   const g=S?.g; if(!g) return;
-  Perfil.contar(S.cfg.seed+':'+S.cfg.level,g.surv,mine);
-  if(g.over==='win'&&!S.registrado){ S.registrado=true; S.dur??=played(); S.recorde=Perfil.concluir(g.level,S.dur,g.surv.length); Perfil.catalogar(Object.keys(g.itens)); }
+  if(g.over==='win'&&!S.registrado){ S.registrado=true; S.dur??=played(); S.recorde=Perfil.concluir(g.level,S.dur,g.surv.length); Perfil.catalogar(Object.keys(g.itens)); Perfil.contar(S.cfg.seed+':'+S.cfg.level,g.surv,mine); } // abates e itens só valem com vitória
 }
 
 /* ---------- tela de conquistas ---------- */
@@ -2585,7 +2585,7 @@ function achievements(){
   screen(`<div class="bar"><button id="bk">←</button><h2>${T('Conquistas')}</h2></div>
   <h3>${T('Zumbis mortos')}</h3>
   <div class="abates">${['w','r','b','a'].map(t=>`<div><img alt="" src="${fig(t)}"><b>${a[t]}</b><small>${ZTYPES[t].n}</small></div>`).join('')}</div>
-  <p class="total">${T('Total')}: <b>${a.total}</b></p>
+  <p class="total">${T('Total')}: <b>${a.total}</b><br><small class="msg">${T('Só contam os abates de fases vencidas.')}</small></p>
   <h3>${T('Fases concluídas: {0}/{1}',feitas,LEVELS.length)}</h3>
   <div class="conqs">${LEVELS.map((L,i)=>{ const r=Perfil.recorde(i);
     return `<div class="conq ${r?'ok':''}"><span class="med">${r?'🏆':'🔒'}</span><div><b>${i+1}. ${L.name}</b><small>${r?`⏱️ ${T('Recorde: {0}',fmtTime(r.ms))} · ${T(r.sobreviventes===1?'{0} sobrevivente':'{0} sobreviventes',r.sobreviventes)}`:T('Ainda não concluída')}</small></div></div>`; }).join('')}</div>
