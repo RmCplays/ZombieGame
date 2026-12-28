@@ -152,7 +152,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.57';
+const VERSAO = '0.1.58';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -1049,18 +1049,31 @@ function addZ(g,t,c,n,semLimite){
   }
 }
 function scaled(g,n){ const p=g.surv.length; return p>=4 ? n : p===3 ? Math.max(1,Math.round(n*.8)) : Math.max(1,Math.round(n*.55)); }
+// bando: nunca deixa um zumbi surgir sozinho (vêm 2 ou mais, ou nenhum). A Abominação é a exceção.
+function bando(g,t,c,n){
+  if(g.regra<3) return addZ(g,t,c,n);
+  if(!g.types.includes(t)) t='w';
+  if(ZTYPES[t].max-countZ(g,t)<2) t='w';
+  if(ZTYPES[t].max-countZ(g,t)<2) return;
+  addZ(g,t,c,Math.max(2,n));
+}
 function spawnCard(g,c,lvl,first){
   // o perigo sobe com o XP do grupo e também com o passar dos turnos
   const d=Math.min(3,Math.max(lvl, Math.floor(g.turn/8))), heat=g.threat, p=rnd(g);
-  if(first) return addZ(g,'w',c,g.hordas.includes(c)?scaled(g,2):1);
+  if(first){
+    if(g.regra<3) return addZ(g,'w',c,g.hordas.includes(c)?scaled(g,2):1);
+    // no começo: toda entrada com horda recebe um bando; das outras, uma sim e uma não
+    const k=g.spawns.filter(x=>!g.hordas.includes(x)).indexOf(c);
+    return g.hordas.includes(c) || k%2===0 ? bando(g,'w',c,scaled(g,2)) : undefined; }
   const nW=[2,2,3,3][d] + (rnd(g)<.1*heat ? 1:0);
-  if(p < .14 - heat*.03) return;                                  // nada
-  if(p < .56) return addZ(g,'w',c,scaled(g,nW));
-  if(p < .72 && g.types.includes('r')) return addZ(g,'r',c,scaled(g,[1,2,2,3][d]));
-  if(p < .85 && g.types.includes('b')) return addZ(g,'b',c,scaled(g,[1,1,2,2][d]));
-  if(p < .93) return addZ(g,'w',c,scaled(g,nW));
+  const nada = g.regra>=3 && g.surv.length<4 ? [.3,.24,.16,.12][d] : .14 - heat*.03;
+  if(p < nada) return;
+  if(p < .56) return bando(g,'w',c,scaled(g,nW));
+  if(p < .72 && g.types.includes('r')) return bando(g,'r',c,scaled(g,[1,2,2,3][d]));
+  if(p < .85 && g.types.includes('b')) return bando(g,'b',c,scaled(g,[1,1,2,2][d]));
+  if(p < .93) return bando(g,'w',c,scaled(g,nW));
   if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,T('A Abominação apareceu!')); return addZ(g,'a',c,1); }
-  return addZ(g,'w',c,scaled(g,2));
+  return bando(g,'w',c,scaled(g,2));
 }
 
 /* ---------- fase dos zumbis ---------- */
@@ -1370,6 +1383,10 @@ function revealRoom(g,c){
   g.visited[room]=true;
   const d=danger(g);
   const livres=shuffle(g,[...seen].filter(i=>!sIn(g,i).length)).slice(0, Math.min(8,Math.max(1,Math.round(seen.size/3.5))));
+  if(g.regra>=3){ // mesma quantidade de antes, juntos em bandos
+    for(const i of livres.slice(0,Math.ceil(livres.length/2))){ const p=rnd(g);
+      bando(g, p<.74?'w':p<.88?'r':'b', i, p>=.58&&p<.74 ? scaled(g,2+Math.min(d,1)) : 2); }
+    return; }
   for(const i of livres){ const p=rnd(g);
     if(p<.58) addZ(g,'w',i,1); else if(p<.74) addZ(g,'w',i,scaled(g,2+Math.min(d,1)));
     else if(p<.88) addZ(g,'r',i,1); else addZ(g,'b',i,1); }
@@ -2037,7 +2054,7 @@ function teamSelect(level){
     on('bk',levelSelect); $('cl').onchange=e=>classic=e.target.checked;
     app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; sel=sel.includes(i)?sel.filter(v=>v!==i):sel.length<6?[...sel,i]:sel; draw(); });
     on('go',()=>{ store.set('team',sel); store.set('classic',classic);
-      startGame({level,classic,pausa:true,regra:2,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
+      startGame({level,classic,pausa:true,regra:3,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
   };
   draw();
 }
@@ -2324,7 +2341,7 @@ function endScreen(){
     modal(`<h2>${T(win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram')}</h2><p class="tempo">⏱️ ${T('Tempo de jogo')}: <b>${fmtTime(S.dur)}</b>${S.recorde?`<br><b>🏆 ${T('Novo recorde!')}</b>`:''}</p><p>${T('{0} turnos · {1} zumbis abatidos',g.turn,g.kills)}</p>
     <p>${g.surv.map(s=>T('{0}: {1} abates, {2} XP',CHARS[s.char].n,s.kills,s.xp)+(s.hp<=0?' 💀':'')).join('<br>')}</p>
     ${host?`<button class="pri" data-x="0">${T(win&&!last?'Próxima fase':'Jogar de novo')}</button>`:`<p>${T('Aguardando o anfitrião.')}</p>`}<button data-x="1">${T('Menu')}</button>`,
-    [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true,regra:2}; closeModal();
+    [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true,regra:3}; closeModal();
        if(S.net) S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); },()=>{ closeModal(); menu(); }]);
   },900);
 }
@@ -3006,7 +3023,7 @@ function lobbyScreen(){
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; const picks=me.picks.includes(i)?me.picks.filter(v=>v!==i):total<6?[...me.picks,i]:me.picks;
     me.picks=picks; if(host) sendLobby(); else S.net.t.send({t:'pick',from:S.me,picks}); lobbyScreen(); });
   app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ L.level=+b.dataset.l; sendLobby(); lobbyScreen(); });
-  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,regra:2,seed:Date.now()%2147483647,team:[0,1,2,3,4,5].flatMap(i=>L.players.filter(p=>p.picks[i]!==undefined).map(p=>({char:p.picks[i],owner:p.id})))};
+  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,regra:3,seed:Date.now()%2147483647,team:[0,1,2,3,4,5].flatMap(i=>L.players.filter(p=>p.picks[i]!==undefined).map(p=>({char:p.picks[i],owner:p.id})))};
     S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); });
 }
 /* mantém a partida solo quando a página é atualizada */
