@@ -144,7 +144,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.10';
+const VERSAO = '4.11';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -2515,10 +2515,11 @@ const Perfil=(()=>{
   const conta0=()=>({w:0,r:0,b:0,a:0});
   /* aceita qualquer coisa (save antigo ou corrompido) e devolve um perfil válido */
   function limpar(p){
-    const r={v:1,dono:typeof p?.dono==='string'?p.dono:null,aparelho:typeof p?.aparelho==='string'?p.aparelho:null,fases:{},abates:{},itens:[],partidas:[]};
+    const r={v:2,dono:typeof p?.dono==='string'?p.dono:null,aparelho:typeof p?.aparelho==='string'?p.aparelho:null,fases:{},abates:{},itens:[],partidas:[]};
     if(Array.isArray(p?.itens)) r.itens=[...new Set(p.itens.filter(k=>Object.hasOwn(ITEMS,k)))];
     for(const [k,f] of Object.entries(p?.fases||{})) if(LEVELS[k]&&num(f?.ms)) r.fases[k]={ms:f.ms,sobreviventes:num(f.sobreviventes),quando:num(f.quando)};
-    for(const [k,a] of Object.entries(p?.abates||{})){ r.abates[k]=conta0(); TIPOS.forEach(t=>r.abates[k][t]=num(a?.[t])); }
+    // a versão 1 contava fases não vencidas: os abates dela são descartados
+    if(p?.v!==1) for(const [k,a] of Object.entries(p?.abates||{})){ r.abates[k]=conta0(); TIPOS.forEach(t=>r.abates[k][t]=num(a?.[t])); }
     if(Array.isArray(p?.partidas)) r.partidas=p.partidas.filter(x=>x&&x.id&&x.visto).slice(-8);
     return r;
   }
@@ -2532,10 +2533,11 @@ const Perfil=(()=>{
   }
   let dados=limpar(store.get('perfil',null));
   dados.aparelho=dados.aparelho||Math.random().toString(36).slice(2,10);
+  store.set('perfil',dados);
   function salvar(){
     store.set('perfil',dados);
     if(!conta) return;
-    const c=conta, texto=JSON.stringify({v:1,fases:dados.fases,abates:dados.abates,itens:dados.itens});
+    const c=conta, texto=JSON.stringify({v:2,fases:dados.fases,abates:dados.abates,itens:dados.itens});
     fila=fila.then(()=>c.save(texto)).catch(()=>{}); // sem internet: o aparelho guarda e envia na próxima
   }
   async function conectar(c){
