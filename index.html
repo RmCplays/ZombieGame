@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='icons/manifest.webmanifest';document.head.appendChild(l);}</script>
+<script>if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='icons/manifest.webmanifest';document.head.appendChild(l); navigator.serviceWorker?.register('sw.js').catch(()=>{});}</script>
 <style>
 :root{--bg:#121413;--panel:#1d211f;--line:#343a36;--tx:#ece8de;--mut:#98a098;--acc:#ff7a2f;--red:#e0453a;--green:#57c26b;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -150,7 +150,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.52';
+const VERSAO = '0.1.53';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
