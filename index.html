@@ -132,7 +132,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.3';
+const VERSAO = '4.4';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -1887,6 +1887,7 @@ function draw(now){
   g.cells.forEach((c,i)=>{ const o=options(i); if(!o.length) return; const [px,py]=pos(i);
     const atk=o.some(v=>['melee','ranged','throw'].includes(v.a.t)), door=o.some(v=>v.a.t==='door');
     x.strokeStyle=atk?'#ff4a3a':door?'#ffb052':'#6be37f'; x.lineWidth=atk?3:2; x.setLineDash(atk?[]:[6,5]); x.strokeRect(px+4,py+4,sz-8,sz-8); x.setLineDash([]); });
+  g.spawns.forEach(i=>{ const [px,py]=pos(i), p=.3+.18*Math.sin(now/350+i); x.fillStyle=`rgba(200,30,20,${p})`; x.fillRect(px+2,py+2,sz-4,sz-4); });
   for(const [c,n] of Object.entries(g.noise)){ const [px,py]=pos(+c); label(x,'🔊'+n,px+sz*.22,py+sz*.86,sz*.19,'#fff'); }
   drawUnits(x,g,sz,now);
   g.objs.forEach(o=>{ if(o.taken) return; const [px,py]=pos(o.c), b=Math.sin(now/300)*2;
@@ -1894,7 +1895,7 @@ function draw(now){
   if(g.dark){ const lit=alive(g).map(o=>o.c); g.cells.forEach((c,i)=>{ const d=Math.min(...lit.map(l=>Math.abs(g.cells[l].x-c.x)+Math.abs(g.cells[l].y-c.y)));
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
   // só a escrita, no pé da casa, por cima de tudo para continuar legível
-  x.font=`700 ${sz*.16}px system-ui`; x.textAlign='center'; x.textBaseline='alphabetic'; x.lineJoin='round'; x.lineWidth=Math.max(2,sz*.045); x.strokeStyle='#000c'; x.fillStyle='#ff8f86';
+  x.font=`700 ${sz*.14}px system-ui`; x.textAlign='center'; x.textBaseline='alphabetic'; x.lineJoin='round'; x.lineWidth=Math.max(2,sz*.045); x.strokeStyle='#000c'; x.fillStyle='#ff8f86';
   g.spawns.forEach((i,n)=>{ const [px,py]=pos(i), t='ENTRADA '+(n+1); x.strokeText(t,px+sz/2,py+sz*.95,sz-2); x.fillText(t,px+sz/2,py+sz*.95,sz-2); });
   S.flash=S.flash.filter(f=>now-f.t<f.d);
   for(const f of S.flash){ if(now<f.t) continue; const a=1-(now-f.t)/f.d; x.globalAlpha=a*(f.all?.3:.6); x.fillStyle=f.col;
