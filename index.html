@@ -131,6 +131,10 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 #veu{position:fixed;inset:0;background:#0006;z-index:7}#veu[hidden]{display:none}
 #dice{position:fixed;top:50%;transform:translate(-50%,-50%);pointer-events:auto;z-index:8}
 #dice button{margin-top:8px;padding:8px 24px}
+.abates{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.abates div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.abates img{height:56px}.abates b{font-size:20px}.abates small{font-size:10px;color:var(--mut);text-align:center;overflow-wrap:anywhere;hyphens:auto;letter-spacing:-.2px}.total{text-align:center;font-size:18px}
+.conqs{display:flex;flex-direction:column;gap:8px}.conq{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;opacity:.55}
+.conq.ok{opacity:1;border-color:#ffd23a}.conq .med{font-size:26px}.conq b,.conq small{display:block}.conq small{color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -138,7 +142,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '4.7';
+const VERSAO = '4.8';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -663,6 +667,17 @@ const DICT_ROWS=[
 ['Sem ações para atacar.','No actions left to attack.','Sin acciones para atacar.','Plus d’action pour attaquer.','Nessuna azione per attaccare.','Keine Aktion zum Angreifen.','没有行动可用于攻击。','攻撃する行動がありません。'],
 ['Sem ações para usar.','No actions left to use it.','Sin acciones para usarlo.','Plus d’action pour l’utiliser.','Nessuna azione per usarlo.','Keine Aktion zum Benutzen.','没有行动可用于使用。','使う行動がありません。'],
 ['A vida já está cheia.','Health is already full.','La vida ya está llena.','La vie est déjà au maximum.','La vita è già piena.','Das Leben ist schon voll.','生命已满。','体力は満タンです。'],
+['Conquistas','Achievements','Logros','Succès','Obiettivi','Erfolge','成就','実績'],
+['Zumbis mortos','Zombies killed','Zombis eliminados','Zombies tués','Zombi uccisi','Getötete Zombies','击杀僵尸','撃破したゾンビ'],
+['Total','Total','Total','Total','Totale','Gesamt','总计','合計'],
+['Fases concluídas: {0}/{1}','Levels completed: {0}/{1}','Fases completadas: {0}/{1}','Niveaux réussis : {0}/{1}','Livelli completati: {0}/{1}','Geschaffte Level: {0}/{1}','已通关：{0}/{1}','クリア：{0}/{1}'],
+['Recorde: {0}','Best: {0}','Récord: {0}','Record : {0}','Record: {0}','Bestzeit: {0}','最佳：{0}','最速：{0}'],
+['{0} sobrevivente','{0} survivor','{0} superviviente','{0} survivant','{0} sopravvissuto','{0} Überlebender','{0}名幸存者','生存者{0}人'],
+['{0} sobreviventes','{0} survivors','{0} supervivientes','{0} survivants','{0} sopravvissuti','{0} Überlebende','{0}名幸存者','生存者{0}人'],
+['Ainda não concluída','Not completed yet','Aún sin completar','Pas encore réussi','Non ancora completato','Noch nicht geschafft','尚未通关','未クリア'],
+['Novo recorde!','New record!','¡Nuevo récord!','Nouveau record !','Nuovo record!','Neue Bestzeit!','新纪录！','新記録！'],
+['Salvo neste aparelho','Saved on this device','Guardado en este dispositivo','Enregistré sur cet appareil','Salvato su questo dispositivo','Auf diesem Gerät gespeichert','已保存在本设备','この端末に保存'],
+['Sincronizado com {0}','Synced with {0}','Sincronizado con {0}','Synchronisé avec {0}','Sincronizzato con {0}','Synchronisiert mit {0}','已与{0}同步','{0}と同期済み'],
 ['Continuar','Continue','Continuar','Continuer','Continua','Weiter','继续','続ける'],
 ['Susto!','Jump scare!','¡Susto!','Surprise !','Che paura!','Schreck!','吓！','びっくり！'],
 ['Um <b>{0}</b> saltou sobre <b>{1}</b> durante a busca.','A <b>{0}</b> leapt at <b>{1}</b> during the search.','Un <b>{0}</b> saltó sobre <b>{1}</b> durante la búsqueda.','Un <b>{0}</b> a bondi sur <b>{1}</b> pendant la fouille.','Un <b>{0}</b> è saltato addosso a <b>{1}</b> durante la ricerca.','Ein <b>{0}</b> sprang <b>{1}</b> beim Suchen an.','搜索时，一只<b>{0}</b>扑向了<b>{1}</b>。','探索中に<b>{0}</b>が<b>{1}</b>に飛びかかった。'],
@@ -951,7 +966,7 @@ function newGame(cfg){
   (L.supply||[]).forEach(p=>g.objs.push({c:at(p),taken:false,supply:true}));
   g.surv = cfg.team.map((t,i)=>{ const C=CHARS[t.char];
     const inv=new Array(SLOTS).fill(null); C.start.forEach((k,j)=>inv[j]=k);
-    const s={i,char:t.char,owner:t.owner||null,c:g.start,xp:0,hp:0,max:0,inv,skills:[C.blue],picked:{},ap:3,done:false,pend:[],used:{},kills:0};
+    const s={i,char:t.char,owner:t.owner||null,c:g.start,xp:0,hp:0,max:0,inv,skills:[C.blue],picked:{},ap:3,done:false,pend:[],used:{},kills:0,mortos:{}};
     s.max=s.hp=3+(C.blue==='duro'?1:0); return s; });
   if(!g.surv.some(s=>s.inv.some(k=>k && ITEMS[k].door))){
     const s=g.surv[0]; s.inv[s.inv.indexOf(null)]='peDeCabra'; }
@@ -1093,7 +1108,7 @@ function gainXp(g,s,n){
     if(l===1) s.ap++; }
 }
 function killZ(g,z,s){
-  g.zombies.splice(g.zombies.indexOf(z),1); g.kills++; if(s){ s.kills++; gainXp(g,s,ZTYPES[z.t].xp); }
+  g.zombies.splice(g.zombies.indexOf(z),1); g.kills++; if(s){ s.kills++; s.mortos[z.t]=(s.mortos[z.t]||0)+1; gainXp(g,s,ZTYPES[z.t].xp); }
   if(z.t==='a') g.bossKills++; fx(g,{k:'kill',c:z.c,t:z.t});
 }
 /* escolha de habilidade pendente (laranja/vermelho) */
@@ -1948,9 +1963,9 @@ function menu(){
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
   <div class="stack">${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
-  <button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button>${volHTML()}<p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
+  <button id="ach">🏆 ${T('Conquistas')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button>${volHTML()}<p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createRoom); on('join',joinScreen); on('how',()=>openTutorial());
-  on('lang',languageMenu); volBind();
+  on('lang',languageMenu); on('ach',achievements); volBind();
 }
 function languageMenu(){
   modal(`<h2>${T('Idioma')}</h2><div class="langs">${LANGS.map((l,i)=>`<button class="${l[0]===LANG?'pri':''}" data-x="${i}" lang="${l[2]}">${FLAGS[l[0]]} ${l[1]}</button>`).join('')}</div><button data-x="${LANGS.length}">${T('Voltar')}</button>`,
@@ -1991,12 +2006,12 @@ const fmtTime = ms => { const t=Math.round(ms/1000), h=(t/3600)|0, mn=((t/60)|0)
 function startGame(cfg,acts,ms){
   const me=S?.me||null, same=S?.clock&&S.cfg?.seed===cfg.seed&&acts;
   const clock=same?S.clock:{base:ms||0,t0:Date.now()};
-  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],cam:{follow:true},invOpen:null,novo:null,pick:null,ask:null,shownEnd:false,clock,dur:null};
+  S={...(S||{}),cfg,acts:[],g:newGame(cfg),me,sel:0,slot:null,swap:false,give:false,vis:new Map(),flash:[],ghosts:[],cam:{follow:true},invOpen:null,novo:null,pick:null,ask:null,shownEnd:false,clock,dur:null,registrado:false,recorde:false};
   (acts||[]).forEach(a=>{ apply(S.g,a); S.acts.push(a); }); S.g.fx=[];
   S.sel=activeOf(S.g)?.i||0; S.turnOf=S.sel;
   buildGameUI();
   if(!acts) modal(`<h2>${esc(LEVELS[cfg.level].name)}</h2><p>${esc(LEVELS[cfg.level].brief)}</p><p style="color:var(--mut)">${T('Saída em verde. Zumbis surgem nas zonas vermelhas.')}</p><button class="pri" data-x="0">${T('Vamos')}</button>`,[closeModal]);
-  persist(); if(acts) idle();
+  persist(); if(acts){ registrar(); idle(); }
 }
 function resume(save){ S=null; startGame(save.cfg,save.acts,save.ms); }
 function persist(){ if(!S||S.net) return; if(S.g.over) store.set('save14',null); else store.set('save14',{cfg:S.cfg,acts:S.acts,ms:played()}); }
@@ -2024,7 +2039,7 @@ function after(){
   const cur=activeOf(g);
   if(cur){ if(S.turnOf!==cur.i){ if(S.net&&mine(cur)) sfx('loot'); S.turnOf=cur.i; S.slot=null; if(S.invOpen!=null){ S.invOpen=null; S.pick=null; closeModal(); } } S.sel=cur.i; }
   if(S.slot!=null && !g.surv[S.sel].inv[S.slot]) S.slot=null;
-  persist(); render(); idle();
+  persist(); registrar(); render(); idle();
 }
 function effect(e,wait){
   const now=performance.now();
@@ -2141,7 +2156,7 @@ function modal(html,fns){ closeModal(); modalEl=document.createElement('div'); m
   modalEl.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>fns[+b.dataset.x]()); app.appendChild(modalEl); }
 function closeModal(){ modalEl?.remove(); modalEl=null; if(S) S.ask=null; }
 function pauseMenu(){
-  const fns=[closeModal, null, ()=>{ closeModal(); menu(); }];
+  const fns=[closeModal, null, ()=>{ persist(); closeModal(); menu(); }];
   let extra='';
   if(S.net&&S.net.host){ extra='<button data-x="3">'+T('Assumir sobreviventes dos parceiros')+'</button>';
     fns[3]=()=>{ closeModal(); [...new Set(S.g.surv.map(s=>s.owner))].filter(o=>o!==S.me).forEach(o=>commit({t:'takeover',from:o,to:S.me})); }; }
@@ -2254,11 +2269,11 @@ function invScreen(){
   on('ivOk',()=>{ const end=myTurn(s)&&s.ap===0; S.novo=null; S.invOpen=null; S.pick=null; closeModal(); if(end) act({t:'end',s:s.i}); else render(); });
 }
 function endScreen(){
-  if(S.shownEnd) return; S.shownEnd=true; S.dur??=played(); // congela no fim da partida
+  registrar(); if(S.shownEnd) return; S.shownEnd=true; S.dur??=played(); // congela no fim da partida
   const g=S.g, win=g.over==='win', last=g.level===9;
   const host=!S.net||S.net.host;
   setTimeout(()=>{ if(!S||S.g!==g) return;
-    modal(`<h2>${T(win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram')}</h2><p class="tempo">⏱️ ${T('Tempo de jogo')}: <b>${fmtTime(S.dur)}</b></p><p>${T('{0} turnos · {1} zumbis abatidos',g.turn,g.kills)}</p>
+    modal(`<h2>${T(win?(last?'Humanidade salva!':'Fase concluída'):'Vocês caíram')}</h2><p class="tempo">⏱️ ${T('Tempo de jogo')}: <b>${fmtTime(S.dur)}</b>${S.recorde?`<br><b>🏆 ${T('Novo recorde!')}</b>`:''}</p><p>${T('{0} turnos · {1} zumbis abatidos',g.turn,g.kills)}</p>
     <p>${g.surv.map(s=>T('{0}: {1} abates, {2} XP',CHARS[s.char].n,s.kills,s.xp)+(s.hp<=0?' 💀':'')).join('<br>')}</p>
     ${host?`<button class="pri" data-x="0">${T(win&&!last?'Próxima fase':'Jogar de novo')}</button>`:`<p>${T('Aguardando o anfitrião.')}</p>`}<button data-x="1">${T('Menu')}</button>`,
     [()=>{ const cfg={...S.cfg,level:win&&!last?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true}; closeModal();
@@ -2457,6 +2472,101 @@ function boardInput(cv){
 function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSize(S.g,cv.clientWidth,cv.clientHeight),Math.min(90,z)); }
 function label(x,t,px,py,s,col,max){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py,max); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
+
+/* Perfil do jogador: conquistas, recordes de tempo e zumbis abatidos.
+   Sempre salva no aparelho. Quem empacotar o jogo (App Store, Google Play, Steam) liga a conta assim:
+
+     Perfil.conectar({
+       nome: 'Game Center',            // aparece na tela de Conquistas
+       usuario: 'id-do-jogador',       // para não misturar contas diferentes no mesmo aparelho
+       load: async () => textoOuNull,  // lê o save da nuvem (iCloud, Play Games, Steam Cloud)
+       save: async texto => {},        // grava o save na nuvem
+       unlock: async id => {},         // opcional: conquista da plataforma ('fase_1' ... 'fase_10')
+     });
+
+   Sem login, nada muda: fica tudo só no aparelho. */
+const Perfil=(()=>{
+  const TIPOS=['w','r','b','a'];
+  let conta=null, fila=Promise.resolve();
+  const num=v=>Number.isFinite(v)&&v>0?v:0;
+  const conta0=()=>({w:0,r:0,b:0,a:0});
+  /* aceita qualquer coisa (save antigo ou corrompido) e devolve um perfil válido */
+  function limpar(p){
+    const r={v:1,dono:typeof p?.dono==='string'?p.dono:null,aparelho:typeof p?.aparelho==='string'?p.aparelho:null,fases:{},abates:{},partidas:[]};
+    for(const [k,f] of Object.entries(p?.fases||{})) if(LEVELS[k]&&num(f?.ms)) r.fases[k]={ms:f.ms,sobreviventes:num(f.sobreviventes),quando:num(f.quando)};
+    for(const [k,a] of Object.entries(p?.abates||{})){ r.abates[k]=conta0(); TIPOS.forEach(t=>r.abates[k][t]=num(a?.[t])); }
+    if(Array.isArray(p?.partidas)) r.partidas=p.partidas.filter(x=>x&&x.id&&x.visto).slice(-8);
+    return r;
+  }
+  /* junta dois perfis sem perder nem contar em dobro: menor tempo por fase, e cada aparelho tem o seu contador */
+  function juntar(a,b){
+    const r=limpar(a), o=limpar(b);
+    for(const [k,f] of Object.entries(o.fases)) if(!r.fases[k]||f.ms<r.fases[k].ms) r.fases[k]=f;
+    for(const [k,v] of Object.entries(o.abates)){ const m=r.abates[k]||(r.abates[k]=conta0()); TIPOS.forEach(t=>m[t]=Math.max(m[t],v[t])); }
+    return r;
+  }
+  let dados=limpar(store.get('perfil',null));
+  dados.aparelho=dados.aparelho||Math.random().toString(36).slice(2,10);
+  function salvar(){
+    store.set('perfil',dados);
+    if(!conta) return;
+    const c=conta, texto=JSON.stringify({v:1,fases:dados.fases,abates:dados.abates});
+    fila=fila.then(()=>c.save(texto)).catch(()=>{}); // sem internet: o aparelho guarda e envia na próxima
+  }
+  async function conectar(c){
+    let nuvem=null;
+    try{ const t=await c.load(); nuvem=t?JSON.parse(t):null; }catch(e){ return false; } // não grava por cima do que não conseguiu ler
+    const outro=dados.dono&&c.usuario&&dados.dono!==c.usuario; // outra conta: não herda o progresso da anterior
+    const base=outro?limpar({aparelho:dados.aparelho}):dados;
+    dados=nuvem?juntar(base,nuvem):base; conta=c; dados.dono=c.usuario||null; salvar();
+    Object.keys(dados.fases).forEach(k=>desbloquear(+k));
+    return true;
+  }
+  function desbloquear(fase){ try{ conta?.unlock?.('fase_'+(fase+1))?.catch?.(()=>{}); }catch(e){} }
+  /* soma os abates dos meus sobreviventes; guarda o que já contou para não repetir ao recarregar a partida */
+  function contar(id,surv,meu){
+    let p=dados.partidas.find(x=>x.id===id);
+    if(!p){ p={id,visto:{}}; dados.partidas.push(p); dados.partidas=dados.partidas.slice(-8); }
+    const total=dados.abates[dados.aparelho]||(dados.abates[dados.aparelho]=conta0()); let mudou=false;
+    for(const s of surv){ const v=p.visto[s.i]||(p.visto[s.i]=conta0());
+      for(const t of TIPOS){ const n=s.mortos[t]||0; if(n<=v[t]) continue;
+        if(meu(s)) total[t]+=n-v[t]; // o de outro jogador só é marcado como visto
+        v[t]=n; mudou=true; } }
+    if(mudou) salvar();
+  }
+  /* devolve true se bateu um recorde que já existia */
+  function concluir(fase,ms,sobreviventes){
+    const antes=dados.fases[fase];
+    if(!antes||ms<antes.ms){ dados.fases[fase]={ms,sobreviventes,quando:Date.now()}; salvar(); }
+    desbloquear(fase);
+    return !!antes&&ms<antes.ms;
+  }
+  function abates(){ const r=conta0(); Object.values(dados.abates).forEach(a=>TIPOS.forEach(t=>r[t]+=a[t])); r.total=TIPOS.reduce((n,t)=>n+r[t],0); return r; }
+  return { conectar, contar, concluir, abates, recorde:f=>dados.fases[f]||null, conta:()=>conta?.nome||null };
+})();
+/* a casca nativa pode definir window.QM_CONTA antes de o jogo abrir */
+if(window.QM_CONTA) Perfil.conectar(window.QM_CONTA);
+
+/* chamado a cada mudança na partida */
+function registrar(){
+  const g=S?.g; if(!g) return;
+  Perfil.contar(S.cfg.seed+':'+S.cfg.level,g.surv,mine);
+  if(g.over==='win'&&!S.registrado){ S.registrado=true; S.dur??=played(); S.recorde=Perfil.concluir(g.level,S.dur,g.surv.length); }
+}
+
+/* ---------- tela de conquistas ---------- */
+function achievements(){
+  const feitas=LEVELS.filter((L,i)=>Perfil.recorde(i)).length, a=Perfil.abates(), conta=Perfil.conta();
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Conquistas')}</h2></div>
+  <h3>${T('Zumbis mortos')}</h3>
+  <div class="abates">${['w','r','b','a'].map(t=>`<div><img alt="" src="${fig(t)}"><b>${a[t]}</b><small>${ZTYPES[t].n}</small></div>`).join('')}</div>
+  <p class="total">${T('Total')}: <b>${a.total}</b></p>
+  <h3>${T('Fases concluídas: {0}/{1}',feitas,LEVELS.length)}</h3>
+  <div class="conqs">${LEVELS.map((L,i)=>{ const r=Perfil.recorde(i);
+    return `<div class="conq ${r?'ok':''}"><span class="med">${r?'🏆':'🔒'}</span><div><b>${i+1}. ${L.name}</b><small>${r?`⏱️ ${T('Recorde: {0}',fmtTime(r.ms))} · ${T(r.sobreviventes===1?'{0} sobrevivente':'{0} sobreviventes',r.sobreviventes)}`:T('Ainda não concluída')}</small></div></div>`; }).join('')}</div>
+  <p class="msg">${conta?T('Sincronizado com {0}',esc(conta)):T('Salvo neste aparelho')}</p>`);
+  on('bk',menu);
+}
 
 /* Tutorial ilustrado (primeira visita e botão "?" na partida): desenhos com a própria arte do jogo e pouco texto. */
 const TW=320, TH=200;
