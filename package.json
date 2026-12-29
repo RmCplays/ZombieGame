@@ -1,0 +1,9 @@
+{
+  "name": "quarteirao-morto",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node test/rules.js && node test/corredor.js && node test/bando.js && node test/ordem.js && node test/maps.js"
+  },
+  "devDependencies": { "playwright": "*" }
+}

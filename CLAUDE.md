@@ -1,0 +1,49 @@
+# Quarteirão Morto
+
+Jogo tático cooperativo de zumbis em turnos (HTML, canvas, JS puro), solo e multiplayer por código de sala.
+No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`, raiz). O link nunca muda.
+
+## Como trabalhar com o autor
+- Responda em português do Brasil, curto e direto; ele costuma ler pelo celular.
+- Cada atualização publicada sobe a versão em `src/data.js` (`VERSAO`): 0.1.62, 0.1.63, 0.1.64...
+- Ele espera que a atualização pronta vá para a `main`, que publica sozinha. Se a sessão só permitir outra branch, abra o PR e avise que o jogo só muda depois do merge.
+- Se um erro relatado não puder ser reproduzido, diga isso.
+
+## Fluxo de uma atualização
+1. Edite `src/` (nunca `index.html` nem `sw.js` da raiz: são gerados).
+2. Suba `VERSAO`, rode `python3 build.py`.
+3. `npm test` (cerca de 2 min) e os testes de tela ligados à mudança.
+4. `node tools/faltam.js` deve sair vazio (textos sem tradução).
+5. Commit de `src/` junto com `index.html` e `sw.js`; push para `main`.
+
+## Arquitetura
+`build.py` junta os arquivos de `src/` num só `<script>`, nesta ordem: data, i18n, engine, net, mini, art, ui, voz, profile, tutorial, music, lobby. Os nomes de topo dividem o mesmo escopo e não podem se repetir.
+
+- `engine.js`: regras, sem DOM e determinístico (sorteio com semente). Todos os aparelhos refazem a partida a partir da lista de ações: nada de `Math.random`, `Date` ou estado de tela aqui.
+- Mudança de regra que altere partidas em andamento fica atrás de `cfg.regra` (hoje `regra:3` nos jogos novos).
+- `lobby.js`: salas. O anfitrião ordena as ações; há reconexão, troca de anfitrião, espectador e expulsão. Prazos em `TEMPOS` (`volta` = 60 s para reconectar).
+- `net.js`: transporte (PeerJS no site). Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
+- `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos sintetizados. `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
+- Textos: `T('texto em português', ...)` com linha em `DICT_ROWS` (`src/i18n.js`), ordem pt, en, es, fr, it, de, zh, ja.
+- Gravação local usa o prefixo `qm_`; partida salva em `save15`. Mudou o formato, mude a chave.
+
+## Regras já decididas (não alterar sem pedido)
+- Turnos sempre um sobrevivente por vez; a ordem avança 1 a cada rodada. 3 ações por padrão.
+- Não se sai de casa com zumbi. Cada dado com sucesso atinge um zumbi; danos não se somam.
+- Lerdo: vida 1, dano 1, 1 ativação. Corredor: 1, 1, 2 ativações. Tanque: 2, 2, 1. Abominação: 3, 2, 1.
+- Alvo por zona: abominação > tanque > lerdo > corredor.
+- Zumbis surgem em bandos de 2 ou mais, ou nenhum. Sempre há entrada entre os jogadores e o objetivo. O jogo deve ser difícil.
+- Procurar: só em interiores, 1 vez por casa em cada turno, custa 1 ação e permite reorganizar o inventário de graça.
+- XP: 1 por abate, 5 por abominação ou objetivo. Abates e catálogo só contam em fase vencida.
+- Avisos aparecem um de cada vez, em fila.
+- Nome, arte e personagens são originais: não usar os de jogos de tabuleiro existentes.
+
+## Testes
+Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
+- Regras: `rules`, `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
+- Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`.
+- Telas: `browser` (cerca de 5 min, rode sozinho), `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`.
+- Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.
+
+## Próximos passos possíveis
+Login Apple, Google e Steam (`Perfil.conectar` em `profile.js` já está preparado), empacotar para as lojas e Steam, servidor PeerJS/TURN próprio. Detalhes no `README.md`.
