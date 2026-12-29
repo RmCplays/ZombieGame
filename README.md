@@ -12,9 +12,13 @@ Jogar: https://rmcplays.github.io/ZombieGame/ (ou abra `index.html`). Gerar de n
 - `src/music.js` — trilha ambiente original, gerada em tempo real
 - `src/net.js` — multiplayer (sala do claude.ai ou PeerJS)
 
-## Adaptações em relação às regras de referência
-XP em 5/12/24 (fases curtas); ordem livre entre sobreviventes; reorganizar custa 1 ação; a regra
+## Regras do jogo
+As regras decididas estão no `CLAUDE.md`. Níveis em 5/12/24 XP (fases curtas); reorganizar custa 1 ação; a regra
 "uma morte perde a fase" é opcional; zumbis se dividem entre caminhos empatados.
+
+## Regra 4 (0.1.66)
+Zumbis, níveis, habilidades e baralho com nomes e números próprios. Partidas começadas antes seguem com as regras delas:
+`DECK3` e as escolhas `orange`/`red` em `src/data.js` existem só para isso.
 
 ## Caminho para as lojas
 1. **Web**: já publicado no GitHub Pages, com multiplayer por PeerJS.
@@ -31,7 +35,7 @@ Cada fase em `src/data.js` tem planta (`map`), paredes internas (`walls`) e a pa
 `src/mini.js` monta modelos 3D low-poly (sobreviventes, zumbis, itens e veículos) e desenha cada um uma vez num sprite. Arma nova: acrescente em `ITEM3D` com a mesma chave de `ITEMS`. Veículos em `deco` bloqueiam movimento, mas não a linha de tiro.
 
 ## Baralho de busca (4.1)
-`DECK` segue as proporções das 45 cartas de equipamento da 2ª edição de referência, com `susto` (surge um zumbi). Ao acabar, o baralho é remontado sem as cartas que o grupo carrega.
+`DECK` tem 60 cartas em proporções próprias, com `susto` (surge um zumbi). Ao acabar, o baralho é remontado sem as cartas que o grupo carrega.
 
 ## Conquistas e conta do jogador (4.8)
 `src/profile.js` guarda recordes por fase e abates por tipo de zumbi no aparelho (`localStorage`, chave `qm_perfil`).

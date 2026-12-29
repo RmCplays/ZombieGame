@@ -31,10 +31,10 @@ const TUTORIAL=[
  {t:'Encurralado', p:'Com zumbi na sua casa, você <b>não sai</b>. Elimine todos primeiro.', d(x){
    tRect(x,95,35,130,120,'#4a2a26','#e0453a'); drawSurv(x,135,105,24,2); drawZombie(x,185,80,28,'w',0);
    tArrow(x,95,95,50,95,'#666'); tx(x,'✖',62,95,34,'#e0453a'); tx(x,'🔒',160,178,24); }},
- {t:'Os zumbis', p:'❤ vida · 💥 dano. Abominação: granada, Molotov ou dano 3.', d(x){
-   [['w','Lerdo',1,1],['r','Corredor',1,1],['b','Tanque',2,2],['a','Abominação',3,2]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
+ {t:'Os zumbis', p:'❤ vida · 💥 dano. O Ligeiro anda 2x, mas só morde 1x. Colosso: granada, Molotov ou dano 3.', d(x){
+   [['w','Lerdo',1,1],['r','Ligeiro',1,1],['b','Parrudo',2,2],['a','Colosso',3,3]].forEach(([t,n,hp,dm],i)=>{ const cx=40+i*80;
      drawZombie(x,cx,70,t==='a'?32:t==='b'?28:23,t,1); tx(x,n,cx,125,12,null,76); tx(x,'❤'.repeat(hp),cx,148,13,'#e0453a'); tx(x,'💥'.repeat(dm),cx,170,12); });
-   tx(x,'age 2x',120,192,11,'#ffd23a',76); }},
+   tx(x,'anda 2x',120,192,11,'#ffd23a',76); }},
  {t:'De onde eles vêm', p:'Ao fim de cada rodada surgem zumbis nas casas <b>vermelhas</b>. Eles seguem quem veem; sem ver, seguem o <b>barulho</b>. Longe e sem ouvir nada, <b>ficam esperando</b>.', d(x){
    tRect(x,24,55,66,66,'#4a2320','#e0453a'); tx(x,T('ENTRADA {0}',1),57,100,12,'#ff8f86',62); tArrow(x,98,88,128,88,'#e0453a'); drawZombie(x,158,86,25,'w',0); tArrow(x,188,88,226,88,'#e0453a');
    drawSurv(x,262,88,24,1); tx(x,'💥',288,55,24); tx(x,'surge',57,145,13,null,90); tx(x,'persegue',158,145,13,null,95); tx(x,'📢 tiros atraem',262,145,13,null,112); tx(x,'🔫 🪚 🔨 fazem barulho',160,182,13,'#98a098'); }},
@@ -47,14 +47,14 @@ const TUTORIAL=[
  {t:'Ler um item', p:'No 🎒 Inventário, cada item mostra estes números.', d(x){
    tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 '+ITEMS.besta.n,160,30,17,null,170); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
    [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(T(b),150,y,165); }); }},
- {t:'Cuidado no tiro', p:'Errar numa casa com aliado <b>acerta o aliado</b>. Ordem dos alvos: Abominação, Tanque, Lerdo, Corredor. Sem dano suficiente, o primeiro aguenta tudo.', d(x){
+ {t:'Cuidado no tiro', p:'Errar numa casa com aliado <b>acerta o aliado</b>. Ordem dos alvos: Colosso, Parrudo, Lerdo, Ligeiro. Sem dano suficiente, o primeiro aguenta tudo.', d(x){
    drawSurv(x,40,80,20,7); tArrow(x,66,80,150,80,'#e0453a'); tRect(x,160,40,140,85,'#4a2a26','#e0453a'); drawSurv(x,195,82,20,0); drawZombie(x,255,80,25,'w',0); tx(x,'💥',195,55,24);
    [['a',48,20],['b',122,22],['w',196,19],['r',270,20]].forEach(([t,a,r])=>drawZombie(x,a,162,r,t,t==='r'?1:0)); [85,159,233].forEach(a=>tx(x,'›',a,162,26)); }},
  {t:'Olhando o mapa', p:'Arraste para olhar em volta, use dois dedos para aproximar e toque em 🗺️ para ver tudo.', d(x){
    tGrid(x,60,30,5,4,40); drawSurv(x,160,108,16,4); tx(x,'👆',95,120,34); tArrow(x,95,90,95,50,'#57c26b'); tx(x,'🤏',225,120,34); tx(x,'🗺️',292,45,30); }},
- {t:'Experiência', p:'Cada zumbi dá <b>1 XP</b>; Abominação e objetivo dão <b>5 XP</b>. Quanto mais forte o grupo, mais zumbis.', d(x){
-   [['Azul','#5aa0e8','início'],['Amarelo','#f1cf3c','+1 ação'],['Laranja','#ff912e','habilidade'],['Verm.','#ef4a3d','habilidade']].forEach(([n,c,g],i)=>{
-     const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
+ {t:'Experiência', p:'Cada zumbi dá <b>1 XP</b>; Colosso e objetivo dão <b>5 XP</b>. Quanto mais forte o grupo, mais zumbis.', d(x){
+   ['início','habilidade','+1 ação','habilidade'].forEach((g,i)=>{ const c=LEVEL_COLORS[i];
+     const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); label(x,LEVEL_NAMES[i],a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
  {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
    ['Jogar sozinho','Criar sala','Entrar com código'].forEach((n,i)=>{ const a=14+i*100; tRect(x,a,14,92,130,'#ecdfc0','#8b6b43'); tRect(x,a+5,19,82,90,'#33271c');

@@ -13,7 +13,7 @@ const {chromium}=require('./pw');
   ok('volumes mudam na hora', await p.evaluate(()=>volMus===25&&volSfx===40&&$('vm').nextElementSibling.textContent==='25%'));
   await p.click('.modal [data-x="0"]'); ok('volta ao menu', !(await p.$('.modal'))&&!!(await p.$('#solo')));
   await abre(); await p.click('#cfg'); ok('volumes gravados', await p.evaluate(()=>$('vm').value==='25'&&$('vs').value==='40')); await p.click('.modal [data-x="0"]');
-  await p.evaluate(()=>startGame({level:0,seed:7,regra:3,team:[0,1,4,5].map(c=>({char:c,owner:null}))})); await p.click('.modal [data-x="0"]');
+  await p.evaluate(()=>startGame({level:0,seed:7,regra:4,team:[0,1,4,5].map(c=>({char:c,owner:null}))})); await p.click('.modal [data-x="0"]');
   await p.click('#back'); ok('pausa sem controles de som', !(await p.$('.vol'))); await foto('pausa');
   await p.click('.modal [data-x="1"]'); await muda('vs',0); ok('abre pela pausa e muda o volume', await p.evaluate(()=>volSfx===0));
   await p.click('.modal [data-x="0"]'); ok('volta para a pausa', !!(await p.$('.modal [data-x="2"]')));

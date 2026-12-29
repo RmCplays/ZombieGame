@@ -5,7 +5,7 @@ eval(src+`
 const g=newGame({level:0,seed:3,team:[{char:0},{char:6}]});
 const [rafa,bia]=g.surv, n=neighbors(g,g.start)[0];
 g.zombies=[{id:901,t:'w',c:g.start},{id:902,t:'w',c:g.start}];
-console.log('preso com zumbi:', apply(g,{t:'move',s:0,c:n})===false, '| Escorregadio sai:', (apply(g,{t:'end',s:0}), apply(g,{t:'move',s:1,c:n}))); g.surv[0].done=false; g.surv[0].ap=3;
+console.log('preso com zumbi:', apply(g,{t:'move',s:0,c:n})===false, '| Sai de fininho sai:', (apply(g,{t:'end',s:0}), apply(g,{t:'move',s:1,c:n}))); g.surv[0].done=false; g.surv[0].ap=3;
 for(const [dados,esperado] of [[[2,1],2],[[1,1],1]]){ g.zombies=[{id:1,t:'w',c:g.start},{id:2,t:'w',c:g.start}]; rafa.kills=0;
   console.log(dados[0]+' acertos com dano '+dados[1]+' em 2 lerdos -> mortos', resolveHits(g,rafa,g.start,dados[0],dados[1],true), 'esperado', dados[0]===2?2:1); }
 g.zombies=[]; console.log('sai depois de limpar:', apply(g,{t:'move',s:0,c:n}));
@@ -26,9 +26,9 @@ apply(q,{t:'end',s:0}); q.zombies=[]; console.log('outro procura na mesma local:
 s.done=false; s.pend=[]; q.surv[1].done=true;
 s.inv[0]='faca'; console.log('faca não veste:', apply(q,{t:'swap',s:0,i:0,j:8})===false, '| 9 espaços:', s.inv.length===9);
 s.inv[8]='colete'; const hp=s.hp; hurt(q,s,'x',2); console.log('colete absorve 1:', s.hp===hp-1 && !s.inv[8]); s.hp=3; s.ap=3; s.c=sala; const local=sala;
-q.zombies=[{id:1,t:'a',c:local}]; console.log('abominação x dano 2:', resolveHits(q,s,local,3,2,true)===0, '| dano 3:', resolveHits(q,s,local,1,3,true)===1);
-q.zombies=[{id:2,t:'a',c:local}]; s.hp=3; s.inv[0]='granada'; s.ap=3; s.done=false; apply(q,{t:'throw',s:0,slot:0,c:local}); console.log('granada mata abominação:', q.zombies.every(z=>z.t!=='a'));
-const t=newGame({level:0,seed:6,team:[{char:0},{char:6}]}); t.zombies=[{id:1,t:'b',c:t.start}]; hurt(t,t.surv[0],'x',ZTYPES.b.dmg); console.log('tanque tira 2:', t.surv[0].hp===1);
+q.zombies=[{id:1,t:'a',c:local}]; console.log('colosso x dano 2:', resolveHits(q,s,local,3,2,true)===0, '| dano 3:', resolveHits(q,s,local,1,3,true)===1);
+q.zombies=[{id:2,t:'a',c:local}]; s.hp=3; s.inv[0]='granada'; s.ap=3; s.done=false; apply(q,{t:'throw',s:0,slot:0,c:local}); console.log('granada mata colosso:', q.zombies.every(z=>z.t!=='a'));
+const t=newGame({level:0,seed:6,team:[{char:0},{char:6}]}); t.zombies=[{id:1,t:'b',c:t.start}]; hurt(t,t.surv[0],'x',ZTYPES.b.dmg); console.log('parrudo tira 2:', t.surv[0].hp===1);
 `);
 
 // turno novo libera a busca na mesma casa

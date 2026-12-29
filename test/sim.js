@@ -14,7 +14,7 @@ LEVELS.forEach((L,i)=>{ const g=parseMap(L);
 function bot(g){
   let guard=0;
   while(!g.over && guard++<4000){
-    const s=alive(g).find(s=>!s.done); if(!s){ console.log('sem ativo'); break; }
+    const s=activeOf(g); if(!s){ console.log("sem ativo"); break; }
     if(s.pend.length){ apply(g,{t:'discard',s:s.i,i:-1}); continue; }
     const p=pendingSkill(s); if(p){ apply(g,{t:'skill',s:s.i,k:p.opts[0]}); continue; }
     let ok=false;
@@ -37,7 +37,7 @@ function bot(g){
   return g;
 }
 for(let l=0;l<10;l++){ let w=0,lose=0,stall=0,turns=0,kills=0; const N=+process.env.N||50;
-  for(let i=0;i<N;i++){ const g=bot(newGame({level:l,seed:i*977+l,team:[0,1,2,5].map(c=>({char:c}))}));
+  for(let i=0;i<N;i++){ const g=bot(newGame({level:l,seed:i*977+l,regra:+(process.env.REGRA||4),team:[0,1,2,5].map(c=>({char:c}))}));
     g.over==='win'?w++:g.over==='lose'?lose++:stall++; turns+=g.turn; kills+=g.kills; }
   console.log('fase',l+1,'vit',w,'der',lose,'travou',stall,'turnos',(turns/N).toFixed(1),'mortes-z',(kills/N).toFixed(0)); }
 `);

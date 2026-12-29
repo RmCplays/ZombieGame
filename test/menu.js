@@ -4,7 +4,7 @@ const {chromium}=require('./pw');
   const b=await chromium.launch(), erros=[], ok=(n,v)=>{ if(!v) console.log('FALHOU',n); else if(!n.includes('/')) console.log('ok',n); };
   const abre=async(vp,l,cheio)=>{ const p=await b.newPage({viewport:vp}); p.on('pageerror',e=>erros.push(l+' '+e.message));
     await p.addInitScript(([l,cheio])=>{ localStorage.setItem('qm_tutVisto','1'); localStorage.setItem('qm_lang',JSON.stringify(l));
-      if(cheio){ localStorage.setItem('qm_sala',JSON.stringify({code:'ABCDE',me:'x',name:'Rod',ts:Date.now()})); localStorage.setItem('qm_save15',JSON.stringify({cfg:{level:9,seed:7,regra:3,team:[{char:0,owner:null}]},acts:[],ms:0})); } },[l,cheio]);
+      if(cheio){ localStorage.setItem('qm_sala',JSON.stringify({code:'ABCDE',me:'x',name:'Rod',ts:Date.now()})); localStorage.setItem('qm_save15',JSON.stringify({cfg:{level:9,seed:7,regra:4,team:[{char:0,owner:null}]},acts:[],ms:0})); } },[l,cheio]);
     await p.goto('file://'+__dirname+'/../index.html'); await p.waitForTimeout(200); await p.evaluate(()=>document.getElementById('splash')?.remove()); return p; };
   for(const [w,h] of [[320,568],[375,667],[390,760],[740,360],[1280,720]]) for(const l of ['pt','en','es','fr','it','de','zh','ja']) for(const cheio of [false,true]){
     const p=await abre({width:w,height:h},l,cheio), n=[w+'x'+h,l,cheio?'cheio':'novo'].join('/');

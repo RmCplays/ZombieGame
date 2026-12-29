@@ -23,11 +23,11 @@ function confere(g,onde){
     if(s.inv.length!==SLOTS) falha('inventário mudou de tamanho',onde); s.inv.forEach((k,j)=>{ if(k&&!ITEMS[k]) falha('item inválido',onde); if(!fits(k,j)) falha('item errado na armadura',onde); });
     if(g.cells[s.c].block) falha('sobrevivente em obstáculo',onde); }
   for(const z of g.zombies) if(g.cells[z.c].block) falha('zumbi em obstáculo',onde+' '+z.t);
-  for(const t of Object.keys(ZTYPES)) if(countZ(g,t)>ZTYPES[t].max+(t==='w'?DECK.susto:0)) falha('zumbis acima do limite',onde);
+  for(const t of Object.keys(ZTYPES)) if(countZ(g,t)>ZTYPES[t].max+(t==='w'?Math.max(DECK.susto,DECK3.susto):0)) falha('zumbis acima do limite',onde);
 }
 let atacaram=0; let partidas=0, fim={win:0,lose:0,aberta:0}, passos=0;
 for(let n=0;n<600;n++){ const level=n%10, qtd=1+r(6), ids=[0,1,2,3,4,5,6,7].sort(()=>r(3)-1).slice(0,qtd);
-  const cfg={level,seed:n+1,pausa:n%2===0,regra:3,classic:n%7===0,team:ids.map(c=>({char:c}))}; const g=newGame(cfg), feitas=[]; partidas++;
+  const cfg={level,seed:n+1,pausa:n%2===0,regra:n%4===3?3:4,classic:n%7===0,team:ids.map(c=>({char:c}))}; const g=newGame(cfg), feitas=[]; partidas++;
   for(let p=0;p<700&&!g.over;p++){ const l=acoes(g); let ok=false;
     for(let t=0;t<60&&!ok;t++){ const a=l[r(l.length)]; const casas=a&&a.t==='phase'?[...new Set(g.zombies.filter(z=>sIn(g,z.c).length).map(z=>z.c))].map(c=>({c,z:g.zombies.filter(z=>z.c===c).length,quem:sIn(g,c)})):[]; if(a&&apply(g,a)){ for(const k of casas){ if(g.over||k.quem.some(o=>o.hp<=0)) continue; atacaram+=k.z; if(g.fx.filter(e=>e.k==='bite'&&e.c===k.c).length<k.z) falha('zumbi na casa não atacou','seed '+(n+1)); } ok=true; feitas.push(a); } }
     if(!ok){ const s=activeOf(g); if(s&&apply(g,{t:'end',s:s.i})){ feitas.push({t:'end',s:s.i}); ok=true; } }

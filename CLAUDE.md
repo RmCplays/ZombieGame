@@ -20,7 +20,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 `build.py` junta os arquivos de `src/` num só `<script>`, nesta ordem: data, i18n, engine, net, mini, art, ui, sons, voz, profile, tutorial, music, lobby. Os nomes de topo dividem o mesmo escopo e não podem se repetir.
 
 - `engine.js`: regras, sem DOM e determinístico (sorteio com semente). Todos os aparelhos refazem a partida a partir da lista de ações: nada de `Math.random`, `Date` ou estado de tela aqui.
-- Mudança de regra que altere partidas em andamento fica atrás de `cfg.regra` (hoje `regra:3` nos jogos novos).
+- Mudança de regra que altere partidas em andamento fica atrás de `cfg.regra` (hoje `regra:4` nos jogos novos).
 - `lobby.js`: salas. O anfitrião ordena as ações; há reconexão, troca de anfitrião, espectador e expulsão. Prazos em `TEMPOS` (`volta` = 60 s para reconectar).
 - `net.js`: transporte (PeerJS no site). Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
 - `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos; toca a gravação de `sons.js` se houver e, senão, sintetiza. `sons.js` é gerado por `tools/sons.py` (não editar à mão). `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
@@ -30,17 +30,19 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 ## Regras já decididas (não alterar sem pedido)
 - Turnos sempre um sobrevivente por vez; a ordem avança 1 a cada rodada. 3 ações por padrão.
 - Não se sai de casa com zumbi. Cada dado com sucesso atinge um zumbi; danos não se somam.
-- Lerdo: vida 1, dano 1, 1 ativação. Corredor: 1, 1, 2 ativações. Tanque: 2, 2, 1. Abominação: 3, 2, 1.
-- Alvo por zona: abominação > tanque > lerdo > corredor.
+- Lerdo: vida 1, dano 1, 1 ativação. Ligeiro: 1, 1, 2 ativações, mas só morde 1 vez por turno. Parrudo: 2, 2, 1. Colosso: 3, 3, 1.
+- Alvo por zona: colosso > parrudo > lerdo > ligeiro.
+- Níveis (5, 12 e 24 XP): Novato, Calejado (escolhe 1 de 3 habilidades), Veterano (+1 ação), Lenda (escolhe 1 de 2).
+- Baralho de busca próprio, de 60 cartas (`DECK`). Não copiar quantidades, nomes nem textos de outro jogo.
 - Zumbis surgem em bandos de 2 ou mais, ou nenhum. Sempre há entrada entre os jogadores e o objetivo. O jogo deve ser difícil.
 - Procurar: só em interiores, 1 vez por casa em cada turno, custa 1 ação e permite reorganizar o inventário de graça.
-- XP: 1 por abate, 5 por abominação ou objetivo. Abates e catálogo só contam em fase vencida.
+- XP: 1 por abate, 5 por colosso ou objetivo. Abates e catálogo só contam em fase vencida.
 - Avisos aparecem um de cada vez, em fila.
-- Nome, arte e personagens são originais: não usar os de jogos de tabuleiro existentes.
+- Nome, arte, personagens, zumbis, níveis e habilidades são originais, em todos os idiomas: não usar os de jogos de tabuleiro existentes.
 
 ## Testes
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
-- Regras: `rules`, `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
+- Regras: `rules`, `regra4` (zumbis, níveis e baralho da regra 4), `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
 - Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`.
 - Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`.
 - Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.

@@ -1,5 +1,5 @@
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.65';
+const VERSAO = '0.1.66';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -21,8 +21,8 @@ const ITEMS = {
   besta:     {n:'Besta',         i:'🏹', k:'ranged', min:1, max:2, dice:2, acc:4, dmg:2},
   // arremessáveis
   facas:     {n:'Facas de arremesso',i:'✴️',k:'throw', min:0, max:1, desc:'2 dados 4+, dano 1, silencioso. Uso único.'},
-  granada:   {n:'Granada',       i:'💣', k:'throw', min:0, max:1, desc:'Explode a casa: mata qualquer zumbi, até a Abominação, e fere aliados.'},
-  molotov:   {n:'Molotov',       i:'🔥', k:'throw', min:0, max:1, desc:'Queima tudo na zona, até a Abominação e aliados.'},
+  granada:   {n:'Granada',       i:'💣', k:'throw', min:0, max:1, desc:'Explode a casa: mata qualquer zumbi, até o Colosso, e fere aliados.'},
+  molotov:   {n:'Molotov',       i:'🔥', k:'throw', min:0, max:1, desc:'Queima tudo na zona, até o Colosso e aliados.'},
   rojao:     {n:'Rojão',         i:'🎆', k:'throw', min:1, max:3, desc:'Faz muito barulho longe e atrai zumbis.'},
   // consumíveis e outros
   bandagem:  {n:'Bandagem',      i:'🩹', k:'use', desc:'Recupera 1 de vida.'},
@@ -33,51 +33,55 @@ const ITEMS = {
   gasolina:  {n:'Gasolina',      i:'⛽', k:'part', desc:'Com uma garrafa vira Molotov.'},
   garrafa:   {n:'Garrafa',       i:'🍾', k:'part', desc:'Com gasolina vira Molotov.'},
 };
-// baralho de busca, nas proporções das 45 cartas de equipamento da 2ª edição de referência
-// (machete→facão, kukri→faca, rifle de precisão→precisão, comida/água→cura, munição→arremesso e colete).
+// baralho de busca: 60 cartas, com proporções próprias do jogo.
 // 'susto' não é item: um zumbi lerdo aparece na casa de quem procurou.
-const DECK = {susto:4, pistola:1,peDeCabra:1,machado:1,taco:1,frigideira:1,faca:2,facao:4,katana:2,motosserra:1,marreta:1,
+const DECK = {susto:5, pistola:3,smg:3,escopeta:3,besta:3,serrada:2,fuzil:1,precisao:1,
+  machado:3,faca:3,peDeCabra:2,taco:2,frigideira:2,facao:2,katana:1,marreta:1,motosserra:1,
+  gasolina:3,garrafa:3,molotov:1,granada:1,facas:2,rojao:2, bandagem:4,energetico:2,colete:2,medkit:1,lanterna:1};
+// baralho das partidas começadas antes da regra 4 (o jogo é refeito pela lista de ações, então ele não pode mudar)
+const DECK3 = {susto:4, pistola:1,peDeCabra:1,machado:1,taco:1,frigideira:1,faca:2,facao:4,katana:2,motosserra:1,marreta:1,
   serrada:4,escopeta:2,precisao:2,smg:2,fuzil:1,besta:1, molotov:1,gasolina:2,garrafa:2,granada:1,facas:2,rojao:2,
   bandagem:3,energetico:2,medkit:1,colete:2,lanterna:2};
 
 const SKILLS = {
   porteiro:   {n:'Arrombador',        d:'Abrir portas não gasta ação.'},
-  atirador:   {n:'+1 dado à distância', d:'Rola 1 dado a mais com armas de distância.'},
+  atirador:   {n:'Dedo leve', d:'Rola 1 dado a mais com armas de distância.'},
   medico:     {n:'Socorrista',        d:'1x por turno cura 1 de um aliado na zona (ou de si), sem gastar ação.'},
-  livreMov:   {n:'Movimento grátis',  d:'1 movimento grátis por turno.'},
+  livreMov:   {n:'Passo leve',  d:'1 movimento grátis por turno.'},
   vasculha:   {n:'Vasculhadora',      d:'A busca encontra 2 itens.'},
   duro:       {n:'Casca grossa',      d:'Vida máxima +1.'},
-  liso:       {n:'Escorregadio',      d:'Pode sair de casas que têm zumbis.'},
-  mira:       {n:'Franco-atirador',   d:'Escolhe os alvos e nunca acerta aliados.'},
-  dadoCorpo:  {n:'+1 dado corpo a corpo', d:'Rola 1 dado a mais corpo a corpo.'},
-  danoCorpo:  {n:'+1 dano corpo a corpo', d:'Golpes causam +1 de dano.'},
-  danoTiro:   {n:'+1 dano à distância',   d:'Disparos causam +1 de dano.'},
-  precCorpo:  {n:'+1 no dado corpo a corpo', d:'Soma 1 a cada dado corpo a corpo.'},
-  precTiro:   {n:'+1 no dado à distância',   d:'Soma 1 a cada dado à distância.'},
-  livreCorpo: {n:'Golpe grátis',      d:'1 ataque corpo a corpo grátis por turno.'},
-  livreTiro:  {n:'Disparo grátis',    d:'1 ataque à distância grátis por turno.'},
-  livreBusca: {n:'Busca grátis',      d:'1 busca grátis por turno.'},
-  sorte:      {n:'Sorte',             d:'Rola de novo, uma vez, os dados que errarem.'},
-  acaoExtra:  {n:'+1 ação',           d:'Uma ação a mais por turno.'},
+  liso:       {n:'Sai de fininho',      d:'Pode sair de casas que têm zumbis.'},
+  mira:       {n:'Olho de águia',   d:'Escolhe os alvos e nunca acerta aliados.'},
+  dadoCorpo:  {n:'Braço solto', d:'Rola 1 dado a mais corpo a corpo.'},
+  danoCorpo:  {n:'Mão pesada', d:'Golpes causam +1 de dano.'},
+  danoTiro:   {n:'Chumbo grosso',   d:'Disparos causam +1 de dano.'},
+  precCorpo:  {n:'Golpe firme', d:'Soma 1 a cada dado corpo a corpo.'},
+  precTiro:   {n:'Pulso firme',   d:'Soma 1 a cada dado à distância.'},
+  livreCorpo: {n:'Golpe de sobra',      d:'1 ataque corpo a corpo grátis por turno.'},
+  livreTiro:  {n:'Tiro de sobra',    d:'1 ataque à distância grátis por turno.'},
+  livreBusca: {n:'Faro fino',      d:'1 busca grátis por turno.'},
+  sorte:      {n:'Segunda chance',             d:'Rola de novo, uma vez, os dados que errarem.'},
+  acaoExtra:  {n:'Fôlego extra',           d:'Uma ação a mais por turno.'},
 };
 
-// azul = habilidade inicial; amarelo sempre dá +1 ação; laranja escolhe 1 de 2; vermelho 1 de 3
+// blue = habilidade inicial. Calejado escolhe 1 de 3 (cal), Veterano ganha +1 ação, Lenda escolhe 1 de 2 (lenda).
+// orange e red são as escolhas das partidas começadas antes da regra 4.
 const CHARS = [
-  {id:'rafa', n:'Rafa',     role:'Bombeira',   color:'#e5533d', start:['machado'],            blue:'porteiro', orange:['dadoCorpo','livreMov'],  red:['danoCorpo','sorte','acaoExtra']},
-  {id:'nunes',n:'Nunes',    role:'Policial',   color:'#4a7fd6', start:['pistola'],            blue:'atirador', orange:['precTiro','livreTiro'],  red:['danoTiro','duro','acaoExtra']},
-  {id:'lia',  n:'Dra. Lia', role:'Médica',     color:'#39b59a', start:['faca','bandagem'],    blue:'medico',   orange:['livreBusca','liso'],     red:['sorte','livreMov','acaoExtra']},
-  {id:'tito', n:'Tito',     role:'Entregador', color:'#e8a22a', start:['peDeCabra'],          blue:'livreMov', orange:['liso','livreCorpo'],     red:['dadoCorpo','livreBusca','acaoExtra']},
-  {id:'cida', n:'Dona Cida',role:'Merendeira', color:'#c764b8', start:['frigideira'], blue:'vasculha', orange:['precCorpo','duro'],  red:['livreCorpo','danoCorpo','sorte']},
-  {id:'marcao',n:'Marcão',  role:'Pedreiro',   color:'#9b7653', start:['peDeCabra'],            blue:'duro',     orange:['precCorpo','porteiro'],  red:['danoCorpo','dadoCorpo','livreCorpo']},
-  {id:'bia',  n:'Bia',      role:'Atleta',     color:'#8bc34a', start:['taco'],               blue:'liso',     orange:['livreMov','dadoCorpo'],  red:['livreCorpo','sorte','acaoExtra']},
-  {id:'jorge',n:'Seu Jorge',role:'Vigia',      color:'#8f8fd9', start:['pistola'],       blue:'mira',     orange:['precTiro','atirador'],   red:['danoTiro','livreTiro','acaoExtra']},
+  {id:'rafa', n:'Rafa',     role:'Bombeira',   color:'#e5533d', start:['machado'],            blue:'porteiro', cal:['dadoCorpo','livreMov','sorte'], lenda:['danoCorpo','acaoExtra'], orange:['dadoCorpo','livreMov'],  red:['danoCorpo','sorte','acaoExtra']},
+  {id:'nunes',n:'Nunes',    role:'Policial',   color:'#4a7fd6', start:['pistola'],            blue:'atirador', cal:['precTiro','livreTiro','duro'], lenda:['danoTiro','acaoExtra'], orange:['precTiro','livreTiro'],  red:['danoTiro','duro','acaoExtra']},
+  {id:'lia',  n:'Dra. Lia', role:'Médica',     color:'#39b59a', start:['faca','bandagem'],    blue:'medico', cal:['livreBusca','liso','livreMov'], lenda:['sorte','acaoExtra'],   orange:['livreBusca','liso'],     red:['sorte','livreMov','acaoExtra']},
+  {id:'tito', n:'Tito',     role:'Entregador', color:'#e8a22a', start:['peDeCabra'],          blue:'livreMov', cal:['liso','livreCorpo','livreBusca'], lenda:['dadoCorpo','acaoExtra'], orange:['liso','livreCorpo'],     red:['dadoCorpo','livreBusca','acaoExtra']},
+  {id:'cida', n:'Dona Cida',role:'Merendeira', color:'#c764b8', start:['frigideira'], blue:'vasculha', cal:['precCorpo','duro','sorte'], lenda:['livreCorpo','danoCorpo'], orange:['precCorpo','duro'],  red:['livreCorpo','danoCorpo','sorte']},
+  {id:'marcao',n:'Marcão',  role:'Pedreiro',   color:'#9b7653', start:['peDeCabra'],            blue:'duro', cal:['precCorpo','porteiro','dadoCorpo'], lenda:['danoCorpo','livreCorpo'],     orange:['precCorpo','porteiro'],  red:['danoCorpo','dadoCorpo','livreCorpo']},
+  {id:'bia',  n:'Bia',      role:'Atleta',     color:'#8bc34a', start:['taco'],               blue:'liso', cal:['livreMov','dadoCorpo','sorte'], lenda:['livreCorpo','acaoExtra'],     orange:['livreMov','dadoCorpo'],  red:['livreCorpo','sorte','acaoExtra']},
+  {id:'jorge',n:'Seu Jorge',role:'Vigia',      color:'#8f8fd9', start:['pistola'],       blue:'mira', cal:['precTiro','atirador','livreTiro'], lenda:['danoTiro','acaoExtra'],     orange:['precTiro','atirador'],   red:['danoTiro','livreTiro','acaoExtra']},
 ];
 
 const ZTYPES = {
   w:{n:'Lerdo',       hp:1, dmg:1, xp:1, acts:1, max:35, prio:2},
-  r:{n:'Corredor',    hp:1, dmg:1, xp:1, acts:2, max:14, prio:3},
-  b:{n:'Tanque',      hp:2, dmg:2, xp:1, acts:1, max:10, prio:1},
-  a:{n:'Abominação',  hp:3, dmg:2, xp:5, acts:1, max:1,  prio:1},
+  r:{n:'Ligeiro',    hp:1, dmg:1, xp:1, acts:2, max:14, prio:3},
+  b:{n:'Parrudo',      hp:2, dmg:2, xp:1, acts:1, max:10, prio:1},
+  a:{n:'Colosso',  hp:3, dmg:3, xp:5, acts:1, max:1,  prio:1},
 };
 
 /* Cada fase tem planta própria, desenhada à mão (até 13x13).
@@ -261,7 +265,7 @@ const LEVELS = [
         ['bumper',5,0],['bumper',7,12],['trash',11,7],['trash',1,4]],
   obj:[[11,1],[6,4]], objName:'Fusível'},
 
- {name:'Porto de Cargas', theme:'porto', brief:'Uma Abominação domina o cais. Use fogo ou explosivo. Destrua-a.',
+ {name:'Porto de Cargas', theme:'porto', brief:'Um Colosso domina o cais. Use fogo ou explosivo. Destrua-o.',
   goal:{boss:true, exit:true}, types:'wrb', threat:1, boss:true,
   map:['#####.E.#####',
        '.............',
@@ -293,7 +297,7 @@ const LEVELS = [
         ['plant',5,5],['plant',7,5],['plant',5,7],['plant',7,7],['bench',6,4],['bench',6,8],['cart',4,6],['car',0,3],['car',0,9],['car',12,2],['car',12,8],['car',3,12,1],['car',9,0,1],['lamp',1,1],['lamp',11,11]],
   obj:[]},
 
- {name:'Laboratório Gênese', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate a Abominação e escape.',
+ {name:'Laboratório Gênese', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate o Colosso e escape.',
   goal:{collect:2, boss:true, exit:true}, types:'wrb', threat:2, boss:true,
   map:anel(1.5,5.3,{a:[[6,1],[6,11],[1,6],[11,6]], '#':[[6,6],[5,6],[7,6],[6,5],[6,7],[5,5],[7,5],[5,7],[7,7]], E:[[6,0]], '@':[[6,12]]}),
   walls:[...paredeRedonda(3.2,[[6,3],[6,9],[3,6],[9,6]]),['h',4,1,2,[2]],['h',9,10,11,[10]],['v',9,1,2,[2]],['v',4,10,11,[10]]],
@@ -303,5 +307,6 @@ const LEVELS = [
         ['bio',5,1],['bio',7,11],['capsule',1,5],['capsule',1,7],['capsule',11,5],['capsule',11,7],['generator',1,1],['generator',11,1],['generator',1,11],['generator',11,11],['barrel',0,3],['barrel',12,9],['tape',5,12],['tape',7,12]],
   obj:[[4,6],[8,6]], objName:'Amostra', supply:[[3,2],[9,10]]},
 ];
-const LEVELS_XP = [0, 5, 12, 24]; // azul, amarelo, laranja, vermelho
-const LEVEL_NAMES = ['Azul','Amarelo','Laranja','Vermelho'];
+const LEVELS_XP = [0, 5, 12, 24];
+const LEVEL_NAMES = ['Novato','Calejado','Veterano','Lenda'];
+const LEVEL_COLORS = ['#b9b3a4','#4cc2ac','#a58af0','#f07fb8'];

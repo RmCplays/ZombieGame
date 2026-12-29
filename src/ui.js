@@ -97,7 +97,7 @@ function teamSelect(level){
     on('bk',levelSelect); $('cl').onchange=e=>classic=e.target.checked;
     app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; sel=sel.includes(i)?sel.filter(v=>v!==i):sel.length<6?[...sel,i]:sel; draw(); });
     on('go',()=>{ store.set('team',sel); store.set('classic',classic);
-      startGame({level,classic,pausa:true,regra:3,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
+      startGame({level,classic,pausa:true,regra:4,seed:Date.now()%2147483647,team:sel.map(c=>({char:c,owner:null}))}); });
   };
   draw();
 }
@@ -312,7 +312,7 @@ function showDice(e){
       d.innerHTML=`<div class="dtitle">${ico(e.w)} ${CHARS[g.surv[e.s].char].n}${S.net?' ('+esc(ownerName(g.surv[e.s]))+')':''} · ${ITEMS[e.w].n}</div>
         <div class="dstats"><span><b>${e.dice.length}</b>${T(e.dice.length>1?'dados':'dado')}</span><span><b>${e.need}+</b>${T('para acertar')}</span><span><b>${e.dmg}</b>${T('de dano')}</span></div>
         <div class="droll">${e.dice.map(v=>`<span class="die ${v>=e.need?'hit':'miss'}">${v}</span>`).join('')}</div>
-        <div class="dres ${k?'ok':'no'}">${T(e.hits===1?'{0} acerto':'{0} acertos',e.hits)} · ${T(k===1?'{0} zumbi morto':'{0} zumbis mortos',k)}${e.segurou?` (${T('dano insuficiente')})`:''}${e.friendly?' · '+T('fogo amigo!'):''}${e.poupou?' · '+T('Franco-atirador: aliado a salvo'):''}</div>
+        <div class="dres ${k?'ok':'no'}">${T(e.hits===1?'{0} acerto':'{0} acertos',e.hits)} · ${T(k===1?'{0} zumbi morto':'{0} zumbis mortos',k)}${e.segurou?` (${T('dano insuficiente')})`:''}${e.friendly?' · '+T('fogo amigo!'):''}${e.poupou?' · '+T('Olho de águia: aliado a salvo'):''}</div>
         <button type="button">${T('Continuar')}</button>`;
       d.querySelector('button').onclick=userOk; d.hidden=false; $('veu').hidden=false; $('dlayer')?.classList.add('atras'); eu.busy=false;
       const quem=g.surv[e.s].char; if(e.segurou) vozZumbi(e.segurou,'dor',.1); if(k>=2) voz(quem,'festa',.3); sfx(k?'hit':'step');
@@ -340,14 +340,14 @@ function showFriendly(e){
     <p>${quem}</p><p class="dano">${e.n?T('−{0} de vida',e.n):T('O colete segurou o dano')}${e.morreu?` · 💀 ${T('{0} morreu',para)}`:''}</p>`,'',6000);
 }
 const figs={}, fig = t => figs[t]||(figs[t]=MINI.zombie(t,0).c.toDataURL());
-const PLURAL={w:'Lerdos',r:'Corredores',b:'Tanques',a:'Abominações'};
+const PLURAL={w:'Lerdos',r:'Ligeiros',b:'Parrudos',a:'Colossos'};
 const qtd=(n,t)=>`${n} ${n===1?ZTYPES[t].n:T(PLURAL[t])}`;
 function showCards(e){
   const g=S.g;
   const carta=(tipo,cls,t,titulo,texto)=>`<div class="zc ${cls}"><small>${tipo}</small>${t?`<img alt="" src="${fig(t)}">`:'<span class="nada">—</span>'}<b>${titulo}</b><em>${texto}</em></div>`;
   const ativ=e.act.filter(a=>a.mov||a.atk.length).map(a=>carta(T('ATIVAÇÃO'),'act',a.t,T(PLURAL[a.t]),
     [a.mov?T(a.mov===1?'{0} andou':'{0} andaram',a.mov):'', a.atk.length?`<i>${T(a.atk.length===1?'{0} ataque em {1}':'{0} ataques em {1}',a.atk.length,[...new Set(a.atk)].map(c=>CHARS[c].n).join(', '))}</i>`:''].filter(Boolean).join('<br>')));
-  const entra=[...e.spawn].sort((a,b)=>g.spawns.indexOf(a.c)-g.spawns.indexOf(b.c)).map(s=>carta(T('ENTRADA {0}',g.spawns.indexOf(s.c)+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):T('Nada'),s.n?(s.t==='a'?`<i>${T('Ela apareceu!')}</i>`:T('chegaram pelo ponto')):T('desta vez')));
+  const entra=[...e.spawn].sort((a,b)=>g.spawns.indexOf(a.c)-g.spawns.indexOf(b.c)).map(s=>carta(T('ENTRADA {0}',g.spawns.indexOf(s.c)+1),s.n?'spw '+s.t:'vazia',s.t,s.n?'+'+qtd(s.n,s.t):T('Nada'),s.n?(s.t==='a'?`<i>${T('Ele apareceu!')}</i>`:T('chegaram pelo ponto')):T('desta vez')));
   notice(`<div class="dtitle">🧟 ${T('Fase dos zumbis · turno {0}',e.turn)}</div><div class="zrow">${ativ.join('')+entra.join('')||`<p>${T('Os zumbis não se mexeram.')}</p>`}</div>`,'fase',9000,
     ()=>e.spawn.forEach(s=>s.n&&S.flash.push({c:s.c,t:performance.now(),col:'#ff2a2a',d:1800,txt:'+'+s.n})));
 }
@@ -387,7 +387,7 @@ function render(){
   const g=S.g, L=LEVELS[g.level], s=g.surv[S.sel], my=myTurn(s), vez=activeOf(g);
   $('lname').textContent=`${g.level+1}. ${L.name} · ${T('turno {0}',g.turn)}`;
   $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?`<span>→ ${T('saída')}</span>`:'');
-  const d=danger(g), dcol=['#5aa0e8','#f1cf3c','#ff912e','#ef4a3d'][d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
+  const d=danger(g), dcol=LEVEL_COLORS[d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
   $('team').style.setProperty('--n',g.surv.length);
   $('team').innerHTML=turnOrder(g).map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
     <img src="${purl[o.char]}" alt=""><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></button>`).join('');
@@ -417,7 +417,7 @@ function render(){
   const lvl=mineAlive.find(o=>pendingSkill(o)), full=mineAlive.find(o=>o.pend.length);
   if(lvl){ const q=pendingSkill(lvl), sig='skill'+lvl.i+q.tier;
     if(modalEl&&S.ask===sig) return;
-    modal(`<h2>${T('Nível {0}',LEVEL_NAMES[q.tier==='orange'?2:3])}</h2><p>${T('{0}, escolha uma habilidade:',CHARS[lvl.char].n)}</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
+    modal(`<h2>${T('Nível {0}',LEVEL_NAMES[q.l])}</h2><p>${T('{0}, escolha uma habilidade:',CHARS[lvl.char].n)}</p>${q.opts.map((k,i)=>`<button data-x="${i}"><b>${SKILLS[k].n}</b><br><small>${SKILLS[k].d}</small></button>`).join('')}`,
       q.opts.map(k=>()=>{ closeModal(); act({t:'skill',s:lvl.i,k}); }));
     S.ask=sig; return; }
   if(full){ if(S.invOpen!==full.i) S.pick=null; S.invOpen=full.i; }

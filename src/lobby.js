@@ -213,7 +213,7 @@ function lobbyScreen(){
     me.picks=picks; if(host) sendLobby(); else S.net.t.send({t:'pick',from:S.me,picks}); lobbyScreen(); });
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>kick(b.dataset.k));
   app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ L.level=+b.dataset.l; sendLobby(); lobbyScreen(); });
-  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,regra:3,seed:Date.now()%2147483647,names:Object.fromEntries(L.players.map(p=>[p.id,p.name])),
+  on('go',()=>{ const cfg={level:L.level,classic:L.classic,pausa:true,regra:4,seed:Date.now()%2147483647,names:Object.fromEntries(L.players.map(p=>[p.id,p.name])),
       team:[0,1,2,3,4,5].flatMap(i=>L.players.filter(p=>p.picks[i]!==undefined).map(p=>({char:p.picks[i],owner:p.id})))};
     hostStart(cfg); });
 }
@@ -233,7 +233,7 @@ function toLobby(){
 function hostStart(cfg){ const now=Date.now(); S.net.away={}; for(const p of S.lobby.players) S.net.seen[p.id]=now; S.lobby.jogo=true; sendLobby(); S.net.t.send({t:'start',h:1,cfg}); startGame(cfg); }
 /* solo, depois do fim: próxima fase ou de novo */
 function nextGame(){
-  const g=S.g, cfg={...S.cfg,level:g.over==='win'&&g.level!==9?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true,regra:3};
+  const g=S.g, cfg={...S.cfg,level:g.over==='win'&&g.level!==9?g.level+1:g.level,seed:Date.now()%2147483647,pausa:true,regra:4};
   closeModal(); startGame(cfg);
 }
 /* mantém a partida solo quando a página é atualizada */

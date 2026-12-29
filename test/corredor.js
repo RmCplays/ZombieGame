@@ -1,4 +1,4 @@
-// corredor na casa ao lado anda e bate no mesmo turno, em todas as fases, com e sem barulho e outros sobreviventes longe
+// ligeiro na casa ao lado anda e bate no mesmo turno, em todas as fases, com e sem barulho e outros sobreviventes longe
 global.T=(s,...a)=>s.replace(/\{(\d)\}/g,(_,i)=>a[i]);
 const vm=require('vm'), fs=require('fs');
 vm.runInThisContext(['data.js','i18n.js','engine.js'].map(f=>fs.readFileSync(__dirname+'/../src/'+f,'utf8')).join('\n').replace(/if\(typeof module[^\n]*\n?/,'')+';globalThis.E={newGame,apply,activeOf,neighbors,LEVELS,bfs};');
@@ -7,7 +7,7 @@ for(let level=0;level<10;level++) for(const barulho of [0,1,2]) {
   const base=E.newGame({level,seed:5,team:[{char:0},{char:1}]});
   const livres=base.cells.map((c,i)=>i).filter(i=>!base.cells[i].block);
   for(const alvo of livres) for(const de of E.neighbors(base,alvo)){
-    const g=E.newGame({level,seed:5,pausa:true,regra:3,team:[{char:0},{char:1}]});
+    const g=E.newGame({level,seed:5,pausa:true,regra:4,team:[{char:0},{char:1}]});
     g.doors=JSON.parse(JSON.stringify(base.doors));
     const [a,b]=g.surv; a.c=alvo; b.c= barulho? livres[(alvo*7+13)%livres.length] : alvo;
     if(b.c===de) b.c=alvo;

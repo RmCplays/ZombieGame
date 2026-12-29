@@ -60,7 +60,8 @@ const sIn = (g,c) => alive(g).filter(s=>s.c===c);
 const has = (s,k) => s.skills.includes(k);
 const levelOf = xp => xp>=LEVELS_XP[3]?3 : xp>=LEVELS_XP[2]?2 : xp>=LEVELS_XP[1]?1 : 0;
 const danger = g => Math.max(0,...alive(g).map(s=>levelOf(s.xp)));
-const maxAp = s => 3 + (levelOf(s.xp)>=1?1:0) + (has(s,'acaoExtra')?1:0);
+const nivelAcao = s => s.regra>=4?2:1; // nível que dá +1 ação
+const maxAp = s => 3 + (levelOf(s.xp)>=nivelAcao(s)?1:0) + (has(s,'acaoExtra')?1:0);
 const log = (g,m) => { g.log.push(m); if(g.log.length>60) g.log.shift(); };
 const fx = (g,e) => g.fx.push(e);
 
@@ -69,13 +70,13 @@ function newGame(cfg){
   const g={ ...m, level:cfg.level, seed:cfg.seed|0, classic:!!cfg.classic, primeiro:0, pausa:!!cfg.pausa, regra:cfg.regra|0, fase:false, ultimo:0, dark:!!L.dark, types:L.types, threat:L.threat,
     turn:1, over:null, zombies:[], nextZ:1, noise:{}, deck:[], discard:[], kills:0, got:0, bossKills:0, bossOut:false,
     log:[], fx:[], visited:{}, objs:[] };
-  g.deck=shuffle(g,fullDeck());
+  g.deck=shuffle(g,fullDeck(g));
   const at=([x,y])=>y*g.W+x;
   g.objs = L.obj.map(p=>({c:at(p),taken:false}));
   (L.supply||[]).forEach(p=>g.objs.push({c:at(p),taken:false,supply:true}));
   g.surv = cfg.team.map((t,i)=>{ const C=CHARS[t.char];
     const inv=new Array(SLOTS).fill(null); C.start.forEach((k,j)=>inv[j]=k);
-    const s={i,char:t.char,owner:t.owner||null,c:g.start,xp:0,hp:0,max:0,inv,skills:[C.blue],picked:{},ap:3,done:false,pend:[],used:{},kills:0,mortos:{},armas:{}};
+    const s={i,regra:g.regra,char:t.char,owner:t.owner||null,c:g.start,xp:0,hp:0,max:0,inv,skills:[C.blue],picked:{},ap:3,done:false,pend:[],used:{},kills:0,mortos:{},armas:{}};
     s.max=s.hp=3+(C.blue==='duro'?1:0); return s; });
   if(!g.surv.some(s=>s.inv.some(k=>k && ITEMS[k].door))){
     const s=g.surv[0]; s.inv[s.inv.indexOf(null)]='peDeCabra'; }
@@ -126,7 +127,7 @@ function addZ(g,t,c,n,semLimite){
   }
 }
 function scaled(g,n){ const p=g.surv.length; return p>=4 ? n : p===3 ? Math.max(1,Math.round(n*.8)) : Math.max(1,Math.round(n*.55)); }
-// bando: nunca deixa um zumbi surgir sozinho (vêm 2 ou mais, ou nenhum). A Abominação é a exceção.
+// bando: nunca deixa um zumbi surgir sozinho (vêm 2 ou mais, ou nenhum). O Colosso é a exceção.
 function bando(g,t,c,n){
   if(g.regra<3) return addZ(g,t,c,n);
   if(!g.types.includes(t)) t='w';
@@ -149,7 +150,7 @@ function spawnCard(g,c,lvl,first){
   if(p < .72 && g.types.includes('r')) return bando(g,'r',c,scaled(g,[1,2,2,3][d]));
   if(p < .85 && g.types.includes('b')) return bando(g,'b',c,scaled(g,[1,1,2,2][d]));
   if(p < .93) return bando(g,'w',c,scaled(g,nW));
-  if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,T('A Abominação apareceu!')); return addZ(g,'a',c,1); }
+  if(p >= .975 && d>=2 && heat>=2 && !countZ(g,'a')){ log(g,T('O Colosso apareceu!')); return addZ(g,'a',c,1); }
   return bando(g,'w',c,scaled(g,2));
 }
 
@@ -162,15 +163,16 @@ function hurt(g,s,why,n){
   log(g,T('{0} levou {1} de dano ({2}).',CHARS[s.char].n,n,T(why)));
   if(s.hp<=0){ log(g,T('💀 {0} morreu.',CHARS[s.char].n)); s.ap=0; s.pend=[]; checkOver(g); }
 }
-function activate(g,filter,primeira){
+const danoDe = (g,t) => g.regra<4&&t==='a' ? 2 : ZTYPES[t].dmg;
+function activate(g,filter,primeira,mordeu){
     const relato=t=>g.rep&&(g.rep[t]=g.rep[t]||{mov:new Set(),atk:[]});
     const list=g.zombies.filter(filter); if(!list.length||g.over) return;
     const noise=c=>(g.noise[c]||0)+sIn(g,c).length;
     const plan=[], cache={};
     for(const z of list){
       const here=sIn(g,z.c);
-      if(here.length){ const t=here.sort((a,b)=>b.hp-a.hp||a.i-b.i)[0]; fx(g,{k:'bite',c:z.c}); const r=relato(z.t); if(r) r.atk.push(t.char); hurt(g,t,ZTYPES[z.t].n,ZTYPES[z.t].dmg); if(g.over) return; continue; }
-      // corredor na 1ª ação com alguém a um passo: avança nessa casa e ataca na 2ª, mesmo ouvindo barulho em outro lugar
+      if(here.length){ const t=here.sort((a,b)=>b.hp-a.hp||a.i-b.i)[0]; fx(g,{k:'bite',c:z.c}); const r=relato(z.t); if(r) r.atk.push(t.char); mordeu.add(z.id); hurt(g,t,ZTYPES[z.t].n,danoDe(g,z.t)); if(g.over) return; continue; }
+      // ligeiro na 1ª ação com alguém a um passo: avança nessa casa e ataca na 2ª, mesmo ouvindo barulho em outro lugar
       if(primeira && g.regra>=2 && ZTYPES[z.t].acts>1){
         const presas=neighbors(g,z.c).filter(n=>sIn(g,n).length).sort((a,b)=>noise(b)-noise(a)||a-b);
         if(presas.length){ plan.push([z,presas[0]]); continue; } }
@@ -195,9 +197,11 @@ function zombiePhase(g){
   g.rep={};
   const cartas={k:'cards',turn:g.turn,act:[],spawn:[]};
   const fechaAtivacao=()=>{ cartas.act=Object.entries(g.rep).map(([t,r])=>({t,mov:r.mov.size,atk:r.atk})); delete g.rep; fx(g,cartas); };
-  // cada zumbi age só as vezes do seu tipo (ZTYPES.acts): Corredor 2, os demais 1. Cada ação é andar 1 ou bater 1
-  activate(g,()=>true,true);
-  activate(g,z=>ZTYPES[z.t].acts>1);
+  // cada zumbi age só as vezes do seu tipo (ZTYPES.acts): Ligeiro 2, os demais 1. Cada ação é andar 1 ou bater 1;
+  // desde a regra 4 o Ligeiro que já mordeu não morde de novo no mesmo turno
+  const mordeu=new Set();
+  activate(g,()=>true,true,mordeu);
+  activate(g,z=>ZTYPES[z.t].acts>1 && !(g.regra>=4&&mordeu.has(z.id)),false,mordeu);
   fechaAtivacao();
   if(g.over) return;
   const d=danger(g);
@@ -218,7 +222,7 @@ function goalState(g){
   const G=LEVELS[g.level].goal, list=[];
   if(G.collect) list.push({t:`${LEVELS[g.level].objName}: ${Math.min(g.got,G.collect)}/${G.collect}`, ok:g.got>=G.collect});
   if(G.kills) list.push({t:`${T('Zumbis')}: ${Math.min(g.kills,G.kills)}/${G.kills}`, ok:g.kills>=G.kills});
-  if(G.boss) list.push({t:T('Matar a Abominação'), ok:g.bossKills>0});
+  if(G.boss) list.push({t:T('Matar o Colosso'), ok:g.bossKills>0});
   if(G.survive) list.push({t:T('Sobreviver: turno {0}/{1}',Math.min(g.turn,G.survive),G.survive), ok:g.turn>=G.survive});
   return list;
 }
@@ -233,17 +237,21 @@ function checkOver(g){
 function gainXp(g,s,n){
   const a=levelOf(s.xp); s.xp+=n; const b=levelOf(s.xp);
   for(let l=a+1;l<=b;l++){ log(g,T('⭐ {0} chegou ao nível {1}!',CHARS[s.char].n,LEVEL_NAMES[l])); fx(g,{k:'level',c:s.c,s:s.i});
-    if(l===1) s.ap++; }
+    if(l===nivelAcao(s)) s.ap++; }
 }
 function killZ(g,z,s){
   g.zombies.splice(g.zombies.indexOf(z),1); g.kills++; if(s){ s.kills++; s.mortos[z.t]=(s.mortos[z.t]||0)+1; gainXp(g,s,ZTYPES[z.t].xp); }
   if(z.t==='a') g.bossKills++; fx(g,{k:'kill',c:z.c,t:z.t});
 }
-/* escolha de habilidade pendente (laranja/vermelho) */
+/* escolha de habilidade pendente (l = nível que a deu) */
 function pendingSkill(s){
   const l=levelOf(s.xp), C=CHARS[s.char];
-  if(l>=2 && !s.picked.orange) return {tier:'orange',opts:C.orange};
-  if(l>=3 && !s.picked.red) return {tier:'red',opts:C.red};
+  if(s.regra>=4){
+    if(l>=1 && !s.picked.cal) return {tier:'cal',l:1,opts:C.cal};
+    if(l>=3 && !s.picked.lenda) return {tier:'lenda',l:3,opts:C.lenda};
+    return null; }
+  if(l>=2 && !s.picked.orange) return {tier:'orange',l:2,opts:C.orange};
+  if(l>=3 && !s.picked.red) return {tier:'red',l:3,opts:C.red};
   return null;
 }
 function weapon(s,slot){
@@ -260,8 +268,8 @@ function roll(g,s,n,acc,bonus){
   const r=[]; for(let i=0;i<n;i++){ let v=1+rint(g,6); if(has(s,'sorte') && v+bonus<acc) v=1+rint(g,6); r.push(v); }
   return r;
 }
-/* prioridade por zona: Abominação > Tanque > Lerdo > Corredor. Cada dado que acerta vai no primeiro da fila;
-   se o dano não derruba esse zumbi, ele aguenta os acertos e ninguém atrás é atingido. Só o Franco-atirador escolhe. */
+/* prioridade por zona: Colosso > Parrudo > Lerdo > Ligeiro. Cada dado que acerta vai no primeiro da fila;
+   se o dano não derruba esse zumbi, ele aguenta os acertos e ninguém atrás é atingido. Só quem tem Olho de águia escolhe. */
 const ALVO={a:0,b:1,w:2,r:3};
 function resolveHits(g,s,c,hits,dmg,pick){
   let zs=zIn(g,c).sort((a,b)=>ALVO[a.t]-ALVO[b.t]);
@@ -285,7 +293,7 @@ function attack(g,s,slot,c){
   log(g,T('{0} usou {1}: {2} acerto(s), {3} morto(s).',CHARS[s.char].n,ITEMS[W.id].n,hits,k));
   if(!melee) fogoAmigo(g,s,c,ev,dice.length-hits);
 }
-/* cada erro num disparo ou arremesso de faca acerta um aliado da zona alvo; o Franco-atirador nunca acerta */
+/* cada erro num disparo ou arremesso de faca acerta um aliado da zona alvo; quem tem Olho de águia nunca acerta */
 function fogoAmigo(g,s,c,ev,erros){
   const aliados=sIn(g,c).filter(o=>o!==s); if(erros<=0||!aliados.length) return;
   if(has(s,'mira')){ ev.poupou=true; return; }
@@ -295,7 +303,7 @@ function amigo(g,s,o,como,n){
   const antes=o.hp; hurt(g,o,como,n);
   fx(g,{k:'friendly',from:s.i,to:o.i,n:antes-o.hp,como,morreu:o.hp<=0});
 }
-/* granada e molotov matam qualquer zumbi, inclusive a Abominação */
+/* granada e molotov matam qualquer zumbi, inclusive o Colosso */
 function blast(g,s,c){
   for(const z of zIn(g,c)) killZ(g,z,s);
   for(const o of sIn(g,c)) amigo(g,s,o,'explosão',2);
@@ -307,11 +315,11 @@ function canPay(s,kind,cost){ cost=cost??1; return (freeAvail(s,kind) && s.ap>=c
 function pay(s,kind,cost){ cost=cost??1;
   if(freeAvail(s,kind)){ s.used[kind]=true; cost--; }
   s.ap-=cost; }
-/* com zumbi na mesma casa não se sai dela (só quem é Escorregadio) */
+/* com zumbi na mesma casa não se sai dela (só quem Sai de fininho) */
 function canLeave(g,s){ return has(s,'liso') || !zIn(g,s.c).length; }
 /* baralho inteiro, sem as cartas que o grupo ainda está carregando */
-function fullDeck(surv=[]){
-  const d=[]; for(const [k,n] of Object.entries(DECK)) for(let i=0;i<n;i++) d.push(k);
+function fullDeck(g,surv=[]){
+  const d=[]; for(const [k,n] of Object.entries(g.regra>=4?DECK:DECK3)) for(let i=0;i<n;i++) d.push(k);
   for(const s of surv) for(const k of [...s.inv,...s.pend]){ const i=d.indexOf(k); if(i>=0) d.splice(i,1); }
   return d; }
 function give(s,k){
@@ -398,7 +406,7 @@ function apply(g,a){
     pay(s,'search'); s.lastSearch=s.c; s.used.reorg=true; // organizar fica de graça depois de procurar
     const n=(has(s,'vasculha') || s.inv.slice(0,HANDS).includes('lanterna'))?2:1;
     for(let i=0;i<n;i++){
-      if(!g.deck.length){ g.deck=shuffle(g,fullDeck(g.surv)); g.discard.length=0; }
+      if(!g.deck.length){ g.deck=shuffle(g,fullDeck(g,g.surv)); g.discard.length=0; }
       const k=g.deck.pop(); g.discard.push(k);
       if(k==='susto'){ log(g,T('Susto! Um zumbi saltou sobre {0}.',name)); addZ(g,'w',s.c,1,true); fx(g,{k:'susto',c:s.c,s:s.i}); break; }
       give(s,k); g.itens[k]=1; log(g,T('{0} achou {1}.',name,ITEMS[k].n)); fx(g,{k:'loot',c:s.c,item:k,s:s.i});
