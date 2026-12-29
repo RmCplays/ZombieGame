@@ -3,7 +3,7 @@ const {chromium}=require('./pw');
 (async()=>{
   const b=await chromium.launch(), p=await b.newPage({viewport:{width:375,height:700}}), erros=[]; p.on('pageerror',e=>erros.push(e.message));
   // por HTTP, como no site: em file:// o Chromium às vezes perde o localStorage ao recarregar rápido
-  const srv=require('http').createServer((q,r)=>{ if(q.url!=='/'){ r.statusCode=404; return r.end(); } r.setHeader('content-type','text/html'); r.end(require('fs').readFileSync(__dirname+'/../index.html')); }).listen(0); await new Promise(r=>srv.on('listening',r));
+  const srv=require('http').createServer((q,r)=>{ if(q.url!=='/'){ r.statusCode=404; return r.end(); } r.setHeader('content-type','text/html'); r.end(require('fs').readFileSync(__dirname+'/../index.html')); }).listen(0); srv.unref(); await new Promise(r=>srv.on('listening',r));
   const ok=(n,v)=>console.log(v?'ok':'FALHOU',n), url='http://localhost:'+srv.address().port+'/', dir=process.env.FOTOS;
   const foto=async n=>{ if(dir) await p.screenshot({path:`${dir}/${n}.png`}); };
   const abre=async()=>{ await p.goto(url); await p.waitForTimeout(400); await p.evaluate(()=>document.getElementById('splash')?.remove()); };
