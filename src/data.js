@@ -1,5 +1,5 @@
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.66';
+const VERSAO = '0.1.67';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -193,7 +193,7 @@ const LEVELS = [
         ['hoop',1,10,3],['hoop',5,10,1],['bench',8,10],['bench',10,10],['tree',9,11],['tree',11,9],['tree',0,9],['bus',9,12,1]],
   obj:[[2,1],[10,2],[2,7]], objName:'Criança'},
 
- {name:'Hospital São Lucas', theme:'hospital', brief:'Recupere 4 kits de antibióticos: salas de cirurgia, farmácia e enfermaria.',
+ {name:'Hospital Abandonado', theme:'hospital', brief:'Recupere 4 kits de antibióticos: salas de cirurgia, farmácia e enfermaria.',
   goal:{collect:4, exit:true}, types:'wrb', threat:2,
   map:['.............',
        '.AAAAAAAAAAA.',
@@ -218,7 +218,7 @@ const LEVELS = [
         ['ambulance',5,6,0],['ambulance',7,7,0],['stretcher',6,4],['cross',6,9],['cone',5,9],['car',2,11,1],['crosswalk',6,10],['crosswalk',6,11],['lamp',0,10]],
   obj:[[1,2],[11,2],[2,8],[10,7]], objName:'Antibiótico'},
 
- {name:'Delegacia 13º DP', theme:'delegacia', brief:'Elimine 20 zumbis, pegue o rádio nas celas e saia.',
+ {name:'Delegacia do Bairro', theme:'delegacia', brief:'Elimine 20 zumbis, pegue o rádio nas celas e saia.',
   goal:{kills:20, collect:1, exit:true}, types:'wrb', threat:2,
   map:['.....E.....',
        '.AAAAAAAAA.',
@@ -287,7 +287,7 @@ const LEVELS = [
         ['bollard',5,0],['bollard',7,0],['boat',1,0,1],['boat',11,0,1],['forklift',4,5],['truck',11,11,0],['chain',6,5]],
   obj:[], supply:[[2,7],[11,8]]},
 
- {name:'Shopping Aurora', theme:'shopping', brief:'O resgate chega no turno 8. Resista na galeria circular e corra para a saída.',
+ {name:'Shopping Redondo', theme:'shopping', brief:'O resgate chega no turno 8. Resista na galeria circular e corra para a saída.',
   goal:{survive:8, exit:true}, types:'wrb', threat:2,
   map:anel(2.3,5.3,{a:[[6,1],[6,11],[1,6],[11,6],[6,3],[6,9],[3,6],[9,6]], '#':[[6,6],[3,3],[9,3],[3,9],[9,9]], E:[[6,0]], '@':[[6,12]]}),
   walls:[['v',6,1,2,[2]],['v',7,10,11,[10]],['h',6,1,2,[2]],['h',7,10,11,[10]]], // divisórias entre lojas
@@ -297,7 +297,7 @@ const LEVELS = [
         ['plant',5,5],['plant',7,5],['plant',5,7],['plant',7,7],['bench',6,4],['bench',6,8],['cart',4,6],['car',0,3],['car',0,9],['car',12,2],['car',12,8],['car',3,12,1],['car',9,0,1],['lamp',1,1],['lamp',11,11]],
   obj:[]},
 
- {name:'Laboratório Gênese', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate o Colosso e escape.',
+ {name:'Laboratório Subterrâneo', theme:'lab', brief:'A origem de tudo. Colete 2 amostras, mate o Colosso e escape.',
   goal:{collect:2, boss:true, exit:true}, types:'wrb', threat:2, boss:true,
   map:anel(1.5,5.3,{a:[[6,1],[6,11],[1,6],[11,6]], '#':[[6,6],[5,6],[7,6],[6,5],[6,7],[5,5],[7,5],[5,7],[7,7]], E:[[6,0]], '@':[[6,12]]}),
   walls:[...paredeRedonda(3.2,[[6,3],[6,9],[3,6],[9,6]]),['h',4,1,2,[2]],['h',9,10,11,[10]],['v',9,1,2,[2]],['v',4,10,11,[10]]],

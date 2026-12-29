@@ -1,5 +1,5 @@
 # Monta src/sons.js com as gravações do jogo (precisa de ffmpeg e numpy; só para desenvolver, o jogo não depende disto).
-# Fonte: pacote npm game-sound-effects 0.2.6, sons CC0 1.0 (Kenney, OpenGameArt e Freesound). Créditos em README.md.
+# Fonte: pacote npm game-sound-effects 0.2.6, sons CC0 1.0 (Kenney, OpenGameArt e Freesound). Créditos em CREDITOS.md.
 #   npm pack game-sound-effects@0.2.6 && tar xf game-sound-effects-0.2.6.tgz && python3 tools/sons.py package/public/sounds
 # Cada som tem uma ou mais variações; cada variação é uma soma de camadas (arquivo, opções):
 #   n = qual batida do arquivo (0 = a primeira), em = atraso, vel = velocidade (tom), v = volume, d = duração, de = início, sat = distorção
@@ -12,7 +12,7 @@ SONS={
  # tiros: estalo gravado + corpo grave
  'tiro':[[L(O+'gunshot-2',n=i,d=.5),L(K+f'impactPunch_medium_00{i}',v=.5)] for i in range(3)],
  'fuzil':[[L(O+'gunshot-4',n=(a+b)%4,em=.1*b+.01*a,d=.4) for b in range(3)]+[L(K+'impactPunch_medium_003',v=.4)] for a in range(2)],
- 'rifle':[[L(O+'gunshot-1',n=i,vel=.8,d=.9),L(E+'explosionCrunch_002',v=.35,d=.7)] for i in range(2)],
+ 'rifle':[[L(O+'gunshot-2',n=i,vel=.75,d=.9),L(E+'explosionCrunch_002',v=.35,d=.7)] for i in range(2)],
  'escopeta':[[L(O+'gunshot-3',n=i,vel=.7,d=.7),L(E+'explosionCrunch_000',v=.8,vel=1.15,d=.6)] for i in range(2)],
  'besta':[[L(O+'arrow-1',d=.35),L(O+'arrow-2',n=1,em=.12,d=.4,v=.7)]],
  'boom':[[L(E+'explosionCrunch_002'),L(E+'lowFrequency_explosion_000',v=.8,d=1.9)],[L(E+'explosionCrunch_002',vel=.8),L(E+'explosionCrunch_003',v=.7)]],
@@ -26,7 +26,7 @@ SONS={
  'step':[[L(C+'die-throw-1',d=.2)],[L(C+'die-throw-4',d=.2)],[L(C+'die-throw-2',d=.2)]],
  'found':[[L(R+'clothBelt2'),L(R+'handleSmallLeather',em=.35,v=.7)],[L(R+'handleSmallLeather'),L(R+'clothBelt',em=.15)],[L(R+'dropLeather'),L(R+'beltHandle1',em=.2,v=.6),L(R+'cloth3',em=.35,v=.8)]],
  'phase':[[L(O+'sting-3',d=2.6)],[L(O+'sting-3',vel=.88,d=2.8)]],
- # zumbis (os outros tipos usam estes, mais graves ou mais agudos) e a Abominação
+ # zumbis (os outros tipos usam estes, mais graves ou mais agudos) e o Colosso
  'w_grunhido':[[L(O+'zombie-1')],[L(O+'zombie-2')]],
  'w_ataque':[[L(O+'zombie-4')],[L(O+'zombie-3')]],
  'w_dor':[[L(O+'zombie-5')],[L(O+'zombie-3',vel=1.12)]],
@@ -70,7 +70,7 @@ def main(pasta):
                 m*=.95/abs(m).max(); o=f'{tmp}/a.mp3'; total+=len(m)/SR
                 subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','64k','-map_metadata','-1',o],input=m.astype('<f4').tobytes(),check=True)
                 fora.setdefault(nome,[]).append(base64.b64encode(pathlib.Path(o).read_bytes()).decode())
-    js='/* Gerado por tools/sons.py: não edite à mão. Gravações CC0 usadas em voz.js; créditos no README.md. */\nconst SONS='+json.dumps(fora,indent=1)+';\n'
+    js='/* Gerado por tools/sons.py: não edite à mão. Gravações CC0 usadas em voz.js; créditos no CREDITOS.md. */\nconst SONS='+json.dumps(fora,indent=1)+';\n'
     (pathlib.Path(__file__).resolve().parent.parent/'src/sons.js').write_text(js,encoding='utf-8')
     print(sum(map(len,fora.values())),'gravações,',round(total),'s,',len(js)//1024,'KB')
 main(sys.argv[1])

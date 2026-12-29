@@ -148,7 +148,7 @@ function prop(x,kind,s,R){
     case 'iv': ln('#aab4bc',.035,0,-.34,0,.34); ln('#aab4bc',.03,-.16,.34,.16,.34); r(.09,-.24,.13,.2,'#bfe3f0cc',.04); ln('#d88',.012,.09,-.14,.2,.1); break;
     case 'wheelchair': x.strokeStyle='#222'; x.lineWidth=s*.05; for(const a of [-.2,.2]){ x.beginPath(); x.ellipse(a*s,.02*s,.06*s,.22*s,0,0,7); x.stroke(); } r(0,0,.3,.24,'#35506a',.05); r(0,.17,.3,.07,'#24384c'); break;
     case 'stretcher': r(0,0,.34,.8,'#c9d2d4',.12); r(0,0,.26,.62,'#d8a23a',.1); ln('#444',.04,-.17,-.2,.17,-.2); ln('#444',.04,-.17,.2,.17,.2); break;
-    case 'cross': r(0,0,.6,.2,'#d23b30cc'); r(0,0,.2,.6,'#d23b30cc'); break;
+    case 'cross': r(0,0,.6,.2,'#2f9a5acc'); r(0,0,.2,.6,'#2f9a5acc'); break; // verde: a cruz vermelha é emblema protegido
     case 'bars': r(0,.45,1,.1,'#1b1d20'); for(let i=0;i<8;i++) d(-.44+i*.125,.45,.035,'#aab4bc'); break;
     case 'bunk': r(-.18,-.14,.34,.66,'#3b4048',.03); r(-.18,-.14,.28,.58,'#7a7468',.03); r(-.18,-.36,.2,.12,'#c9c4b4',.04); break;
     case 'toilet': d(.2,-.2,.14,'#e4e8e8'); d(.2,-.2,.08,'#6a8a90'); r(.2,-.4,.3,.12,'#c9d0d0',.03); break;

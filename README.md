@@ -61,7 +61,7 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 
 ## Sons gravados (0.1.64)
 `src/sons.js` traz as gravações em MP3 dentro do próprio jogo, então funcionam offline. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.
-Todas vêm do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6, que as declara CC0 1.0 (uso comercial livre, sem crédito obrigatório): sons de [Kenney](https://kenney.nl) e de autores do OpenGameArt e do Freesound.
+Todas vêm do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6, que as declara CC0 1.0 (uso comercial livre, sem crédito obrigatório): sons de [Kenney](https://kenney.nl) e de autores do OpenGameArt e do Freesound. Autor e link de cada um estão em [CREDITOS.md](CREDITOS.md).
 As vozes dos sobreviventes, o aviso de vez e o de nível continuam sintetizados em `src/voz.js`.
 Use só sons com licença que permita vender o jogo. O plano grátis do ElevenLabs não permite.
 

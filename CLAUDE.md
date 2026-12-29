@@ -39,6 +39,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 - XP: 1 por abate, 5 por colosso ou objetivo. Abates e catálogo só contam em fase vencida.
 - Avisos aparecem um de cada vez, em fila.
 - Nome, arte, personagens, zumbis, níveis e habilidades são originais, em todos os idiomas: não usar os de jogos de tabuleiro existentes.
+- Todo som, imagem, fonte ou biblioteca novo entra em `CREDITOS.md` com autor, link e licença. Nada de cruz vermelha (emblema protegido; use a verde) nem de nomes de instituições reais.
 
 ## Testes
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
