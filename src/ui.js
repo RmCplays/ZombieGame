@@ -149,7 +149,7 @@ function effect(e,wait){
   else if(e.k==='door'){ rangido(); const o=S.g.surv[S.g.ultimo]; if(o) voz(o.char,'porta'); } if(e.k==='loot'&&mine(S.g.surv[e.s])){ if(S.invOpen!==e.s||!S.novo) S.novo={s:e.s,items:[]}; S.novo.items.push(e.item); S.invOpen=e.s; S.pick=null; }
   if(e.k==='bite') rosnado(e.c,wait/1000);
   if(e.k==='take') voz(S.g.surv[S.g.ultimo]?.char,'festa',.2);
-  if(e.k==='susto'){ showScare(e); sfx('hurt'); voz(S.g.surv[e.s].char,'dor',.1); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:900,txt:'😱'}); }
+  if(e.k==='susto'){ showScare(e); sfx('hurt'); vozZumbi('w','ataque'); voz(S.g.surv[e.s].char,'dor',.1); S.flash.push({c:e.c,t:now,col:'#ff2a2a',d:900,txt:'😱'}); }
   if(e.k==='loot') sfx('found'); else if(e.k==='take'||e.k==='heal') sfx('loot');
   else if(e.k==='level'){ sfx('level'); voz(S.g.surv[e.s??S.g.ultimo]?.char,'festa',.3); } else if(e.k==='phase'){ sfx('phase'); S.flash.push({all:1,t:now,col:'#7a1010',d:900}); }
 }

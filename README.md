@@ -55,5 +55,11 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 - Quem cai tem 1 minuto para reconectar; depois os sobreviventes são divididos (ação `share`).
 - Se o anfitrião cai, o próximo jogador assume a sala após o mesmo prazo. Teste: `node test/sala.js`.
 
+## Sons gravados (0.1.64)
+`src/sons.js` traz as gravações em MP3 dentro do próprio jogo, então funcionam offline. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.
+Todas vêm do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6, que as declara CC0 1.0 (uso comercial livre, sem crédito obrigatório): sons de [Kenney](https://kenney.nl) e de autores do OpenGameArt e do Freesound.
+As vozes dos sobreviventes, o aviso de vez e o de nível continuam sintetizados em `src/voz.js`.
+Use só sons com licença que permita vender o jogo. O plano grátis do ElevenLabs não permite.
+
 ## Dados
 O ataque só acontece quando o jogador solta o dado; a animação mostra o resultado calculado pelo motor.

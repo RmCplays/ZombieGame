@@ -117,7 +117,7 @@ const ZGRAVA={ w:[['w',1]], r:[['r',1],['w',1.2]], b:[['b',1],['w',.78]], a:[['a
 function vozZumbi(t,tipo,atraso=0){
   const ac=ctxVoz(), Z=ZVOZ[t]; if(!ac||!Z) return;
   const V={...Z,f0:Z.f0*(.88+Math.random()*.24)}, base={grunhido:.07,ataque:.2,dor:.24,morte:.24}[tipo];
-  if(ZGRAVA[t].some(([de,tom])=>tocaGravado(ac,de+'_'+tipo,base*volSfx/70,atraso,tom))) return;
+  if(ZGRAVA[t].some(([de,tom])=>tocaGravado(ac,de+'_'+tipo,base*1.6*volSfx/70,atraso,tom))) return;
   const d=Z.d*(tipo==='dor'||tipo==='ataque'?.45:tipo==='morte'?.85:1);
   const notas=tipo==='ataque'?[1,1.7,1.3]:tipo==='dor'?[1.6,1.1]:tipo==='morte'?[1.35,1,.55]:sorteia([[1,1.12,.9],[.9,1,1.15],[1.1,.85]]);
   const bocas=tipo==='ataque'?['o','a','ae']:tipo==='dor'?['a','o']:tipo==='morte'?['a','o','u']:sorteia([['u','o','u'],['o','a','m'],['m','o']]);
@@ -164,10 +164,11 @@ const EFEITOS={
 const SOM_ARMA={ pistola:'tiro', smg:'fuzil', fuzil:'fuzil', precisao:'rifle', escopeta:'escopeta', serrada:'escopeta', besta:'besta',
   faca:'lamina', facao:'lamina', katana:'lamina', machado:'lamina', facas:'lamina', motosserra:'motosserra' };
 const RESERVA={ tiro:'shot', fuzil:'shot', rifle:'shot', escopeta:'shot', besta:'hit', lamina:'hit', motosserra:'hit' };
-const PICO={ shot:.5, hit:.33, hurt:.28, boom:.62, phase:.3, step:.13, loot:.2, found:.26, level:.28, porta:.2, motosserra:.35 };
+/* volume de cada gravação, igualado ao do som sintetizado que ela substitui */
+const PICO={ tiro:.55, fuzil:.65, rifle:.5, escopeta:.62, besta:.3, boom:.62, lamina:.22, motosserra:.13, hit:.33, hurt:.24, porta:.12, step:.2, found:.34, phase:.24 };
 const sfxArma=(w,corpo)=>sfx(SOM_ARMA[w]||(corpo?'hit':'shot'));
 function sfx(k){ const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
-  if(tocaGravado(ac,k,(PICO[k]||PICO[r])*volSfx/70)) return;
+  if(tocaGravado(ac,k,(PICO[k]||.25)*volSfx/70)) return;
   try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
 const rangido = () => sfx('porta');
 /* de vez em quando um dos zumbis do mapa resmunga */

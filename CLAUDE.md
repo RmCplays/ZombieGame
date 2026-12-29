@@ -17,13 +17,13 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 5. Commit de `src/` junto com `index.html` e `sw.js`; push para `main`.
 
 ## Arquitetura
-`build.py` junta os arquivos de `src/` num só `<script>`, nesta ordem: data, i18n, engine, net, mini, art, ui, voz, profile, tutorial, music, lobby. Os nomes de topo dividem o mesmo escopo e não podem se repetir.
+`build.py` junta os arquivos de `src/` num só `<script>`, nesta ordem: data, i18n, engine, net, mini, art, ui, sons, voz, profile, tutorial, music, lobby. Os nomes de topo dividem o mesmo escopo e não podem se repetir.
 
 - `engine.js`: regras, sem DOM e determinístico (sorteio com semente). Todos os aparelhos refazem a partida a partir da lista de ações: nada de `Math.random`, `Date` ou estado de tela aqui.
 - Mudança de regra que altere partidas em andamento fica atrás de `cfg.regra` (hoje `regra:3` nos jogos novos).
 - `lobby.js`: salas. O anfitrião ordena as ações; há reconexão, troca de anfitrião, espectador e expulsão. Prazos em `TEMPOS` (`volta` = 60 s para reconectar).
 - `net.js`: transporte (PeerJS no site). Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
-- `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos sintetizados. `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
+- `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos; toca a gravação de `sons.js` se houver e, senão, sintetiza. `sons.js` é gerado por `tools/sons.py` (não editar à mão). `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
 - Textos: `T('texto em português', ...)` com linha em `DICT_ROWS` (`src/i18n.js`), ordem pt, en, es, fr, it, de, zh, ja.
 - Gravação local usa o prefixo `qm_`; partida salva em `save15`. Mudou o formato, mude a chave.
 
