@@ -196,7 +196,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.61';
+const VERSAO = '0.1.62';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -2080,7 +2080,8 @@ function menu(){
   <div class="stack">${sala?'<button class="pri" id="back2">🔌 '+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
   <button id="ach">🏆 ${T('Conquistas')}</button><button id="cat">📦 ${T('Catálogo')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button>${volHTML()}<p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
-  on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); on('back2',()=>{ screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
+  on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); if(sala) setTimeout(()=>$('back2')?.remove(),Math.max(0,sala.ts+TEMPOS.volta-Date.now()));
+  on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
   on('lang',languageMenu); on('ach',achievements); on('cat',catalog); volBind();
 }
 function languageMenu(){
@@ -3280,7 +3281,8 @@ function netFail(msg){
   menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`);
 }
 const lembrar = () => { if(S?.net) store.set('sala',{code:S.net.code,me:S.me,name:S.nick,ts:Date.now()}); };
-const salaSalva = () => { const v=store.get('sala',null); return v&&Date.now()-v.ts<3*3600e3 ? v : null; };
+/* a opção de reconectar vale só pelo prazo de volta (1 min) contado desde a última vez em que se esteve na sala */
+const salaSalva = () => { const v=store.get('sala',null); return v&&Date.now()-v.ts<TEMPOS.volta ? v : null; };
 const nickInput = () => `<input id="nick" class="nick" maxlength="14" autocomplete="nickname" placeholder="${T('Seu apelido')}" value="${esc(store.get('nick',''))}">`;
 function readNick(){ const n=cleanNick($('nick').value); if(!n){ $('m').textContent=T('Digite um apelido.'); $('nick').focus(); return null; } store.set('nick',n); return n; }
 
@@ -3365,6 +3367,7 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
   hb=setInterval(()=>{
     if(!S?.net?.t) return; const n=S.net, now=Date.now(), dormiu=now-antes>5000; antes=now; pulso++;
     if(n.host){
+      lembrar();
       if(dormiu) for(const id in n.seen) n.seen[id]=now; // o meu aparelho dormiu: não derruba ninguém por isso
       for(const p of [...S.lobby.players]){ if(p.id===S.me) continue;
         const sumiu=now-(n.seen[p.id]??(n.seen[p.id]=now))>TEMPOS.queda;
@@ -3374,6 +3377,7 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
       if(pulso%2===0||n.pressa) sendBeat();
     } else if(S.lobby){
       if(dormiu) n.hostSeen=now;
+      else if(now-n.hostSeen<=TEMPOS.queda) lembrar();
       if(pulso%2===0) n.t.send({t:'ping',from:S.me});
       if(!S.g) return;
       if(now-n.hostSeen>TEMPOS.queda) lostHost(now); else n.lostAt=n.retryAt=0;
