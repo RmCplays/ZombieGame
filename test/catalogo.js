@@ -14,8 +14,8 @@ for(const l of ['de','ja']){ await p.evaluate(l=>{ setLang(l); catalog(); },l); 
 await p.evaluate(()=>setLang('pt')); await p.close();
 // sala: o anfitrião elimina os dois do convidado
 const h=await nova(), c=await nova();
-await h.click('#create'); await h.waitForSelector('.code'); const code=await h.textContent('.code');
-await c.click('#join'); await c.fill('#code',code); await c.click('#go'); await c.waitForSelector('[data-c]'); await c.click('[data-c="3"]'); await h.waitForTimeout(400); await c.click('[data-c="4"]'); await h.waitForTimeout(400); await h.click('#go'); await c.waitForSelector('#cv'); await h.click('.modal [data-x="0"]'); await c.click('.modal [data-x="0"]');
+await h.click('#create'); await h.fill('#nick','Rod'); await h.click('#mk'); await h.waitForSelector('.code'); const code=await h.textContent('.code');
+await c.click('#join'); await c.fill('#nick','Ana'); await c.fill('#code',code); await c.click('#go'); await c.waitForSelector('[data-c]'); await c.click('[data-c="3"]'); await h.waitForTimeout(400); await c.click('[data-c="4"]'); await h.waitForTimeout(400); await h.click('#go'); await c.waitForSelector('#cv'); await h.click('.modal [data-x="0"]'); await c.waitForTimeout(400);
 for(const q of [h,c]) await q.evaluate(()=>{ const g=S.g,[a,b,d]=g.surv, alvo=neighbors(g,a.c)[0]; b.c=d.c=alvo; b.hp=d.hp=1; a.inv[0]='granada'; g.zombies=[{id:1,t:'w',c:alvo}]; render(); });
 await h.evaluate(()=>act({t:'throw',s:0,slot:0,c:neighbors(S.g,S.g.surv[0].c)[0]}));
 for(let i=0;i<6;i++){ await c.waitForTimeout(600); for(const q of [h,c]){ const bt=await q.$('#cards:not([hidden]) button'); if(bt) await bt.click().catch(()=>{}); } }

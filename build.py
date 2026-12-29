@@ -11,7 +11,7 @@ html=f'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Quarteirão Morto</title>
 <meta name="claude:search" content="Jogo tático cooperativo de sobrevivência zumbi, em turnos, visto de cima, com 10 fases e 8 sobreviventes. Jogue sozinho ou em sala com código. Estilo dungeon crawler de tabuleiro.">
-<meta name="theme-color" content="#121413">
+<meta name="theme-color" content="#24180f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quarteirão Morto">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">

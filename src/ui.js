@@ -36,15 +36,34 @@ const purl = portraits.map(c=>c.toDataURL());
 (()=>{ const fila=['w','r','b','a'].flatMap(t=>[0,1,2,3,4,5].map(v=>[t,v])); const passo=()=>{ const z=fila.shift(); if(z){ MINI.zombie(...z); setTimeout(passo,60); } }; setTimeout(passo,900); })();
 
 /* ---------- telas ---------- */
-function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</div>`; }
+function screen(html,cls=''){ stopLoop(); app.innerHTML=`<div class="screen ${cls}">${html}</div>`; }
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
+/* cartas do menu: miniaturas nas bases; o círculo tracejado é o lugar de quem ainda vai chegar */
+const MENU_LUGARES=[[[0,60,104,46]],[[1,60,80,36],[null,30,110,34],[null,90,110,34]],[[3,37,74,29],[2,85,74,29],[null,60,110,34]]];
+function drawMenuCard(x,i){
+  for(const [c,px,py,k] of MENU_LUGARES[i]){ const C=CHARS[c], rx=k*.62, ry=k*.24;
+    x.beginPath(); x.ellipse(px,py,rx,ry,0,0,7);
+    if(!C){ x.setLineDash([5,4]); x.lineWidth=2; x.strokeStyle='#d9b97e'; x.stroke(); x.setLineDash([]); continue; }
+    x.fillStyle='#0009'; x.fill(); x.beginPath(); x.ellipse(px,py-3,rx,ry,0,0,7); x.fillStyle=C.color; x.fill();
+    x.filter='brightness(1.3)'; MINI.draw(x,MINI.hero(c,C.start[0],C.start[1]),px,py-3,k); x.filter='none'; }
+}
+const menuArts=[], menuArt = i => menuArts[i]||(menuArts[i]=(()=>{ const c=document.createElement('canvas'); c.width=360; c.height=390; const x=c.getContext('2d'); x.scale(3,3); drawMenuCard(x,i); return c.toDataURL(); })());
+const MENU_ICO=(()=>{ const s=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return {
+  ach:s('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4c0 3.5 1.3 5 3.4 5M17 5.5h3c0 3.5-1.3 5-3.4 5M12 14v3M8.5 20h7M10 17h4v3h-4z"/>'),
+  cat:s('<path d="M4 8.5 12 4.5l8 4v8l-8 4-8-4zM4 8.5l8 4 8-4M12 12.5v8M8 6.5l8 4v3"/>'),
+  how:s('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>'),
+  cfg:s(`<circle cx="12" cy="12" r="3"/><path d="${Array.from({length:8},(_,i)=>{ const p=(r,a)=>{ const t=(i*45+a)*Math.PI/180; return (12+r*Math.sin(t)).toFixed(2)+' '+(12-r*Math.cos(t)).toFixed(2); }; return (i?'L':'M')+[p(6.4,-13),p(9,-9),p(9,9),p(6.4,13)].join('L'); }).join('')}z"/>`)}; })();
 function menu(){
   closeTutorial(); clearNotices(); leaveRoom(); S=null;
   const save=store.get('save15',null), sala=salaSalva();
-  screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
-  <div class="stack">${sala?'<button class="pri" id="back2">🔌 '+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
-  <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
-  <button id="ach">🏆 ${T('Conquistas')}</button><button id="cat">📦 ${T('Catálogo')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button><button id="cfg">⚙️ ${T('Configurações')}</button><p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
+  const carta=(id,i,txt,cls='')=>`<button class="carta ${cls}" id="${id}"><img alt="" src="${menuArt(i)}"><span>${txt}</span></button>`;
+  const ficha=(id,txt)=>`<button class="ficha" id="${id}"><i>${MENU_ICO[id]}</i>${txt}</button>`;
+  screen(`<div class="canto"><button id="lang" aria-label="${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}">${FLAGS[LANG]}</button><button id="cfg" aria-label="${T('Configurações')}">${MENU_ICO.cfg}</button></div>
+  <div class="capa"><h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p></div>
+  <div class="mesa"><div class="retoma">${sala?'<button id="back2">'+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}</div>
+  <div class="mao">${carta('solo',0,T('Jogar sozinho'),save||sala?'':'pri')}${carta('create',1,T('Criar sala'))}${carta('join',2,T('Entrar com código'))}</div>
+  <div class="fichas">${ficha('ach',T('Conquistas'))}${ficha('cat',T('Catálogo'))}${ficha('how',T('Tutorial'))}</div></div>
+  <p class="by">${T('Versão {0}',VERSAO)} · By RmC</p>`,'home');
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); if(sala) setTimeout(()=>$('back2')?.remove(),Math.max(0,sala.ts+TEMPOS.volta-Date.now()));
   on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
   on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal));

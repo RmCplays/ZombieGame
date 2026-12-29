@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Quarteirão Morto</title>
 <meta name="claude:search" content="Jogo tático cooperativo de sobrevivência zumbi, em turnos, visto de cima, com 10 fases e 8 sobreviventes. Jogue sozinho ou em sala com código. Estilo dungeon crawler de tabuleiro.">
-<meta name="theme-color" content="#121413">
+<meta name="theme-color" content="#24180f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quarteirão Morto">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -105,8 +105,6 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 .modal p{font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
-.by{margin:14px 0 0;text-align:center;font-size:12px;letter-spacing:.08em;color:var(--mut);opacity:.55}
-
 img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;height:20px}#card img.ico{width:18px;height:18px}.slot .ic img.ico{width:30px;height:30px;vertical-align:middle}.slot.empty .ic{font-size:14px}
 
 #cards{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(360px,96%);max-height:calc(100% - 16px);overflow-y:auto;background:#0b0c0bf2;border:1px solid var(--red);border-radius:14px;padding:9px 10px;text-align:center;z-index:6}
@@ -189,6 +187,34 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 .quem{display:flex;flex-direction:column;gap:6px;margin:8px 0}.quem>div{display:flex;align-items:center;gap:8px}.quem span{flex:1;color:var(--mut)}.quem button{padding:4px 12px;font-size:13px;border-color:var(--red)}
 #gdie{--d:54px;margin:-27px 0 0 -27px;z-index:9;transition:left .09s linear,top .09s linear;filter:drop-shadow(4px 9px 6px #000c)}#gdie.pego{scale:1.15}
 #gdie span{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;background:#000c;border:1px solid #d9b97e;border-radius:8px;padding:2px 8px;font-size:12px}
+
+/* ---------- menu: mesa de madeira, cartas e fichas ---------- */
+html,body,#splash{background:#24180f repeating-linear-gradient(92deg,#0000 0 38px,#0000002e 38px 40px,#ffffff08 40px 41px)}
+.home{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;padding:16px 16px 12px;position:relative}
+.home .title{margin:0 0 8px}.home .sub{margin:0}
+.canto{align-self:stretch;display:flex;justify-content:space-between}
+.canto button,.ficha i{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:#ecd9b4;background:linear-gradient(#4a3624,#33241a);border:1px solid #8b6b43;box-shadow:0 3px 0 #000a}
+.home svg:not(.flag){width:54%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.canto .flag{margin:0}
+.mesa{width:100%;max-width:440px;display:flex;flex-direction:column;gap:22px}
+.retoma{display:flex;flex-direction:column;gap:10px}.retoma:empty{display:none}
+.retoma button{padding:14px;border-color:#8b6b43;box-shadow:0 3px 0 #000a}.retoma button:first-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.mao{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.carta{display:flex;flex-direction:column;padding:6px;border-radius:12px;color:#2a1d10;background:linear-gradient(#f4ead2,#ddcca6);border:1px solid #8b6b43;box-shadow:0 4px 0 #000a,0 10px 18px #0007;font-weight:700;font-size:14px;line-height:1.2}
+.carta img{pointer-events:none;width:100%;aspect-ratio:12/13;border-radius:7px;background:radial-gradient(#4b3a2a,#241a12)}
+.carta span{flex:1;display:grid;place-items:center;min-height:46px;padding-top:5px;overflow-wrap:anywhere;hyphens:auto}
+.carta.pri{background:var(--acc);border-color:#f4ead2}
+.carta:active,.ficha:active i,.canto button:active,.retoma button:active{transform:translateY(2px)}
+.fichas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ficha{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;background:none;border:0;font-size:13px;color:var(--mut)}.ficha i{width:54px;height:54px}
+.by{text-align:center;font-size:12px;color:var(--mut)}
+@media (max-height:740px){.home{gap:10px}.mesa{gap:16px}}
+@media (max-height:600px){.home{gap:8px;padding-top:10px}.canto{position:absolute;left:12px;right:12px;top:10px}.home .title{font-size:clamp(26px,calc((100vw - 124px)/6.8),36px)}.home .sub{font-size:13px}.mesa{gap:12px}.retoma button{padding:10px}.ficha i{width:44px;height:44px}}
+/* celular deitado: título de um lado, cartas do outro */
+@media (orientation:landscape) and (max-height:480px){
+  .home{max-width:860px;display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:1fr auto;column-gap:24px;align-items:center}
+  .home .title{margin-top:44px}.canto{right:auto;gap:12px}.mesa{grid-column:2;grid-row:1/3}.mao{width:min(100%,330px);margin:0 auto}.carta span{min-height:36px;font-size:13px}.carta img{aspect-ratio:4/3;object-fit:contain}
+  .ficha{flex-direction:row;justify-content:center}.ficha i{width:34px;height:34px}
+}
 </style>
 </head>
 <body>
@@ -196,7 +222,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.64';
+const VERSAO = '0.1.65';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -686,7 +712,6 @@ const DICT_ROWS=[
 ['Jogar sozinho','Play solo','Jugar solo','Jouer seul','Gioca da solo','Allein spielen','单人游戏','ひとりで遊ぶ'],
 ['Criar sala','Create room','Crear sala','Créer un salon','Crea stanza','Raum erstellen','创建房间','部屋を作る'],
 ['Entrar com código','Join with code','Entrar con código','Rejoindre avec un code','Entra con codice','Mit Code beitreten','输入代码加入','コードで参加'],
-['📖 Tutorial','📖 Tutorial','📖 Tutorial','📖 Tutoriel','📖 Tutorial','📖 Anleitung','📖 教程','📖 遊び方'],
 ['Idioma','Language','Idioma','Langue','Lingua','Sprache','语言','言語'],
 ['Versão {0}','Version {0}','Versión {0}','Version {0}','Versione {0}','Version {0}','版本 {0}','バージョン {0}'],
 ['Fases','Levels','Fases','Niveaux','Livelli','Level','关卡','ステージ'],
@@ -2073,15 +2098,34 @@ const purl = portraits.map(c=>c.toDataURL());
 (()=>{ const fila=['w','r','b','a'].flatMap(t=>[0,1,2,3,4,5].map(v=>[t,v])); const passo=()=>{ const z=fila.shift(); if(z){ MINI.zombie(...z); setTimeout(passo,60); } }; setTimeout(passo,900); })();
 
 /* ---------- telas ---------- */
-function screen(html){ stopLoop(); app.innerHTML=`<div class="screen">${html}</div>`; }
+function screen(html,cls=''){ stopLoop(); app.innerHTML=`<div class="screen ${cls}">${html}</div>`; }
 function on(id,fn){ const e=$(id); if(e) e.onclick=fn; }
+/* cartas do menu: miniaturas nas bases; o círculo tracejado é o lugar de quem ainda vai chegar */
+const MENU_LUGARES=[[[0,60,104,46]],[[1,60,80,36],[null,30,110,34],[null,90,110,34]],[[3,37,74,29],[2,85,74,29],[null,60,110,34]]];
+function drawMenuCard(x,i){
+  for(const [c,px,py,k] of MENU_LUGARES[i]){ const C=CHARS[c], rx=k*.62, ry=k*.24;
+    x.beginPath(); x.ellipse(px,py,rx,ry,0,0,7);
+    if(!C){ x.setLineDash([5,4]); x.lineWidth=2; x.strokeStyle='#d9b97e'; x.stroke(); x.setLineDash([]); continue; }
+    x.fillStyle='#0009'; x.fill(); x.beginPath(); x.ellipse(px,py-3,rx,ry,0,0,7); x.fillStyle=C.color; x.fill();
+    x.filter='brightness(1.3)'; MINI.draw(x,MINI.hero(c,C.start[0],C.start[1]),px,py-3,k); x.filter='none'; }
+}
+const menuArts=[], menuArt = i => menuArts[i]||(menuArts[i]=(()=>{ const c=document.createElement('canvas'); c.width=360; c.height=390; const x=c.getContext('2d'); x.scale(3,3); drawMenuCard(x,i); return c.toDataURL(); })());
+const MENU_ICO=(()=>{ const s=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return {
+  ach:s('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H4c0 3.5 1.3 5 3.4 5M17 5.5h3c0 3.5-1.3 5-3.4 5M12 14v3M8.5 20h7M10 17h4v3h-4z"/>'),
+  cat:s('<path d="M4 8.5 12 4.5l8 4v8l-8 4-8-4zM4 8.5l8 4 8-4M12 12.5v8M8 6.5l8 4v3"/>'),
+  how:s('<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/>'),
+  cfg:s(`<circle cx="12" cy="12" r="3"/><path d="${Array.from({length:8},(_,i)=>{ const p=(r,a)=>{ const t=(i*45+a)*Math.PI/180; return (12+r*Math.sin(t)).toFixed(2)+' '+(12-r*Math.cos(t)).toFixed(2); }; return (i?'L':'M')+[p(6.4,-13),p(9,-9),p(9,9),p(6.4,13)].join('L'); }).join('')}z"/>`)}; })();
 function menu(){
   closeTutorial(); clearNotices(); leaveRoom(); S=null;
   const save=store.get('save15',null), sala=salaSalva();
-  screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
-  <div class="stack">${sala?'<button class="pri" id="back2">🔌 '+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
-  <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
-  <button id="ach">🏆 ${T('Conquistas')}</button><button id="cat">📦 ${T('Catálogo')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button><button id="cfg">⚙️ ${T('Configurações')}</button><p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
+  const carta=(id,i,txt,cls='')=>`<button class="carta ${cls}" id="${id}"><img alt="" src="${menuArt(i)}"><span>${txt}</span></button>`;
+  const ficha=(id,txt)=>`<button class="ficha" id="${id}"><i>${MENU_ICO[id]}</i>${txt}</button>`;
+  screen(`<div class="canto"><button id="lang" aria-label="${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}">${FLAGS[LANG]}</button><button id="cfg" aria-label="${T('Configurações')}">${MENU_ICO.cfg}</button></div>
+  <div class="capa"><h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p></div>
+  <div class="mesa"><div class="retoma">${sala?'<button id="back2">'+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}</div>
+  <div class="mao">${carta('solo',0,T('Jogar sozinho'),save||sala?'':'pri')}${carta('create',1,T('Criar sala'))}${carta('join',2,T('Entrar com código'))}</div>
+  <div class="fichas">${ficha('ach',T('Conquistas'))}${ficha('cat',T('Catálogo'))}${ficha('how',T('Tutorial'))}</div></div>
+  <p class="by">${T('Versão {0}',VERSAO)} · By RmC</p>`,'home');
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); if(sala) setTimeout(()=>$('back2')?.remove(),Math.max(0,sala.ts+TEMPOS.volta-Date.now()));
   on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
   on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal));
@@ -3179,7 +3223,8 @@ const TUTORIAL=[
      const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
  {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
-   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#cf3428','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10',225); });
+   ['Jogar sozinho','Criar sala','Entrar com código'].forEach((n,i)=>{ const a=14+i*100; tRect(x,a,14,92,130,'#ecdfc0','#8b6b43'); tRect(x,a+5,19,82,90,'#33271c');
+     x.save(); x.translate(a+5,20); x.scale(.68,.68); drawMenuCard(x,i); x.restore(); tx(x,n,a+46,126,13,'#2a1d10',84); });
    disc(x,160,174,17,'#252b27'); tx(x,'?',160,175,20,'#ffd23a'); }},
 ];
 

@@ -181,7 +181,6 @@ const DICT_ROWS=[
 ['Jogar sozinho','Play solo','Jugar solo','Jouer seul','Gioca da solo','Allein spielen','单人游戏','ひとりで遊ぶ'],
 ['Criar sala','Create room','Crear sala','Créer un salon','Crea stanza','Raum erstellen','创建房间','部屋を作る'],
 ['Entrar com código','Join with code','Entrar con código','Rejoindre avec un code','Entra con codice','Mit Code beitreten','输入代码加入','コードで参加'],
-['📖 Tutorial','📖 Tutorial','📖 Tutorial','📖 Tutoriel','📖 Tutorial','📖 Anleitung','📖 教程','📖 遊び方'],
 ['Idioma','Language','Idioma','Langue','Lingua','Sprache','语言','言語'],
 ['Versão {0}','Version {0}','Versión {0}','Version {0}','Versione {0}','Version {0}','版本 {0}','バージョン {0}'],
 ['Fases','Levels','Fases','Niveaux','Livelli','Level','关卡','ステージ'],

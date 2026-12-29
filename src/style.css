@@ -90,8 +90,6 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--mut);margin:12px 0
 .modal p{font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
-.by{margin:14px 0 0;text-align:center;font-size:12px;letter-spacing:.08em;color:var(--mut);opacity:.55}
-
 img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;height:20px}#card img.ico{width:18px;height:18px}.slot .ic img.ico{width:30px;height:30px;vertical-align:middle}.slot.empty .ic{font-size:14px}
 
 #cards{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(360px,96%);max-height:calc(100% - 16px);overflow-y:auto;background:#0b0c0bf2;border:1px solid var(--red);border-radius:14px;padding:9px 10px;text-align:center;z-index:6}
@@ -174,3 +172,31 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 .quem{display:flex;flex-direction:column;gap:6px;margin:8px 0}.quem>div{display:flex;align-items:center;gap:8px}.quem span{flex:1;color:var(--mut)}.quem button{padding:4px 12px;font-size:13px;border-color:var(--red)}
 #gdie{--d:54px;margin:-27px 0 0 -27px;z-index:9;transition:left .09s linear,top .09s linear;filter:drop-shadow(4px 9px 6px #000c)}#gdie.pego{scale:1.15}
 #gdie span{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;background:#000c;border:1px solid #d9b97e;border-radius:8px;padding:2px 8px;font-size:12px}
+
+/* ---------- menu: mesa de madeira, cartas e fichas ---------- */
+html,body,#splash{background:#24180f repeating-linear-gradient(92deg,#0000 0 38px,#0000002e 38px 40px,#ffffff08 40px 41px)}
+.home{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;padding:16px 16px 12px;position:relative}
+.home .title{margin:0 0 8px}.home .sub{margin:0}
+.canto{align-self:stretch;display:flex;justify-content:space-between}
+.canto button,.ficha i{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:#ecd9b4;background:linear-gradient(#4a3624,#33241a);border:1px solid #8b6b43;box-shadow:0 3px 0 #000a}
+.home svg:not(.flag){width:54%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.canto .flag{margin:0}
+.mesa{width:100%;max-width:440px;display:flex;flex-direction:column;gap:22px}
+.retoma{display:flex;flex-direction:column;gap:10px}.retoma:empty{display:none}
+.retoma button{padding:14px;border-color:#8b6b43;box-shadow:0 3px 0 #000a}.retoma button:first-child{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.mao{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.carta{display:flex;flex-direction:column;padding:6px;border-radius:12px;color:#2a1d10;background:linear-gradient(#f4ead2,#ddcca6);border:1px solid #8b6b43;box-shadow:0 4px 0 #000a,0 10px 18px #0007;font-weight:700;font-size:14px;line-height:1.2}
+.carta img{pointer-events:none;width:100%;aspect-ratio:12/13;border-radius:7px;background:radial-gradient(#4b3a2a,#241a12)}
+.carta span{flex:1;display:grid;place-items:center;min-height:46px;padding-top:5px;overflow-wrap:anywhere;hyphens:auto}
+.carta.pri{background:var(--acc);border-color:#f4ead2}
+.carta:active,.ficha:active i,.canto button:active,.retoma button:active{transform:translateY(2px)}
+.fichas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ficha{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;background:none;border:0;font-size:13px;color:var(--mut)}.ficha i{width:54px;height:54px}
+.by{text-align:center;font-size:12px;color:var(--mut)}
+@media (max-height:740px){.home{gap:10px}.mesa{gap:16px}}
+@media (max-height:600px){.home{gap:8px;padding-top:10px}.canto{position:absolute;left:12px;right:12px;top:10px}.home .title{font-size:clamp(26px,calc((100vw - 124px)/6.8),36px)}.home .sub{font-size:13px}.mesa{gap:12px}.retoma button{padding:10px}.ficha i{width:44px;height:44px}}
+/* celular deitado: título de um lado, cartas do outro */
+@media (orientation:landscape) and (max-height:480px){
+  .home{max-width:860px;display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:1fr auto;column-gap:24px;align-items:center}
+  .home .title{margin-top:44px}.canto{right:auto;gap:12px}.mesa{grid-column:2;grid-row:1/3}.mao{width:min(100%,330px);margin:0 auto}.carta span{min-height:36px;font-size:13px}.carta img{aspect-ratio:4/3;object-fit:contain}
+  .ficha{flex-direction:row;justify-content:center}.ficha i{width:34px;height:34px}
+}

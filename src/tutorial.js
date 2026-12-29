@@ -57,7 +57,8 @@ const TUTORIAL=[
      const a=12+i*76, h=50+i*28; tRect(x,a,165-h,68,h,c); tx(x,n,a+34,165-h+16,12,'#111',64); tx(x,g,a+34,183,11,null,72); });
    drawZombie(x,50,55,24,'w',0); tx(x,'→ XP',105,55,18); }},
  {t:'Bora jogar!', p:'Jogue sozinho ou crie uma sala e passe o código. O botão <b>?</b> no topo da partida reabre este tutorial.', d(x){
-   [['Jogar sozinho',0],['Criar sala',1],['Entrar com código',2]].forEach(([n,i])=>{ tRect(x,40,14+i*46,240,36,i?'#252b27':'#cf3428','#6c776f'); tx(x,n,160,33+i*46,15,i?'#ece8de':'#1a1a10',225); });
+   ['Jogar sozinho','Criar sala','Entrar com código'].forEach((n,i)=>{ const a=14+i*100; tRect(x,a,14,92,130,'#ecdfc0','#8b6b43'); tRect(x,a+5,19,82,90,'#33271c');
+     x.save(); x.translate(a+5,20); x.scale(.68,.68); drawMenuCard(x,i); x.restore(); tx(x,n,a+46,126,13,'#2a1d10',84); });
    disc(x,160,174,17,'#252b27'); tx(x,'?',160,175,20,'#ffd23a'); }},
 ];
 
