@@ -44,10 +44,10 @@ function menu(){
   screen(`<h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p>
   <div class="stack">${sala?'<button class="pri" id="back2">🔌 '+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button class="pri" id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}
   <button class="${save?'':'pri'}" id="solo">${T('Jogar sozinho')}</button><button id="create">${T('Criar sala')}</button><button id="join">${T('Entrar com código')}</button>
-  <button id="ach">🏆 ${T('Conquistas')}</button><button id="cat">📦 ${T('Catálogo')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button>${volHTML()}<p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
+  <button id="ach">🏆 ${T('Conquistas')}</button><button id="cat">📦 ${T('Catálogo')}</button><button id="how">${T('📖 Tutorial')}</button><button id="lang">${FLAGS[LANG]} ${T('Idioma')}: ${LANGS[langIdx(LANG)][1]}</button><button id="cfg">⚙️ ${T('Configurações')}</button><p class="msg">${T('Versão {0}',VERSAO)}</p></div><p class="by">By RmC</p>`);
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); if(sala) setTimeout(()=>$('back2')?.remove(),Math.max(0,sala.ts+TEMPOS.volta-Date.now()));
   on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
-  on('lang',languageMenu); on('ach',achievements); on('cat',catalog); volBind();
+  on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal));
 }
 function languageMenu(){
   modal(`<h2>${T('Idioma')}</h2><div class="langs">${LANGS.map((l,i)=>`<button class="${l[0]===LANG?'pri':''}" data-x="${i}" lang="${l[2]}">${FLAGS[l[0]]} ${l[1]}</button>`).join('')}</div><button data-x="${LANGS.length}">${T('Voltar')}</button>`,
@@ -332,10 +332,15 @@ function showCards(e){
   notice(`<div class="dtitle">🧟 ${T('Fase dos zumbis · turno {0}',e.turn)}</div><div class="zrow">${ativ.join('')+entra.join('')||`<p>${T('Os zumbis não se mexeram.')}</p>`}</div>`,'fase',9000,
     ()=>e.spawn.forEach(s=>s.n&&S.flash.push({c:s.c,t:performance.now(),col:'#ff2a2a',d:1800,txt:'+'+s.n})));
 }
-/* ---------- controles de volume ---------- */
+/* ---------- configurações (som) ---------- */
 const volHTML=()=>[['vm','🎵','Música',volMus],['vs','🔊','Efeitos',volSfx]].map(([id,ic,n,v])=>`<label class="vol"><span>${ic} ${T(n)}</span><input type="range" id="${id}" min="0" max="100" step="5" value="${v}" aria-label="${T(n)}"><output>${v}%</output></label>`).join('');
 function volBind(){ [['vm',setMusVol],['vs',setSfxVol]].forEach(([id,set])=>{ const r=$(id); if(!r) return;
   r.oninput=()=>{ set(+r.value); r.nextElementSibling.textContent=r.value+'%'; }; if(id==='vs') r.onchange=()=>sfx('loot'); }); }
+/* aberta pelo menu e pela pausa; volta = o que fazer ao sair */
+function settingsMenu(volta){
+  modal(`<h2>⚙️ ${T('Configurações')}</h2><h3>${T('Som')}</h3>${volHTML()}<button class="pri" data-x="0">${T('Voltar')}</button>`,[volta]);
+  volBind();
+}
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
   app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="${T('Menu')}">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="${T('Tutorial')}">?</button></div>
@@ -351,13 +356,12 @@ function modal(html,fns){ closeModal(); modalEl=document.createElement('div'); m
   modalEl.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>fns[+b.dataset.x]()); app.appendChild(modalEl); }
 function closeModal(){ modalEl?.remove(); modalEl=null; if(S) S.ask=null; }
 function pauseMenu(){
-  const fns=[closeModal, null, ()=>{ persist(); if(!S.net||S.g.over) store.set('sala',null); closeModal(); menu(); }];
+  const fns=[closeModal, ()=>settingsMenu(pauseMenu), ()=>{ persist(); if(!S.net||S.g.over) store.set('sala',null); closeModal(); menu(); }];
   let extra='';
   if(S.net&&S.net.host){ extra='<button data-x="3">'+T('Assumir sobreviventes dos parceiros')+'</button>';
     fns[3]=()=>{ closeModal(); [...new Set(S.g.surv.map(s=>s.owner))].filter(o=>o!==S.me).forEach(o=>commit({t:'takeover',from:o,to:S.me})); }; }
-  modal(`<h2>${T('Pausa')}</h2>${S.net?'<p>'+T('Sala')+' <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">${T('Voltar ao jogo')}</button>${volHTML()}${extra}
+  modal(`<h2>${T('Pausa')}</h2>${S.net?'<p>'+T('Sala')+' <b>'+S.net.code+'</b></p>':''}<button class="pri" data-x="0">${T('Voltar ao jogo')}</button><button data-x="1">⚙️ ${T('Configurações')}</button>${extra}
   <button data-x="2">${T('Sair para o menu')}</button><h3>${T('Registro')}</h3><p style="font-size:12px;color:var(--mut)">${S.g.log.slice(-14).reverse().map(esc).join('<br>')}</p>`,fns);
-  volBind();
 }
 function render(){
   if(!$('team')) return;
