@@ -286,7 +286,7 @@ function showDice(e){
   const g=S.g;
   queue(()=>{
     const d=$('dice'), eu=atual; d.hidden=true; eu.busy=true; $('veu').hidden=true;
-    S.rollUntil=performance.now()+ROLL_MS; sfx(e.melee?'hit':'shot');
+    S.rollUntil=performance.now()+ROLL_MS; sfxArma(e.w,e.melee);
     rollOnBoard(e,()=>{ diceTimer=setTimeout(()=>{ // meio segundo depois do resultado abre a telinha
       if(atual!==eu) return;
       const k=e.kills||0;

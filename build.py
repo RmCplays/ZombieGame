@@ -2,7 +2,7 @@
 import pathlib, shutil
 r=pathlib.Path(__file__).parent; src=r/'src'
 css=(src/'style.css').read_text(encoding='utf-8')
-js='\n'.join((src/f).read_text(encoding='utf-8') for f in ['data.js','i18n.js','engine.js','net.js','mini.js','art.js','ui.js','voz.js','profile.js','tutorial.js','music.js','lobby.js'])
+js='\n'.join((src/f).read_text(encoding='utf-8') for f in ['data.js','i18n.js','engine.js','net.js','mini.js','art.js','ui.js','sons.js','voz.js','profile.js','tutorial.js','music.js','lobby.js'])
 js=js.replace("if(typeof module!=='undefined') module.exports={newGame,apply};\n",'')
 html=f'''<!DOCTYPE html>
 <html lang="pt-BR">

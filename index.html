@@ -2323,7 +2323,7 @@ function showDice(e){
   const g=S.g;
   queue(()=>{
     const d=$('dice'), eu=atual; d.hidden=true; eu.busy=true; $('veu').hidden=true;
-    S.rollUntil=performance.now()+ROLL_MS; sfx(e.melee?'hit':'shot');
+    S.rollUntil=performance.now()+ROLL_MS; sfxArma(e.w,e.melee);
     rollOnBoard(e,()=>{ diceTimer=setTimeout(()=>{ // meio segundo depois do resultado abre a telinha
       if(atual!==eu) return;
       const k=e.kills||0;
@@ -2714,9 +2714,13 @@ function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSi
 function label(x,t,px,py,s,col,max){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py,max); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
+/* Gerado por tools/sons.py: não edite à mão. Gravações usadas em voz.js. */
+const SONS={};
+
 /* ---------- som: vozes sem palavras e efeitos, calculados amostra por amostra ----------
    Voz: pulsos das cordas vocais (cada ciclo um pouco diferente), sopro e quatro ressonâncias da boca em série,
-   com um ambiente curto por cima. Nada é arquivo de áudio: cada vez que toca sai um pouco diferente. */
+   com um ambiente curto por cima. Cada vez que toca sai um pouco diferente.
+   Gravações: src/sons.js traz as que existem (SONS). Som sem gravação, ou ainda não carregada, usa a síntese. */
 const BOCA={a:[780,1200,2600],o:[500,850,2500],u:[340,750,2300],e:[500,1800,2500],i:[300,2300,3000],m:[260,1000,2200],ae:[660,1700,2400]};
 /* o físico de cada um: tom (Hz), tamanho da garganta (>1 = menor), rouquidão e sopro */
 const VOZES=[
@@ -2749,6 +2753,23 @@ function tocaAmostras(ac,d,pico,em=0){
   const k=pico/m, b=ac.createBuffer(1,d.length,SR), o=b.getChannelData(0), f=Math.min(d.length>>1,SR*.004);
   for(let i=0;i<d.length;i++) o[i]=d[i]*k*Math.min(1,i/f,(d.length-1-i)/f);
   const src=ac.createBufferSource(); src.buffer=b; src.connect(sala(ac)); src.start(ac.currentTime+em+.01);
+}
+/* ---------- gravações ----------
+   SONS[nome] = lista de variações em MP3 (base64); são abertas uma vez, no primeiro som do jogo. */
+const gravados=new WeakMap();
+function gravacoes(ac){
+  let G=gravados.get(ac); if(G) return G;
+  G={som:{},ultimo:{}}; gravados.set(ac,G);
+  G.pronto=Promise.all(Object.entries(SONS).flatMap(([nome,l])=>l.map(async b64=>{
+    try{ const b=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)); const som=await ac.decodeAudioData(b.buffer); (G.som[nome]=G.som[nome]||[]).push(som); }catch(e){} })));
+  return G;
+}
+/* toca uma variação ao acaso, sem repetir a última; devolve false se não há gravação pronta */
+function tocaGravado(ac,nome,vol,em=0,tom=1){
+  const G=gravacoes(ac), l=G.som[nome]; if(!l||!l.length) return false;
+  let i=Math.floor(Math.random()*l.length); if(l.length>1&&i===G.ultimo[nome]) i=(i+1)%l.length; G.ultimo[nome]=i;
+  const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=l[i]; src.playbackRate.value=tom*entre(.95,1.05); g.gain.value=vol;
+  src.connect(g).connect(sala(ac)); src.start(ac.currentTime+em+.01); return true;
 }
 /* ressonância (filtro de dois polos) com frequência ajustável */
 function resso(){ let y1=0,y2=0,A=1,B=0,C=0; const f=x=>{ const y=A*x+B*y1+C*y2; y2=y1; y1=y; return y; };
@@ -2801,17 +2822,21 @@ const GRITOS={
     [{notas:[1.15,1.2],bocas:['u'],d:.14},{notas:[1.6,1.75,1.45],bocas:['u'],d:.34,em:.17}]], // "u-hú"
   festa:[[{notas:[1.2,1.3],bocas:['u'],d:.16},{notas:[1.6,2,1.7],bocas:['u','o'],d:.5,em:.18}],[{notas:[1.35,1.8,1.6],bocas:['e','a'],d:.5}]],
 };
-function ctxVoz(){ if(!volSfx) return null; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); return AC; }catch(e){ return null; } }
+function ctxVoz(){ if(!volSfx) return null; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); gravacoes(AC); return AC; }catch(e){ return null; } }
 /* sobrevivente i (índice em CHARS) */
 function voz(i,tipo,atraso=0){
   const ac=ctxVoz(), V=VOZES[i]; if(!ac||!V||!GRITOS[tipo]) return;
+  if(tocaGravado(ac,'v'+i+'_'+tipo,.3*V.vol*volSfx/70,atraso)) return;
   try{ const tom={...V,f0:V.f0*(.95+Math.random()*.1)};
     for(const n of sorteia(GRITOS[tipo])) garganta(ac,tom,{...n,vol:.3*V.vol*volSfx/70,em:(n.em||0)+atraso}); }catch(e){}
 }
+/* de onde vem a gravação de cada zumbi: [conjunto, velocidade]; sem o próprio, usa o do lerdo mais grave ou mais agudo */
+const ZGRAVA={ w:[['w',1]], r:[['r',1],['w',1.2]], b:[['b',1],['w',.78]], a:[['a',1],['w',.6]] };
 /* zumbis: 'grunhido' baixo de vez em quando, 'dor' quando apanha, 'morte' */
 function vozZumbi(t,tipo,atraso=0){
   const ac=ctxVoz(), Z=ZVOZ[t]; if(!ac||!Z) return;
   const V={...Z,f0:Z.f0*(.88+Math.random()*.24)}, base={grunhido:.07,ataque:.2,dor:.24,morte:.24}[tipo];
+  if(ZGRAVA[t].some(([de,tom])=>tocaGravado(ac,de+'_'+tipo,base*volSfx/70,atraso,tom))) return;
   const d=Z.d*(tipo==='dor'||tipo==='ataque'?.45:tipo==='morte'?.85:1);
   const notas=tipo==='ataque'?[1,1.7,1.3]:tipo==='dor'?[1.6,1.1]:tipo==='morte'?[1.35,1,.55]:sorteia([[1,1.12,.9],[.9,1,1.15],[1.1,.85]]);
   const bocas=tipo==='ataque'?['o','a','ae']:tipo==='dor'?['a','o']:tipo==='morte'?['a','o','u']:sorteia([['u','o','u'],['o','a','m'],['m','o']]);
@@ -2854,7 +2879,15 @@ const EFEITOS={
       d[Math.floor(.04*SR)+i]+=(R[0](x)*1.4+R[1](x)+R[2](x)*.5)*env; }
     bate(d,.76,85,.16,.5,.8); sopra(d,.76,.07,.35,900,300); return [d,.11]; },
 };
-function sfx(k){ const ac=ctxVoz(), f=EFEITOS[k]; if(!ac||!f) return; try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
+/* cada arma com seu som: [gravação, efeito sintetizado e volume de reserva] */
+const SOM_ARMA={ pistola:'tiro', smg:'fuzil', fuzil:'fuzil', precisao:'rifle', escopeta:'escopeta', serrada:'escopeta', besta:'besta',
+  faca:'lamina', facao:'lamina', katana:'lamina', machado:'lamina', facas:'lamina', motosserra:'motosserra' };
+const RESERVA={ tiro:'shot', fuzil:'shot', rifle:'shot', escopeta:'shot', besta:'hit', lamina:'hit', motosserra:'hit' };
+const PICO={ shot:.5, hit:.33, hurt:.28, boom:.62, phase:.3, step:.13, loot:.2, found:.26, level:.28, porta:.2, motosserra:.35 };
+const sfxArma=(w,corpo)=>sfx(SOM_ARMA[w]||(corpo?'hit':'shot'));
+function sfx(k){ const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
+  if(tocaGravado(ac,k,(PICO[k]||PICO[r])*volSfx/70)) return;
+  try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
 const rangido = () => sfx('porta');
 /* de vez em quando um dos zumbis do mapa resmunga */
 (function resmungo(){ setTimeout(()=>{
