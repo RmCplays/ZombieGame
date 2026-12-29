@@ -196,7 +196,7 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.60';
+const VERSAO = '0.1.61';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -2046,17 +2046,7 @@ function setSfxVol(v){ volSfx=v; store.set('volSfx',v); }
 
 /* ---------- som sintetizado ---------- */
 let AC=null;
-function tone(f,d,type,vol,slide){ if(!volSfx) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume();
-  const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime; o.type=type||'square'; o.frequency.setValueAtTime(f,t);
-  if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+d); g.gain.setValueAtTime((vol||.05)*volSfx/70,t); g.gain.exponentialRampToValueAtTime(.0005,t+d);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d); }catch(e){} }
 ['pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{ if(!volSfx) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state!=='running') AC.resume(); }catch(e){} },true));
-function sfx(k){ ({shot:()=>tone(180,.18,'sawtooth',.09,40), hit:()=>tone(130,.1,'square',.07,60), door:()=>tone(90,.25,'triangle',.12,50),
-  hurt:()=>tone(300,.3,'sawtooth',.08,80), loot:()=>{tone(520,.08,'square',.07);setTimeout(()=>tone(780,.1,'square',.07),70)},
-  found:()=>{ // zíper + três notas: "achei alguma coisa"
-    for(let i=0;i<6;i++) setTimeout(()=>tone(900+i*260,.035,'sawtooth',.06),i*28);
-    [[784,200],[988,300],[1319,400]].forEach(([f,at],i)=>setTimeout(()=>{ tone(f,i===2?.45:.14,'triangle',.24); tone(f*2,.1,'sine',.07); },at)); }, level:()=>[440,550,660,880].forEach((f,i)=>setTimeout(()=>tone(f,.12),i*80)),
-  boom:()=>tone(100,.6,'sawtooth',.16,25), phase:()=>tone(70,.7,'sawtooth',.07,55), step:()=>tone(160,.04,'triangle',.04)}[k]||(()=>{}))(); }
 
 /* ---------- retratos e miniaturas ---------- */
 function disc(x,cx,cy,r,f){ x.fillStyle=f; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); }
@@ -2250,7 +2240,7 @@ function aimDice(a){
   const el=document.createElement('div'); el.id='aim';
   el.innerHTML=`<p>${ico(k)} ${ITEMS[k].n} · ${T('Arraste o dado e solte')}</p><div class="d3" id="adie">${cubo()}</div><button type="button" id="acancel">✕ ${T('Cancelar')}</button>`;
   app.appendChild(el); S.aim={...a,el};
-  let enviado=0;
+  let enviado=0, atrasado=0;
   const conta=(p,x,y,extra)=>{ const b=$('board')?.getBoundingClientRect(); if(!b) return; sendDie({p,s:a.s,x:(x-b.left)/b.width,y:(y-b.top)/b.height,...extra}); };
   S.aim.conta=conta;
   const d=$('adie'), home=[r.left+r.width/2, r.top+r.height*.68]; let pos=home.slice(), drag=null, trilha=[];
@@ -2260,7 +2250,8 @@ function aimDice(a){
   d.onpointerdown=ev=>{ d.setPointerCapture?.(ev.pointerId); drag=[ev.clientX-pos[0],ev.clientY-pos[1]]; trilha=[[ev.clientX,ev.clientY,performance.now()]]; d.classList.add('pego'); sfx('step'); conta('pega',...pos); };
   d.onpointermove=ev=>{ if(!drag) return; pos=[ev.clientX-drag[0],ev.clientY-drag[1]]; put(); const t=performance.now(); trilha.push([ev.clientX,ev.clientY,t]); while(trilha.length>2&&t-trilha[0][2]>90) trilha.shift();
     d.firstElementChild.style.transform=`rotateX(${-pos[1]*1.3}deg) rotateY(${pos[0]*1.3}deg)`;
-    if(t-enviado>60){ enviado=t; conta('pega',...pos); } };
+    clearTimeout(atrasado); // a última posição sempre chega, mesmo se a mão parar
+    if(t-enviado>60){ enviado=t; conta('pega',...pos); } else atrasado=setTimeout(()=>{ if(drag){ enviado=performance.now(); conta('pega',...pos); } },70); };
   d.onpointercancel=()=>{ drag=null; d.classList.remove('pego'); conta('mostra',...pos); };
   d.onpointerup=ev=>{ if(!drag) return; drag=null;
     const [x0,y0,t0]=trilha[0], dt=Math.max(16,performance.now()-t0);
@@ -2716,8 +2707,9 @@ function zoomTo(z){ const cv=$('cv'); S.cam.all=false; S.cam.zoom=Math.max(fitSi
 function label(x,t,px,py,s,col,max){ x.font=`800 ${Math.max(8,s)}px system-ui`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=col; x.fillText(t,px,py,max); }
 window.addEventListener('resize',()=>S&&$('cv')&&render());
 
-/* ---------- vozes sintetizadas: gritos, grunhidos e comemorações, sem palavras ----------
-   Uma "garganta" simples: serra (cordas vocais) + sopro, passando por três filtros que imitam a boca. */
+/* ---------- som: vozes sem palavras e efeitos, calculados amostra por amostra ----------
+   Voz: pulsos das cordas vocais (cada ciclo um pouco diferente), sopro e quatro ressonâncias da boca em série,
+   com um ambiente curto por cima. Nada é arquivo de áudio: cada vez que toca sai um pouco diferente. */
 const BOCA={a:[780,1200,2600],o:[500,850,2500],u:[340,750,2300],e:[500,1800,2500],i:[300,2300,3000],m:[260,1000,2200],ae:[660,1700,2400]};
 /* o físico de cada um: tom (Hz), tamanho da garganta (>1 = menor), rouquidão e sopro */
 const VOZES=[
@@ -2732,23 +2724,64 @@ const VOZES=[
 ];
 const ZVOZ={ w:{f0:78,boca:.85,rouco:.55,sopro:.3,d:1.1}, r:{f0:190,boca:1.15,rouco:.8,sopro:.55,d:.5},
   b:{f0:55,boca:.68,rouco:.6,sopro:.25,d:1.2}, a:{f0:40,boca:.55,rouco:.75,sopro:.4,d:1.7} };
-let ruidoBuf=null;
-/* um som de garganta: notas = [fração do tom, ...] ao longo da duração; bocas = vogais ao longo da duração */
-function garganta(ac,dest,V,{notas,bocas,d,vol,em=0,sopro=V.sopro,rouco=V.rouco}){
-  const t=ac.currentTime+em+.01, fim=t+d, saida=ac.createGain();
-  saida.gain.setValueAtTime(.0001,t); saida.gain.exponentialRampToValueAtTime(vol,t+Math.min(.04,d*.25));
-  saida.gain.setValueAtTime(vol,t+d*.55); saida.gain.exponentialRampToValueAtTime(.0001,fim); saida.connect(dest);
-  const curva=(p,vals)=>{ p.setValueAtTime(vals[0],t); vals.slice(1).forEach((v,i)=>p.linearRampToValueAtTime(v,t+d*(i+1)/(vals.length-1))); };
-  const osc=ac.createOscillator(); osc.type='sawtooth'; curva(osc.frequency,notas.map(n=>V.f0*n));
-  // rouquidão: o tom treme depressa
-  const lfo=ac.createOscillator(), prof=ac.createGain(); lfo.type='square'; lfo.frequency.value=24+Math.random()*26; prof.gain.value=V.f0*rouco*.4; lfo.connect(prof).connect(osc.frequency);
-  if(!ruidoBuf||ruidoBuf.sampleRate!==ac.sampleRate){ ruidoBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const q=ruidoBuf.getChannelData(0); for(let i=0;i<q.length;i++) q[i]=Math.random()*2-1; }
-  const ar=ac.createBufferSource(), arG=ac.createGain(); ar.buffer=ruidoBuf; ar.loop=true; arG.gain.value=sopro*.6; ar.connect(arG);
-  [[0,9,1],[1,11,.55],[2,13,.22]].forEach(([k,q,g])=>{ const f=ac.createBiquadFilter(), gg=ac.createGain(); f.type='bandpass'; f.Q.value=q; gg.gain.value=g*7;
-    curva(f.frequency,(bocas.length>1?bocas:[bocas[0],bocas[0]]).map(b=>BOCA[b][k]*V.boca)); osc.connect(f); arG.connect(f); f.connect(gg).connect(saida); });
-  const peito=ac.createBiquadFilter(), pg=ac.createGain(); peito.type='lowpass'; peito.frequency.value=V.f0*3; pg.gain.value=.5; osc.connect(peito).connect(pg).connect(saida);
-  for(const n of [osc,lfo,ar]){ n.start(t); n.stop(fim+.05); }
+const SR=32000;
+const entre=(a,b)=>a+Math.random()*(b-a);
+/* saída comum: tira o chiado agudo e põe um ambiente curto */
+const salas=new WeakMap();
+function sala(ac){
+  let e=salas.get(ac); if(e) return e;
+  e=ac.createGain(); const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=7500; e.connect(lp); lp.connect(ac.destination);
+  const n=Math.floor(ac.sampleRate*.45), ir=ac.createBuffer(2,n,ac.sampleRate);
+  for(let c=0;c<2;c++){ const d=ir.getChannelData(c); let y=0; for(let i=Math.floor(ac.sampleRate*.012);i<n;i++){ y+=.35*((Math.random()*2-1)-y); d[i]=y*Math.pow(1-i/n,3); } }
+  const cv=ac.createConvolver(), molhado=ac.createGain(); cv.buffer=ir; molhado.gain.value=.22; lp.connect(cv); cv.connect(molhado).connect(ac.destination);
+  salas.set(ac,e); return e;
 }
+/* toca amostras prontas, ajustadas para o pico pedido */
+function tocaAmostras(ac,d,pico,em=0){
+  let m=0; for(const v of d) m=Math.max(m,Math.abs(v)); if(!m||!(pico>0)) return;
+  const k=pico/m, b=ac.createBuffer(1,d.length,SR), o=b.getChannelData(0), f=Math.min(d.length>>1,SR*.004);
+  for(let i=0;i<d.length;i++) o[i]=d[i]*k*Math.min(1,i/f,(d.length-1-i)/f);
+  const src=ac.createBufferSource(); src.buffer=b; src.connect(sala(ac)); src.start(ac.currentTime+em+.01);
+}
+/* ressonância (filtro de dois polos) com frequência ajustável */
+function resso(){ let y1=0,y2=0,A=1,B=0,C=0; const f=x=>{ const y=A*x+B*y1+C*y2; y2=y1; y1=y; return y; };
+  f.poe=(hz,larg)=>{ C=-Math.exp(-2*Math.PI*larg/SR); B=2*Math.exp(-Math.PI*larg/SR)*Math.cos(2*Math.PI*Math.min(hz,SR*.45)/SR); A=1-B-C; }; return f; }
+/* curva macia passando pelos pontos */
+function curva(v,p){ if(v.length<2) return v[0]; const x=Math.min(.9999,Math.max(0,p))*(v.length-1), i=x|0, f=x-i, s=f*f*(3-2*f); return v[i]+(v[i+1]-v[i])*s; }
+/* uma frase: notas = [fração do tom, ...] ao longo da duração; bocas = vogais ao longo da duração */
+function sintetiza(V,{notas,bocas,d,sopro=V.sopro,rouco=V.rouco,gorgolejo=0}){
+  const h=entre(.025,.06), rabo=.09, n=Math.floor((h+d+rabo)*SR), out=new Float32Array(n);
+  const R=[resso(),resso(),resso(),resso()], larg=[90,110,170,260].map(l=>l*(1+rouco*.8));
+  const F=[0,1,2].map(k=>bocas.map(b=>BOCA[b][k]*V.boca));
+  let fase=0, per={t:1,a:1}, ciclo=0, fluxo=0, deriva=0, alvo=0, lp=0, peito=0, gg=1, ggAlvo=1;
+  const vibHz=entre(4.5,6.5), vibF=entre(0,6);
+  for(let i=0;i<n;i++){
+    const t=i/SR-h, p=Math.min(1,Math.max(0,t/d));
+    if(i%48===0){ for(let k=0;k<3;k++) R[k].poe(curva(F[k],p)*(1+deriva*.6),larg[k]); R[3].poe(3500*V.boca,larg[3]); }
+    if(i%900===0) alvo=entre(-.035,.035)*(1+rouco);            // o tom nunca fica parado
+    deriva+=(alvo-deriva)*.0025;
+    const f=V.f0*curva(notas,p)*(1+deriva+.014*Math.sin(2*Math.PI*vibHz*i/SR+vibF)*Math.min(1,p*2));
+    fase+=f/SR*per.t;
+    if(fase>=1){ fase-=1; ciclo^=1;
+      per={t:1+entre(-1,1)*(.012+rouco*.07)+(ciclo?rouco*.09:-rouco*.09), a:1+entre(-1,1)*(.07+rouco*.3)-(ciclo?rouco*.35:0)}; }
+    // pulso da glote: abre devagar, fecha de repente
+    const novo=fase<.42?.5-.5*Math.cos(Math.PI*fase/.42):fase<.58?Math.cos(Math.PI/2*(fase-.42)/.16):0;
+    const pulso=(novo-fluxo)*SR/Math.max(40,f)*.16; fluxo=novo;
+    // ataque, sustentação e sumiço
+    const voz=t<0?0:t<d?Math.min(1,Math.sin(Math.PI/2*Math.min(1,t/.045)))*(p>.6?Math.cos(Math.PI/2*(p-.6)/.4):1):0;
+    const ar=t<0?.55*Math.sin(Math.PI/2*(t+h)/h):t<d?.18+.82*p*p*p:Math.max(0,1-(t-d)/rabo);
+    const ruido=Math.random()*2-1; lp+=(pulso*voz*per.a-lp)*(.45+.4*voz);   // mais força, mais brilho
+    let x=lp+ruido*sopro*ar*(.05+.1*fluxo*voz)+ruido*.012*ar*(t<0||t>d*.85?1:0);
+    if(gorgolejo){ if(i%1100===0) ggAlvo=entre(1-gorgolejo,1); gg+=(ggAlvo-gg)*.006; x*=gg; }
+    let y=x; for(const r of R) y=r(y);
+    peito+=(lp-peito)*.06;
+    out[i]=y+peito*.22;
+  }
+  // saturação leve, como uma garganta no limite
+  let m=0; for(const v of out) m=Math.max(m,Math.abs(v)); if(m) for(let i=0;i<n;i++) out[i]=Math.tanh(out[i]/m*1.6);
+  return out;
+}
+function garganta(ac,V,nota){ tocaAmostras(ac,sintetiza(V,nota),nota.vol,nota.em||0); }
 const sorteia = l => l[Math.floor(Math.random()*l.length)];
 /* cada situação tem uma ou mais "frases" sem palavras */
 const GRITOS={
@@ -2766,16 +2799,16 @@ function ctxVoz(){ if(!volSfx) return null; try{ AC=AC||new (window.AudioContext
 function voz(i,tipo,atraso=0){
   const ac=ctxVoz(), V=VOZES[i]; if(!ac||!V||!GRITOS[tipo]) return;
   try{ const tom={...V,f0:V.f0*(.95+Math.random()*.1)};
-    for(const n of sorteia(GRITOS[tipo])) garganta(ac,ac.destination,tom,{...n,vol:.1*V.vol*volSfx/70,em:(n.em||0)+atraso}); }catch(e){}
+    for(const n of sorteia(GRITOS[tipo])) garganta(ac,tom,{...n,vol:.3*V.vol*volSfx/70,em:(n.em||0)+atraso}); }catch(e){}
 }
 /* zumbis: 'grunhido' baixo de vez em quando, 'dor' quando apanha, 'morte' */
 function vozZumbi(t,tipo,atraso=0){
   const ac=ctxVoz(), Z=ZVOZ[t]; if(!ac||!Z) return;
-  const V={...Z,f0:Z.f0*(.88+Math.random()*.24)}, base={grunhido:.028,ataque:.07,dor:.085,morte:.085}[tipo];
+  const V={...Z,f0:Z.f0*(.88+Math.random()*.24)}, base={grunhido:.07,ataque:.2,dor:.24,morte:.24}[tipo];
   const d=Z.d*(tipo==='dor'||tipo==='ataque'?.45:tipo==='morte'?.85:1);
   const notas=tipo==='ataque'?[1,1.7,1.3]:tipo==='dor'?[1.6,1.1]:tipo==='morte'?[1.35,1,.55]:sorteia([[1,1.12,.9],[.9,1,1.15],[1.1,.85]]);
   const bocas=tipo==='ataque'?['o','a','ae']:tipo==='dor'?['a','o']:tipo==='morte'?['a','o','u']:sorteia([['u','o','u'],['o','a','m'],['m','o']]);
-  try{ garganta(ac,ac.destination,V,{notas,bocas,d,vol:base*volSfx/70,em:atraso}); }catch(e){}
+  try{ garganta(ac,V,{notas,bocas,d,vol:base*volSfx/70,em:atraso,gorgolejo:.75}); }catch(e){}
 }
 /* ataque: rosnado de quem está na casa (no máximo três juntos) */
 let rosnados=[];
@@ -2783,18 +2816,39 @@ function rosnado(c,atraso=0){
   const agora=Date.now(); rosnados=rosnados.filter(t=>agora-t<900); if(rosnados.length>=3) return; rosnados.push(agora);
   vozZumbi(S.g.zombies.find(z=>z.c===c)?.t||'w','ataque',atraso+(rosnados.length-1)*.18);
 }
-/* porta abrindo, baixinho: a dobradiça range aos trancos e a folha bate no fim */
-function rangido(){
-  const ac=ctxVoz(); if(!ac) return;
-  try{ const t=ac.currentTime+.01, o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain();
-    o.type='sawtooth'; o.frequency.setValueAtTime(62,t);
-    for(let i=1;i<=9;i++) o.frequency.linearRampToValueAtTime(70+i*9+Math.random()*45,t+i*.065);
-    f.type='bandpass'; f.frequency.setValueAtTime(700,t); f.frequency.linearRampToValueAtTime(1500,t+.6); f.Q.value=7;
-    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.09*volSfx/70,t+.08); g.gain.exponentialRampToValueAtTime(.0001,t+.62);
-    o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t+.65);
-    setTimeout(()=>tone(75,.16,'triangle',.06,40),620);
-  }catch(e){}
-}
+/* ---------- efeitos: ruído, batidas e ressonâncias de madeira e metal ---------- */
+function faixa(dur){ return new Float32Array(Math.floor(dur*SR)); }
+/* ruído filtrado que some aos poucos (de grave para abafado conforme "grave" cai) */
+function sopra(d,em,dur,vol,claro,fim=claro,sobe=.002){ let y=0,y2=0; const a=Math.floor(em*SR), n=Math.floor(dur*SR);
+  for(let i=0;i<n&&a+i<d.length;i++){ const p=i/n, hz=claro*Math.pow(fim/claro,p), k=1-Math.exp(-2*Math.PI*hz/SR); y+=k*((Math.random()*2-1)-y); y2+=k*(y-y2);
+    d[a+i]+=y2*vol*Math.min(1,i/(sobe*SR))*Math.pow(1-p,2.5)*Math.min(4,Math.sqrt(8000/hz)); } }
+/* pancada: nota que amortece sozinha (madeira, tambor, lâmina de xilofone) */
+function bate(d,em,hz,dur,vol,cai=0){ const a=Math.floor(em*SR), n=Math.floor(dur*SR); let f=0;
+  for(let i=0;i<n&&a+i<d.length;i++){ const t=i/SR; f+=2*Math.PI*hz*(1+cai*Math.exp(-t*40))/SR; d[a+i]+=Math.sin(f)*vol*Math.min(1,t/.002)*Math.exp(-t*6/dur); } }
+const madeira=(d,em,hz,vol)=>{ bate(d,em,hz*entre(.9,1.1),.07,vol); bate(d,em,hz*2.7,.035,vol*.45); sopra(d,em,.012,vol*.6,5000); };
+const lamina=(d,em,hz,vol,dur=.45)=>{ bate(d,em,hz,dur,vol); bate(d,em,hz*3.93,dur*.25,vol*.18); sopra(d,em,.008,vol*.25,3000); };
+const EFEITOS={
+  shot(){ const d=faixa(.7); sopra(d,0,.05,1.6,9000,3000,.0005); sopra(d,.004,.55,.9,2600,180); bate(d,0,62,.22,.9,2.2); return [d,.5]; },
+  hit(){ const d=faixa(.28); sopra(d,0,.09,.35,500,2600,.04); bate(d,.08,95,.14,.9,1.2); sopra(d,.08,.09,.9,1700,400); return [d,.33]; },
+  hurt(){ const d=faixa(.22); bate(d,0,78,.18,1,1); sopra(d,0,.1,.8,1100,250); return [d,.28]; },
+  boom(){ const d=faixa(1.5); sopra(d,0,.08,1.5,7000,2000,.0005); sopra(d,.01,1.4,1.3,900,70); bate(d,0,44,.8,1,1.5); for(let i=0;i<14;i++) sopra(d,entre(.15,1),.03,entre(.05,.25),entre(1500,4000)); return [d,.62]; },
+  phase(){ const d=faixa(1.4); bate(d,0,55,1,.9,.5); bate(d,.34,49,1,.7,.5); sopra(d,0,1.4,.25,220,520,.7); return [d,.3]; },
+  step(){ const d=faixa(.12); madeira(d,0,520,.8); return [d,.13]; },
+  loot(){ const d=faixa(.6); lamina(d,0,523,.6); lamina(d,.08,784,.6); return [d,.2]; },
+  found(){ const d=faixa(1.1); for(let i=0;i<9;i++) sopra(d,i*.019+entre(0,.006),.014,.3+i*.03,2500+i*350);
+    lamina(d,.2,587,.55); lamina(d,.31,740,.55); lamina(d,.43,988,.65,.65); return [d,.26]; },
+  level(){ const d=faixa(1.2); [440,554,659,880].forEach((f,i)=>lamina(d,i*.11,f,.55,i===3?.8:.45)); return [d,.28]; },
+  /* dobradiça range aos trancos (atrito) e a folha encosta na parede */
+  porta(){ const d=faixa(.95); madeira(d,0,900,.35); const R=[resso(),resso(),resso()]; R[0].poe(430,60); R[1].poe(1150,120); R[2].poe(2300,260);
+    let prox=0, ganho=0;
+    for(let i=0;i<SR*.7;i++){ const p=i/(SR*.7); let x=0;
+      if(i>=prox){ x=entre(.5,1); prox=i+SR/(55+150*Math.sin(Math.PI*p))*entre(.8,1.25); ganho=.05; }
+      ganho*=.985; x+=(Math.random()*2-1)*ganho; const env=Math.sin(Math.PI*p);
+      d[Math.floor(.04*SR)+i]+=(R[0](x)*1.4+R[1](x)+R[2](x)*.5)*env; }
+    bate(d,.76,85,.16,.5,.8); sopra(d,.76,.07,.35,900,300); return [d,.11]; },
+};
+function sfx(k){ const ac=ctxVoz(), f=EFEITOS[k]; if(!ac||!f) return; try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
+const rangido = () => sfx('porta');
 /* de vez em quando um dos zumbis do mapa resmunga */
 (function resmungo(){ setTimeout(()=>{
   const g=S?.g; if(g&&!g.over&&g.zombies.length&&$('cv')&&!document.hidden) vozZumbi(sorteia(g.zombies).t,'grunhido');
