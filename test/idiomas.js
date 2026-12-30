@@ -12,7 +12,7 @@ for(const l of ['pt','en','es','fr','it','de','zh','ja']){
   await p.evaluate(()=>startGame({level:0,seed:7,team:[0,1,4,5].map(c=>({char:c}))})); await p.click('.modal [data-x="0"]'); await p.waitForTimeout(500); await shot('game'); await largos('game');
   await p.evaluate(()=>{ S.invOpen=activeOf(S.g).i; render(); S.pick={o:S.invOpen,i:0}; render(); }); await shot('inv'); await largos('inv'); await p.evaluate(()=>{S.invOpen=null;S.pick=null;closeModal();render();});
   await p.evaluate(()=>{ const g=S.g,c=g.surv[0].c; g.zombies.push({id:900,t:'w',c},{id:901,t:'b',c:neighbors(g,c)[0]}); for(let i=0;i<4;i++) act({t:'end',s:activeOf(g).i}); }); await p.waitForTimeout(600); await shot('cards'); await p.evaluate(()=>clearNotices());
-  for(let i=0;i<14;i++){ await p.evaluate(i=>{ openTutorial(i===0); tutGo(i); },i); await shot('tut'+i); await largos('tut'+i); }
+  for(let i=0,n=await p.evaluate(()=>TUTORIAL.length);i<n;i++){ await p.evaluate(i=>{ openTutorial(i===0); tutGo(i); },i); await shot('tut'+i); await largos('tut'+i); }
   await p.evaluate(()=>{ closeTutorial(); levelSelect(); }); await shot('fases');
   if(l!=='pt'){ const sobra=await p.evaluate(()=>{ const txt=[...TRADUZIVEIS.map(([o,k])=>o[k]),...TUTORIAL.flatMap(t=>[T(t.t),T(t.p)])]; return txt.filter(t=>/ção|ões|não|você|zumbi /i.test(t)&&!(LANG==='es'&&/zumbi/i.test(t))); }); if(sobra.length) console.log(l,'sobrou',sobra); }
   await p.close();

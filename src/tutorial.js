@@ -44,6 +44,11 @@ const TUTORIAL=[
    const slot=(a,b,i)=>{ tRect(x,a,b,34,34,'#252b27','#6c776f'); tx(x,i,a+17,b+18,18); };
    slot(192,40,'✋'); slot(232,40,'✋'); slot(272,40,'🛡️'); for(let i=0;i<6;i++) slot(192+(i%3)*40,86+((i/3)|0)*40,'·');
    tx(x,'2 mãos · 1 armadura · 6 na mochila',160,184,12,'#98a098'); }},
+ {t:'Material de Molotov', p:'<b>Gasolina e garrafa no chão</b>: tire os zumbis da casa, entre e toque em <b>⭐ Pegar</b>. Com as duas, toque em uma delas e no alvo: queima <b>tudo</b> na casa, até o Colosso e aliados.', d(x){
+   tRect(x,28,12,104,84,'#46534c','#0c0d0c'); drawSurv(x,58,58,20,0); kitMolotov(x,102,66,42,.8); tArrow(x,142,54,176,54,'#57c26b');
+   tRect(x,190,24,104,60,'#252b27','#ffd23a'); tx(x,'⭐',242,43,20); tx(x,'Pegar',242,68,14,null,96);
+   const item=(k,a,n)=>{ x.drawImage(MINI.icon(k).c,a-26,112,52,52); tx(x,n,a,178,13,null,92); };
+   item('gasolina',58,'Gasolina'); tx(x,'+',109,138,24); item('garrafa',160,'Garrafa'); tx(x,'=',211,138,24); item('molotov',262,'Molotov'); }},
  {t:'Ler um item', p:'No 🎒 Inventário, cada item mostra estes números.', d(x){
    tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 '+ITEMS.besta.n,160,30,17,null,170); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
    [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(T(b),150,y,165); }); }},

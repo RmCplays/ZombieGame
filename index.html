@@ -222,7 +222,7 @@ html,body,#splash{background:#24180f repeating-linear-gradient(92deg,#0000 0 38p
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.67';
+const VERSAO = '0.1.68';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -956,6 +956,8 @@ const DICT_ROWS=[
 ['Procurar itens','Searching for items','Buscar objetos','Fouiller','Cercare oggetti','Gegenstände suchen','搜索物品','アイテム探索'],
 ['Só <b>dentro das casas</b>. Organizar depois é grátis. Cuidado: às vezes salta um <b>zumbi</b>!','Only <b>inside buildings</b>. Organizing right after is free. Careful: sometimes a <b>zombie</b> jumps out!','Solo <b>dentro de edificios</b>. Organizar después es gratis. ¡Ojo: a veces salta un <b>zombi</b>!','Seulement <b>à l’intérieur</b>. Ranger ensuite est gratuit. Attention : parfois un <b>zombie</b> surgit !','Solo <b>dentro gli edifici</b>. Riordinare dopo è gratis. Attento: a volte salta fuori uno <b>zombi</b>!','Nur <b>in Gebäuden</b>. Umräumen danach ist gratis. Vorsicht: manchmal springt ein <b>Zombie</b> raus!','只能在<b>室内</b>。之后整理免费。小心：有时会跳出<b>僵尸</b>！','<b>屋内</b>のみ。直後の整理は無料。時々<b>ゾンビ</b>が飛び出す！'],
 ['2 mãos · 1 armadura · 6 na mochila','2 hands · 1 armor · 6 in backpack','2 manos · 1 armadura · 6 en mochila','2 mains · 1 armure · 6 dans le sac','2 mani · 1 armatura · 6 nello zaino','2 Hände · 1 Rüstung · 6 im Rucksack','双手 · 1护甲 · 背包6格','両手・防具1・リュック6'],
+['Material de Molotov','Molotov supplies','Material para Molotov','De quoi faire un Molotov','Materiale per Molotov','Molotow-Material','燃烧瓶材料','火炎瓶の材料'],
+['<b>Gasolina e garrafa no chão</b>: tire os zumbis da casa, entre e toque em <b>⭐ Pegar</b>. Com as duas, toque em uma delas e no alvo: queima <b>tudo</b> na casa, até o Colosso e aliados.','<b>Gas can and bottle on the floor</b>: clear the zombies from that square, step in and tap <b>⭐ Take</b>. With both, tap one of them and then the target: it burns <b>everything</b> in the square, even the Colossus and allies.','<b>Gasolina y botella en el suelo</b>: elimina a los zombis de la casilla, entra y toca <b>⭐ Coger</b>. Con las dos, toca una de ellas y luego el objetivo: quema <b>todo</b> en la casilla, hasta el Coloso y los aliados.','<b>Essence et bouteille au sol</b> : éliminez les zombies de la case, entrez et touchez <b>⭐ Prendre</b>. Avec les deux, touchez l’une puis la cible : <b>tout</b> brûle sur la case, même le Colosse et les alliés.','<b>Benzina e bottiglia a terra</b>: elimina gli zombi dalla casella, entra e tocca <b>⭐ Prendi</b>. Con entrambe, tocca una delle due e poi il bersaglio: brucia <b>tutto</b> nella casella, anche il Colosso e gli alleati.','<b>Benzin und Flasche am Boden</b>: Zombies auf dem Feld töten, hingehen und <b>⭐ Nehmen</b> antippen. Mit beiden eins davon und dann das Ziel antippen: <b>Alles</b> auf dem Feld verbrennt, auch Koloss und Verbündete.','<b>地上的汽油和瓶子</b>：先消灭该格的僵尸，走进去点<b>⭐ 拾取</b>。两样齐全后，点其中一个再点目标：烧掉该格的<b>一切</b>，包括巨尸和队友。','<b>床のガソリンとビン</b>：そのマスのゾンビを倒し、入って<b>⭐ 拾う</b>をタップ。両方あれば、片方をタップして目標をタップ。マスの<b>すべて</b>を燃やす。巨怪も仲間も。'],
 ['Ler um item','Reading an item','Leer un objeto','Lire un objet','Leggere un oggetto','Gegenstand lesen','物品数值','アイテムの見方'],
 ['No 🎒 Inventário, cada item mostra estes números.','In the 🎒 Inventory, each item shows these numbers.','En el 🎒 Inventario, cada objeto muestra estos números.','Dans l’🎒 Inventaire, chaque objet affiche ces chiffres.','Nell’🎒 Inventario ogni oggetto mostra questi numeri.','Im 🎒 Inventar zeigt jeder Gegenstand diese Werte.','在🎒背包中，每件物品显示这些数值。','🎒持ち物で各アイテムの数値を確認。'],
 ['quantos dados','number of dice','cuántos dados','nombre de dés','quanti dadi','Anzahl Würfel','骰子数量','ダイスの数'],
@@ -2106,6 +2108,12 @@ function drawZombie(x,cx,cy,r,t,wob){
   x.fillStyle='#0006'; x.beginPath(); x.ellipse(cx,cy+r,r*(t==='b'||t==='a'?.85:.6),r*.22,0,0,7); x.fill();
   MINI.draw(x,MINI.zombie(t,Math.abs(wob|0)%6),cx,cy+r,r*(t==='a'?.82:1.08));
 }
+/* material de Molotov: galão e garrafa em pé no chão; (cx,cy) = meio da base, k = largura, brilho (0 a 1) acende o contorno no chão */
+function kitMolotov(x,cx,cy,k,brilho){
+  if(brilho!=null){ x.fillStyle='#0008'; x.beginPath(); x.ellipse(cx,cy-k*.02,k*.56,k*.2,0,0,7); x.fill();
+    x.strokeStyle=`rgba(255,196,92,${.45+.5*brilho})`; x.lineWidth=Math.max(1.5,k*.05); x.stroke(); }
+  for(const [i,dx,t] of [['gasolina',-.17,.74],['garrafa',.25,.7]]){ const c=MINI.icon(i).c, w=k*t; x.drawImage(c,cx+k*dx-w/2,cy-w*.95,w,w); }
+}
 const icones={}, ico = k => `<img class="ico" alt="" src="${icones[k]||(icones[k]=MINI.icon(k).c.toDataURL())}">`;
 const portraits = CHARS.map((C,i)=>{ const c=document.createElement('canvas'); c.width=c.height=96; drawSurv(c.getContext('2d'),48,48,46,i); return c; });
 const purl = portraits.map(c=>c.toDataURL());
@@ -2681,9 +2689,16 @@ function draw(now){
     x.strokeStyle=atk?'#ff4a3a':door?'#ffb052':'#6be37f'; x.lineWidth=atk?3:2; x.setLineDash(atk?[]:[6,5]); x.strokeRect(px+4,py+4,sz-8,sz-8); x.setLineDash([]); });
   g.spawns.forEach(i=>{ const [px,py]=pos(i), p=.3+.18*Math.sin(now/350+i); x.fillStyle=`rgba(200,30,20,${p})`; x.fillRect(px+2,py+2,sz-4,sz-4); });
   for(const [c,n] of Object.entries(g.noise)){ const [px,py]=pos(+c); label(x,'🔊'+n,px+sz*.22,py+sz*.86,sz*.19,'#fff'); }
+  // material de Molotov fica no chão, ao fundo da casa; o objetivo flutua por cima de todos
+  const soltos=g.objs.filter(o=>!o.taken);
+  const kits=soltos.filter(o=>o.supply);
+  kits.forEach(o=>{ const [px,py]=pos(o.c); kitMolotov(x,px+sz*.74,py+sz*.42,sz*.48,.5+.5*Math.sin(now/350)); });
   drawUnits(x,g,sz,now);
-  g.objs.forEach(o=>{ if(o.taken) return; const [px,py]=pos(o.c), b=Math.sin(now/300)*2;
-    disc(x,px+sz*.8,py+sz*.2+b,sz*.17,o.supply?'#e2602a':'#ffd23a'); label(x,o.supply?'🔥':'★',px+sz*.8,py+sz*.21+b,sz*.22,'#2a1c00'); });
+  // casa cheia ou Colosso esconde o chão: o mesmo selo da borda aparece por cima
+  kits.forEach(o=>{ const zs=zIn(g,o.c); if(zs.length+sIn(g,o.c).length<2&&!zs.some(z=>z.t==='a')) return;
+    const [px,py]=pos(o.c), r=sz*.17, a=px+sz*.82, b=py+sz*.18; disc(x,a,b,r*1.15,'#000c'); disc(x,a,b,r,'#e9dfc6'); kitMolotov(x,a,b+r*.7,r*1.7); });
+  soltos.filter(o=>!o.supply).forEach(o=>{ const [px,py]=pos(o.c), b=Math.sin(now/300)*2;
+    disc(x,px+sz*.8,py+sz*.2+b,sz*.17,'#ffd23a'); label(x,'★',px+sz*.8,py+sz*.21+b,sz*.22,'#2a1c00'); });
   if(g.dark){ const lit=alive(g).map(o=>o.c); g.cells.forEach((c,i)=>{ const d=Math.min(...lit.map(l=>Math.abs(g.cells[l].x-c.x)+Math.abs(g.cells[l].y-c.y)));
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
   // só a escrita, no pé da casa, por cima de tudo para continuar legível
@@ -2746,12 +2761,12 @@ function camera(g,w,h){
 }
 /* setas na borda apontam saída e objetivos fora da tela */
 function pointers(x,g,sz,w,h){
-  const alvo=[[g.exit,'#3fd06a',T('S')],...g.objs.filter(o=>!o.taken).map(o=>[o.c,o.supply?'#ff7a3a':'#ffd23a',o.supply?'🔥':'★'])];
+  const alvo=[[g.exit,'#3fd06a',T('S')],...g.objs.filter(o=>!o.taken).map(o=>o.supply?[o.c,'#e9dfc6']:[o.c,'#ffd23a','★'])];
   x.save(); x.translate(-view.x,-view.y);
   for(const [c,col,t] of alvo){ const px=view.x+(c%g.W+.5)*sz, py=view.y+(((c/g.W)|0)+.5)*sz;
     if(px>0&&px<w&&py>0&&py<h-18) continue;
     const ex=Math.max(14,Math.min(w-14,px)), ey=Math.max(14,Math.min(h-32,py));
-    disc(x,ex,ey,12,'#000c'); disc(x,ex,ey,10,col); label(x,t,ex,ey+1,12,'#10200f'); }
+    disc(x,ex,ey,12,'#000c'); disc(x,ex,ey,10,col); if(t) label(x,t,ex,ey+1,12,'#10200f'); else kitMolotov(x,ex,ey+7,17); }
   x.restore();
 }
 const touches=new Map();
@@ -3225,6 +3240,11 @@ const TUTORIAL=[
    const slot=(a,b,i)=>{ tRect(x,a,b,34,34,'#252b27','#6c776f'); tx(x,i,a+17,b+18,18); };
    slot(192,40,'✋'); slot(232,40,'✋'); slot(272,40,'🛡️'); for(let i=0;i<6;i++) slot(192+(i%3)*40,86+((i/3)|0)*40,'·');
    tx(x,'2 mãos · 1 armadura · 6 na mochila',160,184,12,'#98a098'); }},
+ {t:'Material de Molotov', p:'<b>Gasolina e garrafa no chão</b>: tire os zumbis da casa, entre e toque em <b>⭐ Pegar</b>. Com as duas, toque em uma delas e no alvo: queima <b>tudo</b> na casa, até o Colosso e aliados.', d(x){
+   tRect(x,28,12,104,84,'#46534c','#0c0d0c'); drawSurv(x,58,58,20,0); kitMolotov(x,102,66,42,.8); tArrow(x,142,54,176,54,'#57c26b');
+   tRect(x,190,24,104,60,'#252b27','#ffd23a'); tx(x,'⭐',242,43,20); tx(x,'Pegar',242,68,14,null,96);
+   const item=(k,a,n)=>{ x.drawImage(MINI.icon(k).c,a-26,112,52,52); tx(x,n,a,178,13,null,92); };
+   item('gasolina',58,'Gasolina'); tx(x,'+',109,138,24); item('garrafa',160,'Garrafa'); tx(x,'=',211,138,24); item('molotov',262,'Molotov'); }},
  {t:'Ler um item', p:'No 🎒 Inventário, cada item mostra estes números.', d(x){
    tRect(x,70,12,180,58,'#252b27','#6c776f'); tx(x,'🏹 '+ITEMS.besta.n,160,30,17,null,170); tx(x,'🎲2  4+  💥2  🎯1–2',160,53,14,'#ffd23a');
    [['🎲 2','quantos dados'],['4+','número para acertar'],['💥 2','dano de cada acerto'],['🎯 1–2','alcance em casas']].forEach(([a,b],i)=>{ const y=96+i*28; tx(x,a,95,y,15,'#ffd23a'); x.textAlign='left'; x.font='600 13px system-ui'; x.fillStyle='#ece8de'; x.fillText(T(b),150,y,165); }); }},

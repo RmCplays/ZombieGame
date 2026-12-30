@@ -29,6 +29,12 @@ function drawZombie(x,cx,cy,r,t,wob){
   x.fillStyle='#0006'; x.beginPath(); x.ellipse(cx,cy+r,r*(t==='b'||t==='a'?.85:.6),r*.22,0,0,7); x.fill();
   MINI.draw(x,MINI.zombie(t,Math.abs(wob|0)%6),cx,cy+r,r*(t==='a'?.82:1.08));
 }
+/* material de Molotov: galão e garrafa em pé no chão; (cx,cy) = meio da base, k = largura, brilho (0 a 1) acende o contorno no chão */
+function kitMolotov(x,cx,cy,k,brilho){
+  if(brilho!=null){ x.fillStyle='#0008'; x.beginPath(); x.ellipse(cx,cy-k*.02,k*.56,k*.2,0,0,7); x.fill();
+    x.strokeStyle=`rgba(255,196,92,${.45+.5*brilho})`; x.lineWidth=Math.max(1.5,k*.05); x.stroke(); }
+  for(const [i,dx,t] of [['gasolina',-.17,.74],['garrafa',.25,.7]]){ const c=MINI.icon(i).c, w=k*t; x.drawImage(c,cx+k*dx-w/2,cy-w*.95,w,w); }
+}
 const icones={}, ico = k => `<img class="ico" alt="" src="${icones[k]||(icones[k]=MINI.icon(k).c.toDataURL())}">`;
 const portraits = CHARS.map((C,i)=>{ const c=document.createElement('canvas'); c.width=c.height=96; drawSurv(c.getContext('2d'),48,48,46,i); return c; });
 const purl = portraits.map(c=>c.toDataURL());
@@ -604,9 +610,16 @@ function draw(now){
     x.strokeStyle=atk?'#ff4a3a':door?'#ffb052':'#6be37f'; x.lineWidth=atk?3:2; x.setLineDash(atk?[]:[6,5]); x.strokeRect(px+4,py+4,sz-8,sz-8); x.setLineDash([]); });
   g.spawns.forEach(i=>{ const [px,py]=pos(i), p=.3+.18*Math.sin(now/350+i); x.fillStyle=`rgba(200,30,20,${p})`; x.fillRect(px+2,py+2,sz-4,sz-4); });
   for(const [c,n] of Object.entries(g.noise)){ const [px,py]=pos(+c); label(x,'🔊'+n,px+sz*.22,py+sz*.86,sz*.19,'#fff'); }
+  // material de Molotov fica no chão, ao fundo da casa; o objetivo flutua por cima de todos
+  const soltos=g.objs.filter(o=>!o.taken);
+  const kits=soltos.filter(o=>o.supply);
+  kits.forEach(o=>{ const [px,py]=pos(o.c); kitMolotov(x,px+sz*.74,py+sz*.42,sz*.48,.5+.5*Math.sin(now/350)); });
   drawUnits(x,g,sz,now);
-  g.objs.forEach(o=>{ if(o.taken) return; const [px,py]=pos(o.c), b=Math.sin(now/300)*2;
-    disc(x,px+sz*.8,py+sz*.2+b,sz*.17,o.supply?'#e2602a':'#ffd23a'); label(x,o.supply?'🔥':'★',px+sz*.8,py+sz*.21+b,sz*.22,'#2a1c00'); });
+  // casa cheia ou Colosso esconde o chão: o mesmo selo da borda aparece por cima
+  kits.forEach(o=>{ const zs=zIn(g,o.c); if(zs.length+sIn(g,o.c).length<2&&!zs.some(z=>z.t==='a')) return;
+    const [px,py]=pos(o.c), r=sz*.17, a=px+sz*.82, b=py+sz*.18; disc(x,a,b,r*1.15,'#000c'); disc(x,a,b,r,'#e9dfc6'); kitMolotov(x,a,b+r*.7,r*1.7); });
+  soltos.filter(o=>!o.supply).forEach(o=>{ const [px,py]=pos(o.c), b=Math.sin(now/300)*2;
+    disc(x,px+sz*.8,py+sz*.2+b,sz*.17,'#ffd23a'); label(x,'★',px+sz*.8,py+sz*.21+b,sz*.22,'#2a1c00'); });
   if(g.dark){ const lit=alive(g).map(o=>o.c); g.cells.forEach((c,i)=>{ const d=Math.min(...lit.map(l=>Math.abs(g.cells[l].x-c.x)+Math.abs(g.cells[l].y-c.y)));
     if(d>2){ const [px,py]=pos(i); x.fillStyle=d>3?'#000a':'#0006'; x.fillRect(px,py,sz+1,sz+1); } }); }
   // só a escrita, no pé da casa, por cima de tudo para continuar legível
@@ -669,12 +682,12 @@ function camera(g,w,h){
 }
 /* setas na borda apontam saída e objetivos fora da tela */
 function pointers(x,g,sz,w,h){
-  const alvo=[[g.exit,'#3fd06a',T('S')],...g.objs.filter(o=>!o.taken).map(o=>[o.c,o.supply?'#ff7a3a':'#ffd23a',o.supply?'🔥':'★'])];
+  const alvo=[[g.exit,'#3fd06a',T('S')],...g.objs.filter(o=>!o.taken).map(o=>o.supply?[o.c,'#e9dfc6']:[o.c,'#ffd23a','★'])];
   x.save(); x.translate(-view.x,-view.y);
   for(const [c,col,t] of alvo){ const px=view.x+(c%g.W+.5)*sz, py=view.y+(((c/g.W)|0)+.5)*sz;
     if(px>0&&px<w&&py>0&&py<h-18) continue;
     const ex=Math.max(14,Math.min(w-14,px)), ey=Math.max(14,Math.min(h-32,py));
-    disc(x,ex,ey,12,'#000c'); disc(x,ex,ey,10,col); label(x,t,ex,ey+1,12,'#10200f'); }
+    disc(x,ex,ey,12,'#000c'); disc(x,ex,ey,10,col); if(t) label(x,t,ex,ey+1,12,'#10200f'); else kitMolotov(x,ex,ey+7,17); }
   x.restore();
 }
 const touches=new Map();
