@@ -14,7 +14,7 @@ const bin=n=>path.join(raiz,'node_modules/.bin',n), servidor=()=>sobe(bin('wrang
   process.on('exit',()=>{ mata(S1); mata(P1); });
   const br=await chromium.launch({args:['--disable-features=WebRtcHideLocalIpsWithMdns']});
   const novo=async(relay=true,peerOn=true)=>{ const ctx=await br.newContext({viewport:{width:390,height:760},locale:'pt-BR'});
-    await ctx.addInitScript(([relay,peerOn,PEER,SERV])=>{ window.QM_SERVIDOR=relay?'ws://127.0.0.1:'+SERV:''; window.QM_PEER={host:'127.0.0.1',port:peerOn?PEER:1,path:'/',config:{iceServers:[]}}; window.QM_TEMPOS={queda:4000,volta:8000,fila:3000,junta:5000,retry:2000}; localStorage.setItem('qm_tutVisto','1'); },[relay,peerOn,PEER,SERV]);
+    await ctx.addInitScript(([relay,peerOn,PEER,SERV])=>{ window.QM_SERVIDOR=relay==='fora'?'ws://127.0.0.1:1':relay?'ws://127.0.0.1:'+SERV:''; window.QM_PEER={host:'127.0.0.1',port:peerOn?PEER:1,path:'/',config:{iceServers:[]}}; window.QM_TEMPOS={queda:4000,volta:8000,fila:3000,junta:5000,retry:2000}; localStorage.setItem('qm_tutVisto','1'); },[relay,peerOn,PEER,SERV]);
     await ctx.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(raiz,'node_modules/peerjs/dist/peerjs.min.js'))}));
     const p=await ctx.newPage(); p.on('pageerror',e=>errs.push(e.message)); await p.goto('http://127.0.0.1:'+SITE+'/'); await p.evaluate(()=>document.getElementById('splash')?.remove()); p.ctx=ctx; return p; };
   const cria=async(p,n='Rod')=>{ await p.click('#create'); await p.fill('#nick',n); await p.click('#mk'); await p.waitForSelector('.code',{timeout:20000}); return p.textContent('.code'); };
@@ -68,6 +68,7 @@ const bin=n=>path.join(raiz,'node_modules/.bin',n), servidor=()=>sobe(bin('wrang
   if(parte==='reserva'){
   h=await novo(true); a=await novo(false); await entra(a,await cria(h),'Ana',3); await espera(500); ok('convidado sem o servidor entra pelo PeerJS: '+await lista(h),(await lista(h))==='Rod0 Ana3'); await h.ctx.close(); await a.ctx.close();
   h=await novo(false); a=await novo(true); await entra(a,await cria(h),'Ana',3); await espera(500); ok('anfitrião sem o servidor recebe pelo PeerJS: '+await lista(h),(await lista(h))==='Rod0 Ana3'); await h.ctx.close(); await a.ctx.close();
+  h=await novo('fora'); a=await novo('fora'); await entra(a,await cria(h),'Ana',3); await espera(500); ok('servidor fora do ar: a sala abre pelo PeerJS: '+await lista(h),(await lista(h))==='Rod0 Ana3'); await h.ctx.close(); await a.ctx.close();
   }
   // 3. só PeerJS: o servidor de encontro cai e volta
   if(parte==='peerjs'){

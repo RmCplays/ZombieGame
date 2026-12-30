@@ -62,7 +62,8 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 
 ## Servidor das salas, sem custo (0.1.70)
 `servidor/worker.js` só repassa mensagens entre o anfitrião e os convidados; as regras continuam nos aparelhos. Como tudo passa por uma conexão comum (WSS, porta 443), funciona no 4G/5G e dispensa TURN.
-- **Publicar:** [abra este link](https://deploy.workers.cloudflare.com/?url=https://github.com/RmCplays/ZombieGame/tree/main/servidor), entre na Cloudflare (plano Free, sem cadastrar cartão) e confirme. Depois ponha o endereço `wss://….workers.dev` em `SERVIDOR`, no começo de `src/net.js`. Com `SERVIDOR` vazio o jogo usa só o PeerJS.
+- **Onde está:** projeto `quarteirao-morto-salas` na conta Cloudflare do autor (plano Free), ligado a este repositório. Cada envio à `main` pode publicar o servidor de novo. O endereço fica em `SERVIDOR`, no começo de `src/net.js`; vazio, o jogo usa só o PeerJS.
+- **Refazer em outra conta:** em Workers & Pages, importe este repositório com Project name `quarteirao-morto-salas`, Build command vazio, Deploy command `npx wrangler deploy -c servidor/wrangler.jsonc`, Root directory `/` e Preview builds desligado. Depois, em Domains, ligue a chave "Production" do endereço `workers.dev`, abra o endereço (deve aparecer "servidor das salas no ar") e ponha-o em `SERVIDOR` com `wss://`.
 - **Limite grátis:** 100 mil pedidos por dia, e 20 mensagens recebidas contam como 1 pedido. Pela conta, dá umas 300 partidas de meia hora por dia. Passou do limite, a Cloudflare recusa em vez de cobrar, e o jogo cai no PeerJS. A cobrança só existe se alguém mudar a conta para o plano pago.
 - **Origens aceitas:** o site e os apps (`ORIGENS` em `worker.js`). Mudou o endereço do jogo, mude lá.
 - A Cloudflare recomenda domínio próprio em vez de `workers.dev` para projetos críticos; isso é pago e não é necessário para funcionar.

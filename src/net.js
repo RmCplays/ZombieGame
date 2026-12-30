@@ -1,9 +1,9 @@
 /* Multiplayer: o anfitrião manda só as ações numeradas; todos rodam o mesmo motor.
    Transportes: sala do claude.ai (quando publicado lá), servidor próprio das salas (pasta servidor/, grátis na Cloudflare)
-   e PeerJS/WebRTC, que fica de reserva quando o servidor próprio não responde ou ainda não foi configurado.
+   e PeerJS/WebRTC, que fica de reserva quando o servidor próprio não responde.
    Para Steam, basta criar outro transporte com send() e close(). onFail(texto, tipo) só é chamado depois de a sala abrir;
    tipo 'ocupado' = outro aparelho já é o anfitrião. */
-const SERVIDOR = ''; // endereço do servidor das salas, ex.: 'wss://quarteirao-morto-salas.NOME.workers.dev'
+const SERVIDOR = 'wss://quarteirao-morto-salas.quarteirao-morto.workers.dev'; // servidor das salas; vazio = só PeerJS
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error(T('sem internet'))); document.head.appendChild(s); }); }
 
