@@ -58,6 +58,7 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 ## Salas, apelidos e quedas (0.1.59)
 - Cada jogador entra com um apelido; "Continuar" de um vale para a sala toda.
 - Quem cai tem 1 minuto para reconectar; depois os sobreviventes são divididos (ação `share`).
+- Quem cai e quem volta aparece num aviso no alto da tela, para todos, na sala de espera e na partida (vale também para quem assiste).
 - Se o anfitrião cai, o próximo jogador assume a sala após o mesmo prazo. Teste: `node test/sala.js`.
 
 ## Servidor das salas, sem custo (0.1.70)

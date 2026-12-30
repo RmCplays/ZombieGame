@@ -2,12 +2,12 @@
 const newId=()=>Math.random().toString(36).slice(2,10);
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 /* prazos em ms (os testes encurtam por window.QM_TEMPOS) */
-const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000,espera:300000},window.QM_TEMPOS);
+const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000,espera:300000,aviso:4500},window.QM_TEMPOS);
 let hb=0, pulso=0;
 const cleanNick = v => String(v??'').replace(/\s+/g,' ').trim().slice(0,14);
 const nickOf = id => S?.lobby?.players.find(p=>p.id===id)?.name || S?.cfg?.names?.[id] || T('Jogador');
 const hostId = () => S?.lobby?.host || S?.lobby?.players[0]?.id;
-function leaveRoom(){ clearInterval(hb); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); else if(!S.g) n.t?.send({t:'fim',h:1}); n.t?.close(); }catch(e){} S.net=null; } }
+function leaveRoom(){ clearInterval(hb); limpaSala(); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); else if(!S.g) n.t?.send({t:'fim',h:1}); n.t?.close(); }catch(e){} S.net=null; } }
 /* abre o transporte da sala; respostas de uma conexão antiga são ignoradas */
 async function connect(net,asHost){
   const gen=++net.gen, vivo=()=>S?.net===net&&net.gen===gen;
@@ -21,6 +21,35 @@ function netFail(msg,tipo){
   if(n.host){ if(tipo!=='ocupado') return; n.host=false; S.resync=true; } // outro aparelho assumiu enquanto eu estava fora: volto como convidado
   n.caiu=true; n.hostSeen=0; renderAway();
 }
+/* ---------- avisos de quem caiu e de quem voltou: um de cada vez, na sala de espera e na partida ----------
+   O anfitrião percebe e guarda o último aviso de cada jogador; ele segue junto com o batimento, para não se perder. */
+const SALA_TXT={caiu:n=>T('{0} caiu da sala',n),voltou:n=>T('{0} voltou para a sala',n),semContato:n=>T('Sem contato com {0}',n),contato:n=>T('Conectado de novo com {0}',n)};
+let salaFila=[], salaVez=null, salaTimer=0;
+function limpaSala(){ clearTimeout(salaTimer); salaFila=[]; abreSala(); }
+function mostraSala(id,k,nome){
+  if(!SALA_TXT[k]) return; const a={id,k,nome};
+  salaFila=salaFila.filter(o=>o.id!==id); // vale só a notícia mais nova de cada um
+  if(salaVez&&salaVez.id!==id) salaFila.push(a); else abreSala(a);
+}
+function abreSala(a){
+  clearTimeout(salaTimer); $('avsala')?.remove(); document.body.style.removeProperty('--av'); salaVez=a||null; if(!a) return;
+  const bom=a.k==='voltou'||a.k==='contato', el=document.createElement('div');
+  el.id='avsala'; el.className=bom?'bom':''; el.setAttribute('role','status');
+  el.innerHTML=`<span>${bom?'✅':'🔌'}</span><b>${esc(SALA_TXT[a.k](a.nome))}</b>`;
+  const b=$('board')?.getBoundingClientRect(); if(b) Object.assign(el.style,{top:b.top+10+'px',left:b.left+b.width/2+'px',maxWidth:b.width-24+'px'});
+  document.body.append(el); document.body.style.setProperty('--av',el.offsetHeight+6+'px'); // a faixa com o tempo desce para caber embaixo
+  salaTimer=setTimeout(()=>abreSala(salaFila.shift()),TEMPOS.aviso);
+}
+function avisaSala(id,k,nome){ const n=S.net; (n.av??={})[id]={k,nome,q:n.avq=(n.avq||0)+1,ts:Date.now()}; mostraSala(id,k,nome); sendBeat(); }
+const avisosSala = () => Object.entries(S.net.av||{}).filter(([,a])=>Date.now()-a.ts<15000).map(([id,a])=>[id,a.k,a.nome,a.q]);
+function lerAvisos(m){ const vistos=S.net.avVistos??=new Set();
+  if(Array.isArray(m.av)) for(const [id,k,nome,q] of m.av){ const c=m.ep+'.'+q; if(vistos.has(c)) continue; vistos.add(c); if(id!==S.me) mostraSala(id,k,cleanNick(nome)); } }
+function jogadorCaiu(id,nome=nickOf(id)){ const f=S.net.fora??={}; if(f[id]!==undefined) return; f[id]=nome; avisaSala(id,'caiu',nome); }
+/* voltou pelo botão de reconectar ou digitando o código de novo com o mesmo apelido */
+function jogadorVoltou(p){ const f=S.net.fora||{}, id=f[p.id]!==undefined?p.id:Object.keys(f).find(i=>f[i]===p.name);
+  if(id===undefined) return; delete f[id]; if(id!==p.id&&S.net.av){ delete S.net.av[id]; salaFila=salaFila.filter(o=>o.id!==id); } avisaSala(p.id,'voltou',p.name); }
+/* convidado: o anfitrião respondeu depois de um tempo sem contato */
+function achouAnfitriao(){ const n=S.net, de=n.lostDe; if(!de) return; n.lostDe=null; if(de===hostId()) mostraSala(de,'contato',nickOf(de)); }
 function sairDaSala(msg){ leaveRoom(); S=null; store.set('sala',null); menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`); }
 const lembrar = () => { if(S?.net) store.set('sala',{code:S.net.code,me:S.me,name:S.nick,ts:Date.now()}); };
 /* a opção de reconectar vale só pelo prazo de volta (1 min) contado desde a última vez em que se esteve na sala */
@@ -64,9 +93,9 @@ async function joinRoom(code,me,nick){
 }
 
 /* ---------- anfitrião ---------- */
-function sendLobby(){ S.net.t.send({t:'lobby',h:1,ep:S.net.ep,lobby:S.lobby}); }
+function sendLobby(){ S.net.t.send({t:'lobby',h:1,ep:S.net.ep,lobby:S.lobby,av:avisosSala()}); }
 function awayLeft(){ const o={}; for(const [id,fim] of Object.entries(S.net.away)) o[id]=Math.max(0,fim-Date.now()); return o; }
-function sendBeat(){ if(S.g) S.net.t.send({t:'hb',h:1,ep:S.net.ep,host:S.me,n:S.acts.length,s:S.cfg.seed,away:awayLeft()}); else sendLobby(); }
+function sendBeat(){ if(S.g) S.net.t.send({t:'hb',h:1,ep:S.net.ep,host:S.me,n:S.acts.length,s:S.cfg.seed,away:awayLeft(),av:avisosSala()}); else sendLobby(); }
 function hostMsg(m){
   if(!m) return;
   if(m.h){ if(m.t==='hb'&&m.ep>S.net.ep){ S.net.host=false; S.net.hostSeen=Date.now(); S.resync=true; } return; } // outro aparelho já assumiu a sala
@@ -74,15 +103,16 @@ function hostMsg(m){
   const L=S.lobby; let p=L.players.find(p=>p.id===m.from);
   if(S.net.kicked?.has(m.from)){ if(m.t!=='bye') S.net.t.send({t:'kick',h:1,to:m.from}); return; }
   if(p){ S.net.seen[p.id]=Date.now(); if(S.net.away[p.id]!==undefined&&m.t!=='bye'){ delete S.net.away[p.id]; sendBeat(); renderAway(); } }
+  if(p&&m.t!=='bye'&&S.net.fora?.[p.id]!==undefined) jogadorVoltou(p);
   if(m.t==='hello'){
     const name=cleanNick(m.name)||T('Jogador');
     if(!p){ // no meio da partida entra assistindo
       if(L.players.length>=8||(!S.g&&L.players.filter(o=>!o.spec).length>=4)){ S.net.t.send({t:'deny',h:1,to:m.from}); return; }
-      p={id:m.from,name,picks:[],spec:!!S.g}; L.players.push(p); S.net.seen[p.id]=Date.now(); }
+      p={id:m.from,name,picks:[],spec:!!S.g}; L.players.push(p); S.net.seen[p.id]=Date.now(); jogadorVoltou(p); }
     else p.name=name;
     sendLobby(); if(S.g){ sendBeat(); sendLog(m.from,0); } else lobbyScreen();
   }
-  else if(!p) return;
+  else if(!p){ if(m.t==='ping'&&S.g&&S.net.fora?.[m.from]!==undefined) sendLobby(); } // espectador que caiu e voltou: vê que saiu da lista e se apresenta de novo
   else if(m.t==='pick'&&!S.g&&!p.spec&&Array.isArray(m.picks)){
     const taken=new Set(L.players.filter(o=>o!==p).flatMap(o=>o.picks));
     p.picks=[...new Set(m.picks)].filter(i=>CHARS[i]&&!taken.has(i)).slice(0,6-taken.size); sendLobby(); lobbyScreen();
@@ -94,7 +124,7 @@ function hostMsg(m){
   else if(m.t==='next'&&S.g?.over&&!p.spec) toLobby();
   else if(m.t==='bye'){
     if(!S.g||p.spec){ L.players=L.players.filter(o=>o!==p); sendLobby(); if(!S.g) lobbyScreen(); }
-    else { S.net.seen[p.id]=0; markAway(p.id); } }
+    else { S.net.seen[p.id]=0; jogadorCaiu(p.id); markAway(p.id); } }
 }
 function sendLog(to,from){ S.net.t.send({t:'log',h:1,to,cfg:S.cfg,ms:played(),from,acts:S.acts.slice(from,from+40),total:S.acts.length}); }
 const owns = id => S.g.surv.some(s=>s.owner===id);
@@ -118,6 +148,7 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
       if(dormiu) for(const id in n.seen) n.seen[id]=now; // o meu aparelho dormiu: não derruba ninguém por isso
       for(const p of [...S.lobby.players]){ if(p.id===S.me) continue;
         const sumiu=now-(n.seen[p.id]??(n.seen[p.id]=now))>TEMPOS.queda;
+        if(sumiu) jogadorCaiu(p.id);
         if(S.g){ if(sumiu){ if(p.spec){ S.lobby.players=S.lobby.players.filter(o=>o!==p); sendLobby(); } else markAway(p.id); } }
         else if(sumiu){ S.lobby.players=S.lobby.players.filter(o=>o!==p); lobbyScreen(); } }
       if(S.g) for(const [id,fim] of Object.entries(n.away)) if(now>=fim) shareOut(id);
@@ -133,7 +164,7 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
 }
 /* sem notícias do anfitrião: tenta voltar; passado o prazo, o próximo da fila assume a sala */
 function lostHost(now){
-  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+(n.caiu?1000:TEMPOS.retry); }
+  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+(n.caiu?1000:TEMPOS.retry); const de=hostId(); if(!n.lostDe&&de!==S.me){ n.lostDe=de; mostraSala(de,'semContato',nickOf(de)); } }
   if(!S.g){ if(now-n.lostAt>TEMPOS.espera) sairDaSala(T('A conexão com o anfitrião caiu.')); else if(now>=n.retryAt) reconnect(); return; }
   const fila=S.lobby.players.filter(p=>p.id!==hostId()).sort((a,b)=>!!a.spec-!!b.spec).map(p=>p.id), vez=Math.max(0,fila.indexOf(S.me));
   if(now-n.lostAt>TEMPOS.volta+vez*TEMPOS.fila) claimHost();
@@ -157,8 +188,9 @@ async function claimHost(){
     n.host=true;
     if(!await connect(n,true)) return;
     const antigo=hostId(), now=Date.now();
-    n.ep++; S.lobby.host=S.me; n.lostAt=0; n.away={}; n.seen={}; for(const p of S.lobby.players) n.seen[p.id]=now;
+    n.ep++; S.lobby.host=S.me; n.lostAt=0; n.lostDe=null; n.av={}; n.fora={}; for(const id in n.away) n.fora[id]=nickOf(id); n.away={}; n.seen={}; for(const p of S.lobby.players) n.seen[p.id]=now;
     if(antigo!==S.me&&owns(antigo)) n.away[antigo]=now+TEMPOS.junta; // dá tempo dos outros se reconectarem
+    if(antigo!==S.me) jogadorCaiu(antigo);
     sendBeat(); after();
   }catch(e){ n.host=false; n.lostAt=Date.now()-TEMPOS.volta+TEMPOS.retry*2; n.retryAt=0; } // a sala ainda existe: volto como convidado
   finally{ n.busy=false; }
@@ -184,8 +216,9 @@ function guestMsg(m){
   if(m.t==='deny'){ if(!S.g){ leaveRoom(); S=null; store.set('sala',null); joinScreen(T('Sala não encontrada ou cheia.')); } return; }
   if(m.t==='fim'){ if(!S.g) sairDaSala(T('O anfitrião fechou a sala.')); return; }
   if(m.ep!==undefined&&m.ep<n.ep) return;
+  lerAvisos(m);
   if(m.t==='lobby'){ const first=!S.lobby; if(!m.lobby.players.some(p=>p.id===S.me)){ if(!first){ n.hostSeen=Date.now(); apresenta(); } return; } // fiquei fora por um tempo e saí da lista: entro de novo
-    n.hostSeen=Date.now(); const changed=JSON.stringify(S.lobby)!==JSON.stringify(m.lobby); S.lobby=m.lobby;
+    n.hostSeen=Date.now(); const changed=JSON.stringify(S.lobby)!==JSON.stringify(m.lobby); S.lobby=m.lobby; achouAnfitriao();
     if(first){ lembrar(); startPulse(); }
     if(m.lobby.jogo) return; // partida em andamento: a tela chega junto com o registro dela
     if(S.g) leaveGame(); else if(!first&&!changed) return;
@@ -198,7 +231,7 @@ function guestMsg(m){
   else if(m.t==='act'){ if(!S.g||S.resync) return; if(m.n===S.acts.length+1){ apply(S.g,m.a); S.acts.push(m.a); after(); } else if(m.n>S.acts.length) need(); }
   else if(m.t==='hb'){ S.lobby.jogo=true;
     if(n.ep&&m.ep>n.ep) S.resync=true; // anfitrião novo: confere a partida desde o começo
-    n.ep=m.ep; S.lobby.host=m.host; n.away={}; for(const [id,ms] of Object.entries(m.away||{})) n.away[id]=Date.now()+ms;
+    n.ep=m.ep; S.lobby.host=m.host; achouAnfitriao(); n.away={}; for(const [id,ms] of Object.entries(m.away||{})) n.away[id]=Date.now()+ms;
     if(S.resync||!S.g||m.s!==S.cfg.seed) need(0); else if(m.n>S.acts.length) need();
     renderAway(); }
   else if(m.t==='log'&&S.lobby.jogo){

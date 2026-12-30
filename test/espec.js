@@ -27,6 +27,11 @@ const FAKE=src.slice(src.indexOf('`')+1, src.indexOf('`',src.indexOf('`')+1));
   await h.mouse.move(d.x+200,d.y-60,{steps:6}); await h.waitForTimeout(400); const p2=await e.locator('#gdie').boundingBox(); ok('vê os movimentos '+(p2.x-p1.x|0)+'px', p2.x-p1.x>200);
   await a.screenshot({path:'test/e_dado.png'});
   await h.click('#acancel'); await a.waitForTimeout(500); ok('cancelar some nos outros', !(await a.$('#gdie')));
+  // quem assiste também avisa quando cai e quando volta
+  const aviso=(q,t)=>q.waitForFunction(t=>document.getElementById('avsala')?.textContent.includes(t),t,{timeout:9000,polling:100}).then(()=>true,()=>false);
+  await e.evaluate(()=>window._off=true); ok('espectador caiu: todos veem', (await Promise.all([aviso(h,'Edu caiu da sala'),aviso(a,'Edu caiu da sala')])).every(Boolean));
+  await e.evaluate(()=>window._off=false); ok('espectador voltou: todos veem', (await Promise.all([aviso(h,'Edu voltou para a sala'),aviso(a,'Edu voltou para a sala')])).every(Boolean));
+  await e.waitForTimeout(1500); ok('continua assistindo', await e.evaluate(()=>isSpec()&&!S.net.lostAt));
   // fim de partida: todos para a sala
   for(const q of [h,a,e]) await q.evaluate(()=>{ clearNotices(); S.g.over='win'; render(); });
   await a.waitForTimeout(1600); ok('espectador não tem o botão', !(await e.textContent('.modal')).includes('Ir para a sala'));

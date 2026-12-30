@@ -145,8 +145,11 @@ img.ico{width:1.5em;height:1.5em;vertical-align:-.45em}.card img.ico{width:20px;
 #turn[hidden]{display:none}#turn img{width:48px;height:48px}#turn b{display:block;font:900 24px Impact,"Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:#fff3dc}#turn small{color:#ecd9b4}
 #turn.meu{border-color:#7ee08f}
 @keyframes anuncio{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}18%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
-#away{position:absolute;left:8px;right:52px;top:6px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#away{position:absolute;left:8px;right:52px;top:calc(6px + var(--av,0px));z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #away[hidden]{display:none}#away div{pointer-events:auto;align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:#3a1512f2;border:1px solid var(--red);border-radius:10px;padding:6px 10px;font-size:13px}
+#avsala{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12;pointer-events:none;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);background:#5a1a15;border:2px solid var(--red);border-radius:12px;padding:10px 16px;box-shadow:0 8px 24px #000c;font-size:17px;color:#fff;animation:avsala .25s ease both}
+#avsala b{min-width:0;overflow-wrap:anywhere}#avsala.bom{background:#1d4a28;border-color:#7ee08f}
+@keyframes avsala{from{opacity:0;transform:translate(-50%,-14px)}}
 #away span{color:#ffd23a;font-variant-numeric:tabular-nums}#away button{padding:3px 12px;font-size:12px}
 .d3{--d:46px;position:fixed;width:var(--d);height:var(--d);perspective:260px;pointer-events:none}
 .cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}

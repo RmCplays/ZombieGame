@@ -18,6 +18,9 @@ const DICT_ROWS=[
 ['Reconectando… {0}','Reconnecting… {0}','Reconectando… {0}','Reconnexion… {0}','Riconnessione… {0}','Neu verbinden… {0}','正在重连… {0}','再接続中… {0}'],
 ['Reconectar','Reconnect','Reconectar','Se reconnecter','Riconnetti','Neu verbinden','重新连接','再接続'],
 ['{0} caiu','{0} dropped','{0} se desconectó','{0} a été déconnecté','{0} si è disconnesso','{0} ist rausgeflogen','{0} 掉线了','{0}が切断しました'],
+['{0} caiu da sala','{0} lost connection','{0} perdió la conexión','{0} a perdu la connexion','{0} ha perso la connessione','{0} hat die Verbindung verloren','{0} 掉线了','{0}がルームから切断されました'],
+['{0} voltou para a sala','{0} is back in the room','{0} volvió a la sala','{0} est de retour dans le salon','{0} è di nuovo nella stanza','{0} ist wieder im Raum','{0} 已回到房间','{0}がルームに戻りました'],
+['Conectado de novo com {0}','Reconnected with {0}','Conexión restablecida con {0}','Connexion rétablie avec {0}','Connessione ristabilita con {0}','Wieder verbunden mit {0}','已与 {0} 重新连接','{0}と再接続しました'],
 ['Sobreviventes divididos em {0}','Survivors split in {0}','Supervivientes repartidos en {0}','Survivants répartis dans {0}','Sopravvissuti divisi tra {0}','Überlebende werden verteilt in {0}','{0} 后分配其角色','{0}後にキャラを分配'],
 ['Os sobreviventes de {0} foram divididos entre os jogadores.','{0}\'s survivors were split among the players.','Los supervivientes de {0} se repartieron entre los jugadores.','Les survivants de {0} ont été répartis entre les joueurs.','I sopravvissuti di {0} sono stati divisi tra i giocatori.','Die Überlebenden von {0} wurden auf die Spieler verteilt.','{0} 的角色已分给其他玩家。','{0}のキャラをプレイヤーで分けました。'],
 /* itens */
