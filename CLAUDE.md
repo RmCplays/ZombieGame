@@ -30,6 +30,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 ## Regras já decididas (não alterar sem pedido)
 - Turnos sempre um sobrevivente por vez; a ordem avança 1 a cada rodada. 3 ações por padrão.
 - Não se sai de casa com zumbi. Cada dado com sucesso atinge um zumbi; danos não se somam.
+- Dado honesto, como um de verdade: cada face sai 1 em 6, sem ajuste escondido. Só habilidades visíveis (ex.: Segunda chance) mudam a chance.
 - Lerdo: vida 1, dano 1, 1 ativação. Ligeiro: 1, 1, 2 ativações, mas só morde 1 vez por turno. Parrudo: 2, 2, 1. Colosso: 3, 3, 1.
 - Alvo por zona: colosso > parrudo > lerdo > ligeiro.
 - Níveis (5, 12 e 24 XP): Novato, Calejado (escolhe 1 de 3 habilidades), Veterano (+1 ação), Lenda (escolhe 1 de 2).
@@ -45,7 +46,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
 - Regras: `rules`, `regra4` (zumbis, níveis e baralho da regra 4), `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
 - Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`.
-- Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `molotov`.
+- Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `molotov`, `mochila`.
 - Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.
 
 ## Próximos passos possíveis
