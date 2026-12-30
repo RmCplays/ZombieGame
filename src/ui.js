@@ -394,9 +394,9 @@ function render(){
   $('lname').textContent=`${g.level+1}. ${L.name} · ${T('turno {0}',g.turn)}`;
   $('goals').innerHTML=goalState(g).map(x=>`<span class="${x.ok?'ok':''}">${x.ok?'✔':'○'} ${x.t}</span>`).join('')+(L.goal.exit?`<span>→ ${T('saída')}</span>`:'');
   const d=danger(g), dcol=LEVEL_COLORS[d]; $('danger').textContent=LEVEL_NAMES[d]; $('danger').style.background=dcol;
-  $('team').style.setProperty('--n',g.surv.length);
+  $('team').style.setProperty('--n',g.surv.length); $('team').className=g.surv.length>4?'cheio':'';
   $('team').innerHTML=turnOrder(g).map(o=>`<button class="chip ${o.i===S.sel?'on':''} ${o===vez?'vez':''} ${o.hp<=0||o.done?'off':''}" data-s="${o.i}">
-    <img src="${purl[o.char]}" alt=""><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></button>`).join('');
+    <img src="${purl[o.char]}" alt=""><div><b>${CHARS[o.char].n.replace('Dona ','').replace('Seu ','').replace('Dra. ','')}</b><span class="hp">${o.hp>0?'♥'.repeat(o.hp):'💀'}</span></div></button>`).join('');
   $('team').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>select(+b.dataset.s));
   renderCard(s,my);
   $('inv').innerHTML=slotBtn(s,0,T('Mão'))+slotBtn(s,1,T('Mão'))+slotBtn(s,ARMOR,T('Armadura'))+'<div class="bag">'+Array.from({length:BAG},(_,i)=>slotBtn(s,HANDS+i,'')).join('')+'</div>';
@@ -444,7 +444,7 @@ function itemStats(s,k){
 const itemCard = (s,k,tag) => `<div class="icard${tag?' new':''}">${tag?`<em>${tag}</em>`:''}<b>${ico(k)} ${ITEMS[k].n}</b><div>${itemStats(s,k).full.map(t=>`<span>${t}</span>`).join('')}</div></div>`;
 function slotBtn(s,i,label,extra,stats){
   const k=s.inv[i], hand=i<HANDS, arm=i===ARMOR;
-  return `<button class="slot ${hand?'hand':''} ${arm?'arm':''} ${k?'':'empty'} ${extra??(S.slot===i?'sel':'')}" data-i="${i}"><span class="ic">${k?ico(k):arm?'🛡️':hand?'✋':'·'}</span><span class="nm">${k?ITEMS[k].n:label}</span>${stats&&k?`<span class="st">${itemStats(s,k).a}</span><span class="st">${itemStats(s,k).b}</span>`:''}</button>`;
+  return `<button class="slot ${hand?'hand':''} ${arm?'arm':''} ${k?'':'empty'} ${extra??(S.slot===i?'sel':'')}" data-i="${i}"${k?` aria-label="${ITEMS[k].n}"`:''}><span class="ic">${k?ico(k):arm?'🛡️':hand?'✋':'·'}</span><span class="nm">${k?ITEMS[k].n:label}</span>${stats&&k?`<span class="st">${itemStats(s,k).a}</span><span class="st">${itemStats(s,k).b}</span>`:''}</button>`;
 }
 function renderCard(s,my){
   const g=S.g, v=activeOf(g), C=CHARS[s.char];
@@ -452,7 +452,7 @@ function renderCard(s,my){
   const line = S.slot!=null&&s.inv[S.slot] ? itemInfo(s,S.slot) : s!==v ? (v?T('Agora joga <b>{0}</b>.',CHARS[v.char].n):'') : s.skills.map(k=>SKILLS[k].n).join(' · ');
   const l=levelOf(s.xp), pips=Array.from({length:Math.max(maxAp(s),s.ap)},(_,i)=>`<i class="${i<s.ap?'on':''}"></i>`).join('');
   const use = my&&S.slot!=null&&ITEMS[s.inv[S.slot]]?.k==='use';
-  $('card').className=my?'mine':'';
+  $('card').className=(my?'mine':'')+(S.slot!=null&&s.inv[S.slot]?' item':''); // com item escolhido, a descrição toma o lugar do nome
   $('card').innerHTML=`<img src="${purl[s.char]}" alt=""><div class="who"><b>${title}</b><span>${line}</span></div>
     ${use?`<button id="cu" class="pri">${T('Usar')}</button>`:`<div class="stat"><div class="pips">${pips}</div><small>${T('ações · XP {0}',s.xp+(l<3?'/'+LEVELS_XP[l+1]:''))}</small></div>`}`;
   on('cu',()=>{ const i=S.slot, cheia=['bandagem','medkit'].includes(s.inv[i])&&s.hp>=s.max, semAcao=s.ap<1; S.slot=null; act({t:'use',s:s.i,i}); render();

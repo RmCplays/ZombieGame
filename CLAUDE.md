@@ -46,7 +46,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
 - Regras: `rules`, `regra4` (zumbis, níveis e baralho da regra 4), `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
 - Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`, `servidor` (rede de verdade no computador: servidor das salas, PeerJS e quedas).
-- Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `molotov`, `mochila`.
+- Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `molotov`, `mochila`, `tabuleiro` (partida no celular: espaço do tabuleiro e parte de baixo).
 - Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.
 
 ## Próximos passos possíveis
