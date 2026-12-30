@@ -10,7 +10,8 @@ Jogar: https://rmcplays.github.io/ZombieGame/ (ou abra `index.html`). Gerar de n
 - `src/ui.js`, `src/lobby.js`, `src/style.css` — telas, desenho, som e salas
 - `src/art.js` — cenário (só estética): destroços, veículos, corpos, fogo e neblina
 - `src/music.js` — trilha ambiente original, gerada em tempo real
-- `src/net.js` — multiplayer (sala do claude.ai ou PeerJS)
+- `src/net.js` — multiplayer (servidor das salas, com PeerJS de reserva)
+- `servidor/` — servidor das salas (Cloudflare Workers, plano grátis)
 
 ## Regras do jogo
 As regras decididas estão no `CLAUDE.md`. Níveis em 5/12/24 XP (fases curtas); reorganizar custa 1 ação; a regra
@@ -24,7 +25,7 @@ Zumbis, níveis, habilidades e baralho com nomes e números próprios. Partidas 
 1. **Web**: já publicado no GitHub Pages, com multiplayer por PeerJS.
 2. **iOS e Android**: empacote com Capacitor (`webDir` apontando para uma pasta só com `index.html`, `sw.js` e `icons/`). Inclua o PeerJS no app em vez de baixar do CDN.
 3. **Steam**: empacote com Electron ou Tauri; para salas, troque o transporte em `net.js` por Steamworks.
-4. **Antes de publicar**: servidor PeerJS próprio e TURN (o público não tem garantia), ícones e telas de loja,
+4. **Antes de publicar**: servidor das salas no ar (veja abaixo), ícones e telas de loja,
    trocar emojis por ícones próprios, política de privacidade, classificação indicativa e busca de marca do nome.
    Nome, arte e personagens são próprios; mantenha assim.
 
@@ -58,6 +59,15 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 - Cada jogador entra com um apelido; "Continuar" de um vale para a sala toda.
 - Quem cai tem 1 minuto para reconectar; depois os sobreviventes são divididos (ação `share`).
 - Se o anfitrião cai, o próximo jogador assume a sala após o mesmo prazo. Teste: `node test/sala.js`.
+
+## Servidor das salas, sem custo (0.1.70)
+`servidor/worker.js` só repassa mensagens entre o anfitrião e os convidados; as regras continuam nos aparelhos. Como tudo passa por uma conexão comum (WSS, porta 443), funciona no 4G/5G e dispensa TURN.
+- **Publicar:** [abra este link](https://deploy.workers.cloudflare.com/?url=https://github.com/RmCplays/ZombieGame/tree/main/servidor), entre na Cloudflare (plano Free, sem cadastrar cartão) e confirme. Depois ponha o endereço `wss://….workers.dev` em `SERVIDOR`, no começo de `src/net.js`. Com `SERVIDOR` vazio o jogo usa só o PeerJS.
+- **Limite grátis:** 100 mil pedidos por dia, e 20 mensagens recebidas contam como 1 pedido. Pela conta, dá umas 300 partidas de meia hora por dia. Passou do limite, a Cloudflare recusa em vez de cobrar, e o jogo cai no PeerJS. A cobrança só existe se alguém mudar a conta para o plano pago.
+- **Origens aceitas:** o site e os apps (`ORIGENS` em `worker.js`). Mudou o endereço do jogo, mude lá.
+- A Cloudflare recomenda domínio próprio em vez de `workers.dev` para projetos críticos; isso é pago e não é necessário para funcionar.
+- **Não usar:** TURN da Cloudflare (cobra depois de 1.000 GB).
+- **Teste:** `node test/servidor.js` sobe o servidor e um PeerJS no computador e simula quedas (cerca de 1 min).
 
 ## Sons gravados (0.1.64)
 `src/sons.js` traz as gravações em MP3 dentro do próprio jogo, então funcionam offline. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.

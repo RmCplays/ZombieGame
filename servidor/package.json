@@ -1,0 +1,7 @@
+{
+  "name": "quarteirao-morto-salas",
+  "private": true,
+  "description": "Servidor das salas do Quarteirão Morto (Cloudflare Workers, plano grátis)",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

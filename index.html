@@ -223,7 +223,7 @@ html,body,#splash{background:#24180f repeating-linear-gradient(92deg,#0000 0 38p
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.69';
+const VERSAO = '0.1.70';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -750,6 +750,8 @@ const DICT_ROWS=[
 ['Este acesso não permite salas. Peça ao dono para compartilhar o jogo com você.','This access does not allow rooms. Ask the owner to share the game with you.','Este acceso no permite salas. Pide al dueño que comparta el juego contigo.','Cet accès ne permet pas les salons. Demandez au propriétaire de partager le jeu.','Questo accesso non consente stanze. Chiedi al proprietario di condividere il gioco.','Dieser Zugang erlaubt keine Räume. Bitte den Besitzer, das Spiel zu teilen.','当前访问方式不支持房间。请让所有者与你分享游戏。','このアクセスでは部屋を使えません。所有者に共有を依頼してください。'],
 ['Sem permissão para jogar na sala. O dono precisa compartilhar o jogo com permissão de Colaborador.','No permission to play in the room. The owner must share the game with Contributor access.','Sin permiso para jugar en la sala. El dueño debe compartir el juego como Colaborador.','Pas d’autorisation. Le propriétaire doit partager le jeu en tant que Collaborateur.','Nessun permesso. Il proprietario deve condividere il gioco come Collaboratore.','Keine Berechtigung. Der Besitzer muss das Spiel als Mitwirkender teilen.','没有权限。所有者需以协作者权限分享游戏。','権限がありません。所有者が共同作業者として共有する必要があります。'],
 ['Não foi possível conectar. Confira o código e a internet.','Could not connect. Check the code and your internet.','No se pudo conectar. Revisa el código e internet.','Connexion impossible. Vérifiez le code et internet.','Impossibile connettersi. Controlla codice e internet.','Verbindung fehlgeschlagen. Prüfe Code und Internet.','无法连接。请检查代码和网络。','接続できません。コードと通信を確認してください。'],
+['O anfitrião fechou a sala.','The host closed the room.','El anfitrión cerró la sala.','L’hôte a fermé le salon.','L’host ha chiuso la stanza.','Der Gastgeber hat den Raum geschlossen.','房主关闭了房间。','ホストが部屋を閉じました。'],
+['O anfitrião saiu do jogo por um instante. Esperando ele voltar…','The host stepped away for a moment. Waiting for them to return…','El anfitrión salió un momento. Esperando a que vuelva…','L’hôte s’est absenté un instant. En attente de son retour…','L’host si è assentato un attimo. In attesa che torni…','Der Gastgeber ist kurz weg. Warten auf die Rückkehr…','房主暂时离开，正在等待其返回…','ホストが一時的に離れています。戻るのを待っています…'],
 ['A conexão com o anfitrião caiu.','Connection to the host was lost.','Se perdió la conexión con el anfitrión.','La connexion avec l’hôte est perdue.','Connessione con l’host persa.','Verbindung zum Gastgeber verloren.','与房主的连接已断开。','ホストとの接続が切れました。'],
 ['Sala não encontrada.','Room not found.','Sala no encontrada.','Salon introuvable.','Stanza non trovata.','Raum nicht gefunden.','未找到房间。','部屋が見つかりません。'],
 ['Falha de conexão ({0}).','Connection failed ({0}).','Fallo de conexión ({0}).','Échec de connexion ({0}).','Errore di connessione ({0}).','Verbindungsfehler ({0}).','连接失败（{0}）。','接続エラー（{0}）。'],
@@ -1510,8 +1512,11 @@ function finishIfDone(g){
 
 
 /* Multiplayer: o anfitrião manda só as ações numeradas; todos rodam o mesmo motor.
-   Transportes: sala do claude.ai (quando publicado lá) ou PeerJS/WebRTC (arquivo hospedado ou app).
-   Para Steam ou servidor próprio, basta criar outro transporte com send() e close(). */
+   Transportes: sala do claude.ai (quando publicado lá), servidor próprio das salas (pasta servidor/, grátis na Cloudflare)
+   e PeerJS/WebRTC, que fica de reserva quando o servidor próprio não responde ou ainda não foi configurado.
+   Para Steam, basta criar outro transporte com send() e close(). onFail(texto, tipo) só é chamado depois de a sala abrir;
+   tipo 'ocupado' = outro aparelho já é o anfitrião. */
+const SERVIDOR = ''; // endereço do servidor das salas, ex.: 'wss://quarteirao-morto-salas.NOME.workers.dev'
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error(T('sem internet'))); document.head.appendChild(s); }); }
 
@@ -1525,19 +1530,83 @@ async function makeTransport(code, isHost, onMsg, onFail){
     r.on('m', m=>{ if(!m.sameTab && m.data) onMsg(m.data); }, denied);
     return { send:d=>r.emit('m',d).catch(denied), close:()=>r.leave() };
   }
-  if(!window.Peer) await loadScript(PEERJS_URL);
-  const hostId='quarteirao-morto-'+code, conns=[];
+  const servidor=window.QM_SERVIDOR??SERVIDOR;
+  return servidor ? comReserva(servidor,code,isHost,onMsg,onFail) : viaPeer(code,isHost,onMsg,onFail);
+}
+const erroNet=(tipo,msg)=>Object.assign(new Error(msg),{tipo});
+
+/* servidor próprio primeiro; o anfitrião também atende pelo PeerJS, para quem não alcança o servidor */
+async function comReserva(servidor,code,isHost,onMsg,onFail){
+  let a=null, erro=null;
+  try{ a=await viaServidor(servidor,code,isHost,onMsg,onFail); }catch(e){ if(e.tipo==='ocupado'||e.tipo==='cheia') throw e; erro=e; }
+  if(!isHost){
+    if(a&&!a.espera) return a;
+    try{ const b=await viaPeer(code,false,onMsg,onFail); a?.close(); return b; }
+    catch(e){ if(a) return a; throw erro.tipo==='vazia'?erro:e; }
+  }
+  if(!a) return viaPeer(code,true,onMsg,onFail);
+  let b=null, fim=false, relogio=0;
+  const deNovo=()=>{ b=null; if(!fim) relogio=setTimeout(liga,20000); };
+  const liga=()=>viaPeer(code,true,onMsg,deNovo).then(t=>{ if(fim) t.close(); else b=t; },deNovo); liga();
+  return { send:d=>{ a.send(d); b?.send(d); }, close:()=>{ fim=true; clearTimeout(relogio); a.close(); b?.close(); } };
+}
+
+function viaServidor(base,code,isHost,onMsg,onFail){
+  const url=`${base}/sala/${code}?p=${isHost?'anf':'conv'}&k=${newId()+newId()}`;
+  let ws=null, aberto=false, fim=false, pausa=1000, prazo=0, relogio=0, vida=0, semResposta=false;
   return new Promise((ok,no)=>{
-    const peer = isHost ? new Peer(hostId) : new Peer();
-    const timer = setTimeout(()=>{ peer.destroy(); no(new Error(T('Não foi possível conectar. Confira o código e a internet.'))); }, 12000);
-    const wire = c => { c.on('data',onMsg); c.on('close',()=>{ const i=conns.indexOf(c); if(i>=0) conns.splice(i,1); if(!isHost) onFail(T('A conexão com o anfitrião caiu.')); }); };
-    const api = { send:d=>conns.forEach(c=>c.open&&c.send(d)), close:()=>peer.destroy() };
-    peer.on('error',e=>{ clearTimeout(timer); const m = e.type==='peer-unavailable'?T('Sala não encontrada.'):T('Falha de conexão ({0}).',e.type); no(new Error(m)); onFail(m); });
-    peer.on('disconnected',()=>{ if(!peer.destroyed) try{ peer.reconnect(); }catch(e){} });
-    peer.on('open',()=>{
-      if(isHost){ clearTimeout(timer); peer.on('connection',c=>{ conns.push(c); wire(c); }); ok(api); }
-      else { const c=peer.connect(hostId,{reliable:true}); c.on('open',()=>{ clearTimeout(timer); conns.push(c); wire(c); ok(api); }); }
-    });
+    const larga=()=>{ const w=ws; ws=null; clearTimeout(prazo); clearInterval(vida); try{ w?.close(); }catch(e){} };
+    const api={ espera:false, send:d=>{ if(ws?.readyState===1) ws.send(JSON.stringify(d)); },
+      close:()=>{ fim=true; clearTimeout(relogio); removeEventListener('online',ja); document.removeEventListener('visibilitychange',ja); larga(); } };
+    const acaba=(tipo,msg)=>{ api.close(); aberto?onFail(msg,tipo):no(erroNet(tipo,msg)); };
+    /* o anfitrião religa sozinho com a mesma chave; o convidado avisa a sala, que cuida da volta */
+    const caiu=()=>{ larga(); if(fim) return;
+      if(!aberto) return acaba('rede',T('Não foi possível conectar. Confira o código e a internet.'));
+      if(!isHost) return acaba('rede',T('A conexão com o anfitrião caiu.'));
+      clearTimeout(relogio); relogio=setTimeout(abre,pausa); pausa=Math.min(pausa*2,15000); };
+    const ja=()=>{ if(!fim&&aberto&&!ws&&document.visibilityState==='visible'){ clearTimeout(relogio); abre(); } };
+    const abre=()=>{
+      let w; try{ w=ws=new WebSocket(url); }catch(e){ return caiu(); }
+      prazo=setTimeout(()=>{ if(w===ws) caiu(); },6000);
+      w.onclose=()=>{ if(w===ws) caiu(); };
+      w.onmessage=e=>{ if(w!==ws||typeof e.data!=='string') return;
+        if(e.data[0]==='!'){ const [tipo,v]=e.data.slice(1).split(' ');
+          if(!tipo) semResposta=false;
+          else if(tipo==='ola'){ clearTimeout(prazo); pausa=1000; semResposta=false; api.espera=v==='0';
+            vida=setInterval(()=>{ if(semResposta) return caiu(); semResposta=true; w.send('?'); },8000);
+            if(!aberto){ aberto=true; ok(api); } }
+          else if(tipo==='ocupado') acaba(tipo,T('Falha de conexão ({0}).',tipo));
+          else if(tipo==='vazia') acaba(tipo,T('Sala não encontrada.'));
+          else if(tipo==='cheia') acaba(tipo,T('Sala não encontrada ou cheia.'));
+          else caiu();
+          return; }
+        let m; try{ m=JSON.parse(e.data); }catch(x){ return; } onMsg(m); };
+    };
+    addEventListener('online',ja); document.addEventListener('visibilitychange',ja); abre();
+  });
+}
+
+async function viaPeer(code,isHost,onMsg,onFail){
+  if(!window.Peer) await loadScript(PEERJS_URL);
+  const salaId='quarteirao-morto-'+code, conns=[], opts=window.QM_PEER;
+  return new Promise((ok,no)=>{
+    let aberto=false, fim=false, relogio=0;
+    const peer = isHost ? new Peer(salaId,opts) : new Peer(opts);
+    const api = { send:d=>conns.forEach(c=>c.open&&c.send(d)), close:()=>{ fim=true; clearTimeout(timer); clearTimeout(relogio); peer.destroy(); } };
+    const acaba=(tipo,msg)=>{ if(fim) return; api.close(); aberto?onFail(msg,tipo):no(erroNet(tipo,msg)); };
+    const abriu=()=>{ aberto=true; clearTimeout(timer); ok(api); };
+    const timer = setTimeout(()=>acaba('rede',T('Não foi possível conectar. Confira o código e a internet.')),12000);
+    const wire = c => { conns.push(c); c.on('data',m=>{ if(!fim) onMsg(m); });
+      c.on('close',()=>{ const i=conns.indexOf(c); if(i>=0) conns.splice(i,1); if(!isHost) acaba('rede',T('A conexão com o anfitrião caiu.')); }); };
+    peer.on('error',e=>{
+      if(e.type==='unavailable-id') return acaba('ocupado',T('Falha de conexão ({0}).',e.type));
+      if(!aberto) acaba(e.type==='peer-unavailable'?'vazia':'rede', e.type==='peer-unavailable'?T('Sala não encontrada.'):T('Falha de conexão ({0}).',e.type)); });
+    // perder o servidor do PeerJS não derruba quem já está ligado; o anfitrião religa para aceitar gente nova
+    peer.on('disconnected',()=>{ if(fim||!isHost||!aberto) return; clearTimeout(relogio);
+      relogio=setTimeout(()=>{ if(!fim&&!peer.destroyed) try{ peer.reconnect(); }catch(e){} },2000); });
+    if(isHost) peer.on('connection',wire);
+    peer.once('open',()=>{ if(isHost) return abriu();
+      const c=peer.connect(salaId,{reliable:true}); c.once('open',()=>{ wire(c); abriu(); }); });
   });
 }
 
@@ -3472,25 +3541,26 @@ document.addEventListener('visibilitychange',()=>{ if(MUS) document.hidden?MUS.a
 const newId=()=>Math.random().toString(36).slice(2,10);
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 /* prazos em ms (os testes encurtam por window.QM_TEMPOS) */
-const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000},window.QM_TEMPOS);
+const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000,espera:300000},window.QM_TEMPOS);
 let hb=0, pulso=0;
 const cleanNick = v => String(v??'').replace(/\s+/g,' ').trim().slice(0,14);
 const nickOf = id => S?.lobby?.players.find(p=>p.id===id)?.name || S?.cfg?.names?.[id] || T('Jogador');
 const hostId = () => S?.lobby?.host || S?.lobby?.players[0]?.id;
-function leaveRoom(){ clearInterval(hb); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); n.t?.close(); }catch(e){} S.net=null; } }
+function leaveRoom(){ clearInterval(hb); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); else if(!S.g) n.t?.send({t:'fim',h:1}); n.t?.close(); }catch(e){} S.net=null; } }
 /* abre o transporte da sala; respostas de uma conexão antiga são ignoradas */
 async function connect(net,asHost){
   const gen=++net.gen, vivo=()=>S?.net===net&&net.gen===gen;
-  const t=await makeTransport(net.code,asHost,m=>{ if(vivo()) (net.host?hostMsg:guestMsg)(m); },m=>{ if(vivo()) netFail(m); });
+  const t=await makeTransport(net.code,asHost,m=>{ if(vivo()) (net.host?hostMsg:guestMsg)(m); },(m,tipo)=>{ if(vivo()) netFail(m,tipo); });
   if(!vivo()){ t.close(); return false; }
-  net.t=t; return true;
+  net.t=t; net.caiu=false; return true;
 }
-function netFail(msg){
-  if(!S?.net) return;
-  if(S.g){ // no meio da partida ninguém é jogado para fora
-    if(!S.net.host){ S.net.hostSeen=0; renderAway(); } return; }
-  menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`);
+/* a conexão caiu: ninguém é jogado para fora, nem na sala de espera; o pulso cuida da volta */
+function netFail(msg,tipo){
+  const n=S?.net; if(!n) return;
+  if(n.host){ if(tipo!=='ocupado') return; n.host=false; S.resync=true; } // outro aparelho assumiu enquanto eu estava fora: volto como convidado
+  n.caiu=true; n.hostSeen=0; renderAway();
 }
+function sairDaSala(msg){ leaveRoom(); S=null; store.set('sala',null); menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`); }
 const lembrar = () => { if(S?.net) store.set('sala',{code:S.net.code,me:S.me,name:S.nick,ts:Date.now()}); };
 /* a opção de reconectar vale só pelo prazo de volta (1 min) contado desde a última vez em que se esteve na sala */
 const salaSalva = () => { const v=store.get('sala',null); return v&&Date.now()-v.ts<TEMPOS.volta ? v : null; };
@@ -3505,7 +3575,9 @@ async function createRoom(nick){
   const me=newId(), net={host:true,code:newCode(),gen:0,ep:1,seen:{},away:{}};
   screen(`<p class="msg">${T('Criando sala…')}</p><div class="stack"><button id="bk">${T('Cancelar')}</button></div>`); on('bk',menu);
   const sess={me,nick,net,lobby:{level:0,classic:false,host:me,players:[{id:me,name:nick,picks:[0]}]}}; S=sess;
-  try{ if(!await connect(net,true)) return; lembrar(); startPulse(); lobbyScreen(); }
+  try{
+    for(let i=0;;i++) try{ if(!await connect(net,true)) return; break; }catch(e){ if(e.tipo!=='ocupado'||i>2||S!==sess) throw e; net.code=newCode(); } // código já em uso: sorteia outro
+    lembrar(); startPulse(); lobbyScreen(); }
   catch(e){ if(S!==sess) return; S=null; screen(`<p class="msg">${esc(e.message)}</p><div class="stack"><button id="bk">${T('Voltar')}</button></div>`); on('bk',menu); }
 }
 function joinScreen(err){
@@ -3522,7 +3594,10 @@ async function joinRoom(code,me,nick){
   try{
     if(!await connect(net,false)) return;
     let tries=0; const hello=()=>{ if(S?.net!==net||S.lobby) return;
-      if(++tries>8) return falha(T('Sala não encontrada ou cheia.'));
+      const espera=net.caiu||net.t.espera; // a sala existe, mas o anfitrião está fora do jogo agora (foi mandar o código, por exemplo)
+      if(++tries>(espera?120:8)) return falha(T('Sala não encontrada ou cheia.'));
+      if(espera&&$('m')) $('m').textContent=T('O anfitrião saiu do jogo por um instante. Esperando ele voltar…');
+      if(net.caiu&&tries%6===0) reconnect();
       net.t.send({t:'hello',from:me,name:nick}); setTimeout(hello,1000); }; hello();
   }catch(e){ if(S?.net===net) falha(e.message); }
 }
@@ -3590,23 +3665,28 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
       if(dormiu) n.hostSeen=now;
       else if(now-n.hostSeen<=TEMPOS.queda) lembrar();
       if(pulso%2===0) n.t.send({t:'ping',from:S.me});
-      if(!S.g) return;
-      if(now-n.hostSeen>TEMPOS.queda) lostHost(now); else n.lostAt=n.retryAt=0;
+      if(n.caiu||now-n.hostSeen>TEMPOS.queda) lostHost(now); else n.lostAt=n.retryAt=0;
     }
     renderAway();
   },1000);
 }
 /* sem notícias do anfitrião: tenta voltar; passado o prazo, o próximo da fila assume a sala */
 function lostHost(now){
-  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+TEMPOS.retry; }
+  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+(n.caiu?1000:TEMPOS.retry); }
+  if(!S.g){ if(now-n.lostAt>TEMPOS.espera) sairDaSala(T('A conexão com o anfitrião caiu.')); else if(now>=n.retryAt) reconnect(); return; }
   const fila=S.lobby.players.filter(p=>p.id!==hostId()).sort((a,b)=>!!a.spec-!!b.spec).map(p=>p.id), vez=Math.max(0,fila.indexOf(S.me));
   if(now-n.lostAt>TEMPOS.volta+vez*TEMPOS.fila) claimHost();
   else if(now>=n.retryAt) reconnect();
 }
+/* entra (ou volta) na sala; na sala de espera, repete também a escolha de sobreviventes */
+function apresenta(){
+  S.net.t.send({t:'hello',from:S.me,name:S.nick});
+  const picks=S.lobby?.players.find(p=>p.id===S.me)?.picks; if(!S.g&&picks?.length) S.net.t.send({t:'pick',from:S.me,picks});
+}
 async function reconnect(){
   const n=S?.net; if(!n||n.host||n.busy) return; n.busy=true; n.retryAt=Date.now()+TEMPOS.retry;
   try{ n.gen++; try{ n.t.close(); }catch(e){}
-    if(await connect(n,false)) n.t.send({t:'hello',from:S.me,name:S.nick});
+    if(await connect(n,false)) apresenta();
   }catch(e){} finally{ n.busy=false; }
 }
 async function claimHost(){
@@ -3624,9 +3704,10 @@ async function claimHost(){
 }
 /* aviso de quem caiu, com o tempo que falta */
 function renderAway(){
-  const box=$('away'); if(!box||!S) return; const n=S.net;
-  if(!n||!S.g){ box.hidden=true; return; }
+  const box=$('away'), n=S?.net; if(!S) return;
   const rel=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return (s/60|0)+':'+String(s%60).padStart(2,'0'); };
+  const aviso=$('espAnf'); if(aviso&&n&&!n.host) aviso.textContent=n.lostAt?T('Sem contato com {0}',nickOf(hostId()))+'. '+T('Reconectando… {0}',rel(n.lostAt+TEMPOS.espera-Date.now())):T('Aguardando o anfitrião começar.');
+  if(!box) return; if(!n||!S.g){ box.hidden=true; return; }
   let h='';
   if(!n.host&&n.lostAt) h=`<div>⚠️ <b>${T('Sem contato com {0}',esc(nickOf(hostId())))}</b><span>${T('Reconectando… {0}',rel(n.lostAt+TEMPOS.volta-Date.now()))}</span><button id="reco">${T('Reconectar')}</button></div>`;
   else h=Object.entries(n.away).map(([id,fim])=>`<div>⚠️ <b>${T('{0} caiu',esc(nickOf(id)))}</b><span>${T('Sobreviventes divididos em {0}',rel(fim-Date.now()))}</span></div>`).join('');
@@ -3640,8 +3721,9 @@ function guestMsg(m){
   if(m.to&&m.to!==S.me) return;
   if(m.t==='kick'){ if(m.to===S.me){ leaveRoom(); S=null; store.set('sala',null); joinScreen(T('Você foi removido da sala.')); } return; }
   if(m.t==='deny'){ if(!S.g){ leaveRoom(); S=null; store.set('sala',null); joinScreen(T('Sala não encontrada ou cheia.')); } return; }
+  if(m.t==='fim'){ if(!S.g) sairDaSala(T('O anfitrião fechou a sala.')); return; }
   if(m.ep!==undefined&&m.ep<n.ep) return;
-  if(m.t==='lobby'){ const first=!S.lobby; if(!m.lobby.players.some(p=>p.id===S.me)) return;
+  if(m.t==='lobby'){ const first=!S.lobby; if(!m.lobby.players.some(p=>p.id===S.me)){ if(!first){ n.hostSeen=Date.now(); apresenta(); } return; } // fiquei fora por um tempo e saí da lista: entro de novo
     n.hostSeen=Date.now(); const changed=JSON.stringify(S.lobby)!==JSON.stringify(m.lobby); S.lobby=m.lobby;
     if(first){ lembrar(); startPulse(); }
     if(m.lobby.jogo) return; // partida em andamento: a tela chega junto com o registro dela
@@ -3675,7 +3757,7 @@ function lobbyScreen(){
   <div class="quem">${L.players.map(p=>`<div><span>${p.id===S.me?'▶ ':''}<b>${esc(p.name)}</b>${p.id===hostId()?' '+T('(anfitrião)'):''}: ${p.spec?T('assistindo'):p.picks.map(c=>CHARS[c].n).join(', ')||T('escolhendo…')}</span>${host&&p.id!==S.me?`<button data-k="${p.id}">${T('Expulsar')}</button>`:''}</div>`).join('')}</div>
   <h3>${T('Fase')}</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b>${recordTag(i)}</button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
   ${me.spec?'':`<h3>${T('Seus sobreviventes (total do grupo: {0}/6)',total)}</h3>${charCards(me.picks,taken)}`}
-  <p class="msg">${host?'':T('Aguardando o anfitrião começar.')}</p>
+  <p class="msg" id="espAnf">${host?'':T('Aguardando o anfitrião começar.')}</p>
   ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.spec||p.picks.length)?'':'disabled'}>${T('Começar partida')}</button>`:''}`);
   app.querySelector('.screen').scrollTop=top;
   on('bk',menu);

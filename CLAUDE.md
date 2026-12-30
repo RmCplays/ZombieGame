@@ -22,7 +22,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 - `engine.js`: regras, sem DOM e determinístico (sorteio com semente). Todos os aparelhos refazem a partida a partir da lista de ações: nada de `Math.random`, `Date` ou estado de tela aqui.
 - Mudança de regra que altere partidas em andamento fica atrás de `cfg.regra` (hoje `regra:4` nos jogos novos).
 - `lobby.js`: salas. O anfitrião ordena as ações; há reconexão, troca de anfitrião, espectador e expulsão. Prazos em `TEMPOS` (`volta` = 60 s para reconectar).
-- `net.js`: transporte (PeerJS no site). Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
+- `net.js`: transporte. Usa o servidor das salas (`servidor/`, Cloudflare grátis, endereço em `SERVIDOR`) e o PeerJS de reserva; sem endereço, só PeerJS. O multiplayer não pode ter custo: nada de serviço que cobre ao passar do limite. Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
 - `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos; toca a gravação de `sons.js` se houver e, senão, sintetiza. `sons.js` é gerado por `tools/sons.py` (não editar à mão). `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
 - Textos: `T('texto em português', ...)` com linha em `DICT_ROWS` (`src/i18n.js`), ordem pt, en, es, fr, it, de, zh, ja.
 - Gravação local usa o prefixo `qm_`; partida salva em `save15`. Mudou o formato, mude a chave.
@@ -45,9 +45,9 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 ## Testes
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
 - Regras: `rules`, `regra4` (zumbis, níveis e baralho da regra 4), `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
-- Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`.
+- Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`, `servidor` (rede de verdade no computador: servidor das salas, PeerJS e quedas).
 - Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `molotov`, `mochila`.
 - Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.
 
 ## Próximos passos possíveis
-Login Apple, Google e Steam (`Perfil.conectar` em `profile.js` já está preparado), empacotar para as lojas e Steam, servidor PeerJS/TURN próprio. Detalhes no `README.md`.
+Login Apple, Google e Steam (`Perfil.conectar` em `profile.js` já está preparado), empacotar para as lojas e Steam, domínio próprio para o servidor das salas. Detalhes no `README.md`.

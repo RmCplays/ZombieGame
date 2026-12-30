@@ -2,25 +2,26 @@
 const newId=()=>Math.random().toString(36).slice(2,10);
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
 /* prazos em ms (os testes encurtam por window.QM_TEMPOS) */
-const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000},window.QM_TEMPOS);
+const TEMPOS=Object.assign({queda:9000,volta:60000,fila:15000,junta:12000,retry:6000,espera:300000},window.QM_TEMPOS);
 let hb=0, pulso=0;
 const cleanNick = v => String(v??'').replace(/\s+/g,' ').trim().slice(0,14);
 const nickOf = id => S?.lobby?.players.find(p=>p.id===id)?.name || S?.cfg?.names?.[id] || T('Jogador');
 const hostId = () => S?.lobby?.host || S?.lobby?.players[0]?.id;
-function leaveRoom(){ clearInterval(hb); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); n.t?.close(); }catch(e){} S.net=null; } }
+function leaveRoom(){ clearInterval(hb); if(S?.net){ const n=S.net; n.gen++; try{ if(!n.host) n.t?.send({t:'bye',from:S.me}); else if(!S.g) n.t?.send({t:'fim',h:1}); n.t?.close(); }catch(e){} S.net=null; } }
 /* abre o transporte da sala; respostas de uma conexão antiga são ignoradas */
 async function connect(net,asHost){
   const gen=++net.gen, vivo=()=>S?.net===net&&net.gen===gen;
-  const t=await makeTransport(net.code,asHost,m=>{ if(vivo()) (net.host?hostMsg:guestMsg)(m); },m=>{ if(vivo()) netFail(m); });
+  const t=await makeTransport(net.code,asHost,m=>{ if(vivo()) (net.host?hostMsg:guestMsg)(m); },(m,tipo)=>{ if(vivo()) netFail(m,tipo); });
   if(!vivo()){ t.close(); return false; }
-  net.t=t; return true;
+  net.t=t; net.caiu=false; return true;
 }
-function netFail(msg){
-  if(!S?.net) return;
-  if(S.g){ // no meio da partida ninguém é jogado para fora
-    if(!S.net.host){ S.net.hostSeen=0; renderAway(); } return; }
-  menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`);
+/* a conexão caiu: ninguém é jogado para fora, nem na sala de espera; o pulso cuida da volta */
+function netFail(msg,tipo){
+  const n=S?.net; if(!n) return;
+  if(n.host){ if(tipo!=='ocupado') return; n.host=false; S.resync=true; } // outro aparelho assumiu enquanto eu estava fora: volto como convidado
+  n.caiu=true; n.hostSeen=0; renderAway();
 }
+function sairDaSala(msg){ leaveRoom(); S=null; store.set('sala',null); menu(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<p class="msg">${esc(msg)}</p>`); }
 const lembrar = () => { if(S?.net) store.set('sala',{code:S.net.code,me:S.me,name:S.nick,ts:Date.now()}); };
 /* a opção de reconectar vale só pelo prazo de volta (1 min) contado desde a última vez em que se esteve na sala */
 const salaSalva = () => { const v=store.get('sala',null); return v&&Date.now()-v.ts<TEMPOS.volta ? v : null; };
@@ -35,7 +36,9 @@ async function createRoom(nick){
   const me=newId(), net={host:true,code:newCode(),gen:0,ep:1,seen:{},away:{}};
   screen(`<p class="msg">${T('Criando sala…')}</p><div class="stack"><button id="bk">${T('Cancelar')}</button></div>`); on('bk',menu);
   const sess={me,nick,net,lobby:{level:0,classic:false,host:me,players:[{id:me,name:nick,picks:[0]}]}}; S=sess;
-  try{ if(!await connect(net,true)) return; lembrar(); startPulse(); lobbyScreen(); }
+  try{
+    for(let i=0;;i++) try{ if(!await connect(net,true)) return; break; }catch(e){ if(e.tipo!=='ocupado'||i>2||S!==sess) throw e; net.code=newCode(); } // código já em uso: sorteia outro
+    lembrar(); startPulse(); lobbyScreen(); }
   catch(e){ if(S!==sess) return; S=null; screen(`<p class="msg">${esc(e.message)}</p><div class="stack"><button id="bk">${T('Voltar')}</button></div>`); on('bk',menu); }
 }
 function joinScreen(err){
@@ -52,7 +55,10 @@ async function joinRoom(code,me,nick){
   try{
     if(!await connect(net,false)) return;
     let tries=0; const hello=()=>{ if(S?.net!==net||S.lobby) return;
-      if(++tries>8) return falha(T('Sala não encontrada ou cheia.'));
+      const espera=net.caiu||net.t.espera; // a sala existe, mas o anfitrião está fora do jogo agora (foi mandar o código, por exemplo)
+      if(++tries>(espera?120:8)) return falha(T('Sala não encontrada ou cheia.'));
+      if(espera&&$('m')) $('m').textContent=T('O anfitrião saiu do jogo por um instante. Esperando ele voltar…');
+      if(net.caiu&&tries%6===0) reconnect();
       net.t.send({t:'hello',from:me,name:nick}); setTimeout(hello,1000); }; hello();
   }catch(e){ if(S?.net===net) falha(e.message); }
 }
@@ -120,23 +126,28 @@ function startPulse(){ clearInterval(hb); pulso=0; let antes=Date.now();
       if(dormiu) n.hostSeen=now;
       else if(now-n.hostSeen<=TEMPOS.queda) lembrar();
       if(pulso%2===0) n.t.send({t:'ping',from:S.me});
-      if(!S.g) return;
-      if(now-n.hostSeen>TEMPOS.queda) lostHost(now); else n.lostAt=n.retryAt=0;
+      if(n.caiu||now-n.hostSeen>TEMPOS.queda) lostHost(now); else n.lostAt=n.retryAt=0;
     }
     renderAway();
   },1000);
 }
 /* sem notícias do anfitrião: tenta voltar; passado o prazo, o próximo da fila assume a sala */
 function lostHost(now){
-  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+TEMPOS.retry; }
+  const n=S.net; if(!n.lostAt){ n.lostAt=now; n.retryAt=now+(n.caiu?1000:TEMPOS.retry); }
+  if(!S.g){ if(now-n.lostAt>TEMPOS.espera) sairDaSala(T('A conexão com o anfitrião caiu.')); else if(now>=n.retryAt) reconnect(); return; }
   const fila=S.lobby.players.filter(p=>p.id!==hostId()).sort((a,b)=>!!a.spec-!!b.spec).map(p=>p.id), vez=Math.max(0,fila.indexOf(S.me));
   if(now-n.lostAt>TEMPOS.volta+vez*TEMPOS.fila) claimHost();
   else if(now>=n.retryAt) reconnect();
 }
+/* entra (ou volta) na sala; na sala de espera, repete também a escolha de sobreviventes */
+function apresenta(){
+  S.net.t.send({t:'hello',from:S.me,name:S.nick});
+  const picks=S.lobby?.players.find(p=>p.id===S.me)?.picks; if(!S.g&&picks?.length) S.net.t.send({t:'pick',from:S.me,picks});
+}
 async function reconnect(){
   const n=S?.net; if(!n||n.host||n.busy) return; n.busy=true; n.retryAt=Date.now()+TEMPOS.retry;
   try{ n.gen++; try{ n.t.close(); }catch(e){}
-    if(await connect(n,false)) n.t.send({t:'hello',from:S.me,name:S.nick});
+    if(await connect(n,false)) apresenta();
   }catch(e){} finally{ n.busy=false; }
 }
 async function claimHost(){
@@ -154,9 +165,10 @@ async function claimHost(){
 }
 /* aviso de quem caiu, com o tempo que falta */
 function renderAway(){
-  const box=$('away'); if(!box||!S) return; const n=S.net;
-  if(!n||!S.g){ box.hidden=true; return; }
+  const box=$('away'), n=S?.net; if(!S) return;
   const rel=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return (s/60|0)+':'+String(s%60).padStart(2,'0'); };
+  const aviso=$('espAnf'); if(aviso&&n&&!n.host) aviso.textContent=n.lostAt?T('Sem contato com {0}',nickOf(hostId()))+'. '+T('Reconectando… {0}',rel(n.lostAt+TEMPOS.espera-Date.now())):T('Aguardando o anfitrião começar.');
+  if(!box) return; if(!n||!S.g){ box.hidden=true; return; }
   let h='';
   if(!n.host&&n.lostAt) h=`<div>⚠️ <b>${T('Sem contato com {0}',esc(nickOf(hostId())))}</b><span>${T('Reconectando… {0}',rel(n.lostAt+TEMPOS.volta-Date.now()))}</span><button id="reco">${T('Reconectar')}</button></div>`;
   else h=Object.entries(n.away).map(([id,fim])=>`<div>⚠️ <b>${T('{0} caiu',esc(nickOf(id)))}</b><span>${T('Sobreviventes divididos em {0}',rel(fim-Date.now()))}</span></div>`).join('');
@@ -170,8 +182,9 @@ function guestMsg(m){
   if(m.to&&m.to!==S.me) return;
   if(m.t==='kick'){ if(m.to===S.me){ leaveRoom(); S=null; store.set('sala',null); joinScreen(T('Você foi removido da sala.')); } return; }
   if(m.t==='deny'){ if(!S.g){ leaveRoom(); S=null; store.set('sala',null); joinScreen(T('Sala não encontrada ou cheia.')); } return; }
+  if(m.t==='fim'){ if(!S.g) sairDaSala(T('O anfitrião fechou a sala.')); return; }
   if(m.ep!==undefined&&m.ep<n.ep) return;
-  if(m.t==='lobby'){ const first=!S.lobby; if(!m.lobby.players.some(p=>p.id===S.me)) return;
+  if(m.t==='lobby'){ const first=!S.lobby; if(!m.lobby.players.some(p=>p.id===S.me)){ if(!first){ n.hostSeen=Date.now(); apresenta(); } return; } // fiquei fora por um tempo e saí da lista: entro de novo
     n.hostSeen=Date.now(); const changed=JSON.stringify(S.lobby)!==JSON.stringify(m.lobby); S.lobby=m.lobby;
     if(first){ lembrar(); startPulse(); }
     if(m.lobby.jogo) return; // partida em andamento: a tela chega junto com o registro dela
@@ -205,7 +218,7 @@ function lobbyScreen(){
   <div class="quem">${L.players.map(p=>`<div><span>${p.id===S.me?'▶ ':''}<b>${esc(p.name)}</b>${p.id===hostId()?' '+T('(anfitrião)'):''}: ${p.spec?T('assistindo'):p.picks.map(c=>CHARS[c].n).join(', ')||T('escolhendo…')}</span>${host&&p.id!==S.me?`<button data-k="${p.id}">${T('Expulsar')}</button>`:''}</div>`).join('')}</div>
   <h3>${T('Fase')}</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b>${recordTag(i)}</button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
   ${me.spec?'':`<h3>${T('Seus sobreviventes (total do grupo: {0}/6)',total)}</h3>${charCards(me.picks,taken)}`}
-  <p class="msg">${host?'':T('Aguardando o anfitrião começar.')}</p>
+  <p class="msg" id="espAnf">${host?'':T('Aguardando o anfitrião começar.')}</p>
   ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.spec||p.picks.length)?'':'disabled'}>${T('Começar partida')}</button>`:''}`);
   app.querySelector('.screen').scrollTop=top;
   on('bk',menu);

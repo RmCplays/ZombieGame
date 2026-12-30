@@ -2,3 +2,4 @@ node_modules/
 test/**/*.png
 *.zip
 __pycache__/
+.wrangler/
