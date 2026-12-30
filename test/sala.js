@@ -7,7 +7,7 @@ window.QM_TRANSPORT=async(code,host,onMsg,onFail)=>{const id=Math.random();const
 (async()=>{
   const br=await chromium.launch(), errs=[], ok=(n,v)=>console.log(v?'ok ':'FALHOU',n);
   const ctx=await br.newContext({locale:'pt-BR',viewport:{width:1500,height:820}});
-  await ctx.route('http://qm.test/**',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:require('fs').readFileSync(__dirname+'/../index.html','utf8')})); await ctx.addInitScript(FAKE); await ctx.addInitScript(()=>localStorage.setItem('qm_tutVisto','1'));
+  await ctx.route('http://qm.test/**',r=>{ const som=r.request().url().endsWith('/sons.js'); return r.fulfill({contentType:som?'text/javascript':'text/html; charset=utf-8',body:require('fs').readFileSync(__dirname+(som?'/../sons.js':'/../index.html'),'utf8')}); }); await ctx.addInitScript(FAKE); await ctx.addInitScript(()=>localStorage.setItem('qm_tutVisto','1'));
   const page=async()=>{ const p=await ctx.newPage(); p.on('pageerror',e=>errs.push(e.message)); await p.goto('http://qm.test/'); await p.evaluate(()=>document.getElementById('splash')?.remove()); return p; };
   const h=await page(), a=await page(), c=await page();
   await h.click('#create'); await h.click('#mk'); ok('apelido obrigatório',(await h.textContent('#m')).length>3||await h.inputValue('#nick')!=='' );

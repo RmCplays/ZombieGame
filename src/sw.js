@@ -1,6 +1,6 @@
 /* Jogar offline: com internet usa sempre a versão publicada e guarda uma cópia; sem internet abre a cópia. */
 const CAIXA='quarteirao-morto';
-const BASE=['./','icons/manifest.webmanifest','icons/favicon-32.png','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
+const BASE=['./','sons.js','icons/manifest.webmanifest','icons/favicon-32.png','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CAIXA).then(c=>c.addAll(BASE))); });
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

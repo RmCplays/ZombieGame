@@ -1,7 +1,7 @@
 /* ---------- som: vozes sem palavras e efeitos, calculados amostra por amostra ----------
    Voz: pulsos das cordas vocais (cada ciclo um pouco diferente), sopro e quatro ressonâncias da boca em série,
    com um ambiente curto por cima. Cada vez que toca sai um pouco diferente.
-   Gravações: src/sons.js traz as que existem (SONS). Som sem gravação, ou ainda não carregada, usa a síntese. */
+   Gravações: src/sons.js traz as que existem (SONS). Som sem gravação, ou ainda não carregada, usa a síntese. sons.js é um arquivo à parte, para o jogo abrir sem esperar por ele. */
 const BOCA={a:[780,1200,2600],o:[500,850,2500],u:[340,750,2300],e:[500,1800,2500],i:[300,2300,3000],m:[260,1000,2200],ae:[660,1700,2400]};
 /* o físico de cada um: tom (Hz), tamanho da garganta (>1 = menor), rouquidão e sopro */
 const VOZES=[
@@ -39,7 +39,7 @@ function tocaAmostras(ac,d,pico,em=0){
    SONS[nome] = lista de variações em MP3 (base64); são abertas uma vez, no primeiro som do jogo. */
 const gravados=new WeakMap();
 function gravacoes(ac){
-  let G=gravados.get(ac); if(G) return G;
+  let G=gravados.get(ac); if(G) return G; if(typeof SONS==='undefined') return {som:{},ultimo:{}}; // sons.js chega depois do jogo; até lá, síntese
   G={som:{},ultimo:{}}; gravados.set(ac,G);
   G.pronto=Promise.all(Object.entries(SONS).flatMap(([nome,l])=>l.map(async b64=>{
     try{ const b=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)); const som=await ac.decodeAudioData(b.buffer); (G.som[nome]=G.som[nome]||[]).push(som); }catch(e){} })));

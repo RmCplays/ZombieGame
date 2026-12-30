@@ -6,6 +6,6 @@ const srv=http.createServer((q,r)=>{ let f=decodeURIComponent(q.url.split('?')[0
 await p.goto('http://localhost:8766/'); await p.evaluate(()=>navigator.serviceWorker.ready); await p.waitForTimeout(1500);
 srv.closeAllConnections(); await new Promise(ok=>srv.close(ok));
 await p.reload(); await p.waitForTimeout(800);
-console.log('sem servidor:',await p.evaluate(()=>[VERSAO,!!document.getElementById('create'),LEVELS.length]));
+console.log('sem servidor:',await p.evaluate(()=>[VERSAO,!!document.getElementById('create'),LEVELS.length,typeof SONS==='object'?'com gravações':'FALHOU: sem gravações']));
 await p.evaluate(()=>{ document.getElementById('splash')?.remove(); startGame({level:0,seed:3,pausa:true,team:[{char:0}]}); });
 console.log('partida:',await p.evaluate(()=>!!document.getElementById('cv')),'erros',err); await b.close(); })();

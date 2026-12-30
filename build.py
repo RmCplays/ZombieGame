@@ -1,8 +1,8 @@
-# Gera index.html e sw.js na raiz (é o que o GitHub Pages publica) a partir de src/. Rode: python3 build.py
+# Gera index.html, sw.js e sons.js na raiz (é o que o GitHub Pages publica) a partir de src/. Rode: python3 build.py
 import pathlib, shutil
 r=pathlib.Path(__file__).parent; src=r/'src'
 css=(src/'style.css').read_text(encoding='utf-8')
-js='\n'.join((src/f).read_text(encoding='utf-8') for f in ['data.js','i18n.js','engine.js','net.js','mini.js','art.js','ui.js','sons.js','voz.js','profile.js','tutorial.js','music.js','lobby.js'])
+js='\n'.join((src/f).read_text(encoding='utf-8') for f in ['data.js','i18n.js','engine.js','net.js','mini.js','art.js','ui.js','voz.js','profile.js','tutorial.js','music.js','lobby.js'])
 js=js.replace("if(typeof module!=='undefined') module.exports={newGame,apply};\n",'')
 html=f'''<!DOCTYPE html>
 <html lang="pt-BR">
@@ -27,7 +27,8 @@ html=f'''<!DOCTYPE html>
 'use strict';
 {js}
 </script>
+<script async src="sons.js"></script>
 </body>
 </html>
 '''
-(r/'index.html').write_text(html,encoding='utf-8'); shutil.copy(src/'sw.js',r/'sw.js'); print(len(html),'caracteres')
+(r/'index.html').write_text(html,encoding='utf-8'); [shutil.copy(src/f,r/f) for f in ('sw.js','sons.js')]; print(len(html),'caracteres')

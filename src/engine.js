@@ -168,7 +168,7 @@ function activate(g,filter,primeira,mordeu){
     const relato=t=>g.rep&&(g.rep[t]=g.rep[t]||{mov:new Set(),atk:[]});
     const list=g.zombies.filter(filter); if(!list.length||g.over) return;
     const noise=c=>(g.noise[c]||0)+sIn(g,c).length;
-    const plan=[], cache={};
+    const plan=[], cache={}, mapa=c=>cache[c]||(cache[c]=bfs(g,c)); // zumbis na mesma casa usam a mesma conta
     for(const z of list){
       const here=sIn(g,z.c);
       if(here.length){ const t=here.sort((a,b)=>b.hp-a.hp||a.i-b.i)[0]; fx(g,{k:'bite',c:z.c}); const r=relato(z.t); if(r) r.atk.push(t.char); mordeu.add(z.id); hurt(g,t,ZTYPES[z.t].n,danoDe(g,z.t)); if(g.over) return; continue; }
@@ -176,7 +176,7 @@ function activate(g,filter,primeira,mordeu){
       if(primeira && g.regra>=2 && ZTYPES[z.t].acts>1){
         const presas=neighbors(g,z.c).filter(n=>sIn(g,n).length).sort((a,b)=>noise(b)-noise(a)||a-b);
         if(presas.length){ plan.push([z,presas[0]]); continue; } }
-      const d0=bfs(g,z.c);
+      const d0=mapa(z.c);
       let targets=alive(g).filter(s=>distLine(g,z.c,s.c)>=0).map(s=>s.c);
       // horda à espera: longe, sem ver nem ouvir ninguém, o zumbi fica onde nasceu (menos na fase de sobrevivência)
       if(!targets.length && !LEVELS[g.level].goal.survive && !g.cells.some((_,i)=>noise(i)-sIn(g,i).length>0)
@@ -186,7 +186,7 @@ function activate(g,filter,primeira,mordeu){
       if(!targets.length) targets=alive(g).map(s=>s.c).filter(t=>d0[t]<Infinity);
       if(!targets.length) continue; // portas fechadas: espera
       targets.sort((a,b)=>noise(b)-noise(a)||d0[a]-d0[b]||a-b);
-      const t=targets[0]; const dt=cache[t]||(cache[t]=bfs(g,t));
+      const t=targets[0]; const dt=mapa(t);
       const opts=neighbors(g,z.c).filter(n=>dt[n]===dt[z.c]-1);
       if(opts.length) plan.push([z,opts[z.id%opts.length]]);
     }

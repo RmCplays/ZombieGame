@@ -2,7 +2,7 @@
 
 Jogar: https://rmcplays.github.io/ZombieGame/ (ou abra `index.html`). Gerar de novo: `python3 build.py`. Testes rápidos: `npm test`.
 
-`index.html` e `sw.js` na raiz são gerados a partir de `src/`: não edite à mão. Guia de trabalho: `CLAUDE.md`.
+`index.html`, `sw.js` e `sons.js` na raiz são gerados a partir de `src/`: não edite à mão. Guia de trabalho: `CLAUDE.md`.
 
 ## Onde mexer
 - `src/data.js` — sobreviventes, armas, baralho, habilidades, zumbis e mapas das 10 fases
@@ -23,7 +23,7 @@ Zumbis, níveis, habilidades e baralho com nomes e números próprios. Partidas 
 
 ## Caminho para as lojas
 1. **Web**: já publicado no GitHub Pages, com multiplayer por PeerJS.
-2. **iOS e Android**: empacote com Capacitor (`webDir` apontando para uma pasta só com `index.html`, `sw.js` e `icons/`). Inclua o PeerJS no app em vez de baixar do CDN.
+2. **iOS e Android**: empacote com Capacitor (`webDir` apontando para uma pasta só com `index.html`, `sw.js`, `sons.js` e `icons/`). Inclua o PeerJS no app em vez de baixar do CDN.
 3. **Steam**: empacote com Electron ou Tauri; para salas, troque o transporte em `net.js` por Steamworks.
 4. **Antes de publicar**: servidor das salas no ar (veja abaixo), ícones e telas de loja,
    trocar emojis por ícones próprios, política de privacidade, classificação indicativa e busca de marca do nome.
@@ -53,7 +53,7 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 `tools/icons.js` gera `icons/` (iOS 1024, Android e adaptável, favicon, `windows.ico`). `icons/` é publicado junto do `index.html`.
 
 ## Offline (0.1.53)
-`src/sw.js` guarda o jogo no aparelho (rede primeiro, cópia quando sem internet). Publique `sw.js` junto do `index.html`.
+`src/sw.js` guarda o jogo no aparelho (rede primeiro, cópia quando sem internet). Publique `sw.js` e `sons.js` junto do `index.html`.
 
 ## Salas, apelidos e quedas (0.1.59)
 - Cada jogador entra com um apelido; "Continuar" de um vale para a sala toda.
@@ -72,7 +72,7 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 - **Teste:** `node test/servidor.js` sobe o servidor e um PeerJS no computador e simula quedas (cerca de 1 min).
 
 ## Sons gravados (0.1.64)
-`src/sons.js` traz as gravações em MP3 dentro do próprio jogo, então funcionam offline. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.
+`src/sons.js` traz as gravações em MP3. Desde a 0.1.74 é um arquivo separado do `index.html`, carregado depois que o jogo abre; o `sw.js` guarda uma cópia, então funciona offline. Se ele não chegar, o som é sintetizado. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.
 Todas vêm do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6, que as declara CC0 1.0 (uso comercial livre, sem crédito obrigatório): sons de [Kenney](https://kenney.nl) e de autores do OpenGameArt e do Freesound. Autor e link de cada um estão em [CREDITOS.md](CREDITOS.md).
 As vozes dos sobreviventes, o aviso de vez e o de nível continuam sintetizados em `src/voz.js`.
 Use só sons com licença que permita vender o jogo. O plano grátis do ElevenLabs não permite.

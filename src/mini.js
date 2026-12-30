@@ -2,13 +2,16 @@
 const MINI = (()=>{
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const norm=a=>mul(a,1/(Math.hypot(...a)||1));
+  const norm=a=>mul(a,1/(Math.sqrt(dot(a,a))||1));
   const rgb=h=>{ if(h.length===4) h='#'+[...h.slice(1)].map(c=>c+c).join(''); const n=parseInt(h.slice(1),16); return [n>>16,(n>>8)&255,n&255]; };
   const H=104, W=96, SS=3, UNIT=34, FEET=88; // px por unidade e linha dos pés
 
+  /* malha: V guarda ponto e normal de cada vértice (6 números) e F as faces (3 índices); vértices vizinhos são reaproveitados */
   function model(){
-    const tris=[]; let T=null;
-    const tri=(p,n,c,glow)=>tris.push(T?{p:p.map(T.p),n:n.map(T.n),c,glow}:{p,n,c,glow});
+    const V=[], F=[], cor=[], luz=[]; let T=null, nv=0;
+    const vert=(p,n)=>{ if(T){ p=T.p(p); n=T.n(n); } V.push(p[0],p[1],p[2],n[0],n[1],n[2]); return nv++; };
+    const tri=(a,b,c,k,glow)=>{ F.push(a,b,c); cor.push(k); luz.push(!!glow); };
+    const quad=(a,b,c,d,k,glow)=>{ tri(a,b,c,k,glow); tri(a,c,d,k,glow); };
     // desenha fn num referencial próprio: +x aponta para dir, +y para perto de up
     function hold(o,dir,up,sc,fn){
       const u=norm(dir), w=norm(cross(u,up)), v=cross(w,u), prev=T;
@@ -18,60 +21,68 @@ const MINI = (()=>{
     }
     // elipsoide: c centro, r [rx,ry,rz]
     function ell(c,r,col,glow,N=10,M=14){
-      const k=rgb(col), at=(i,j)=>{ const a=Math.PI*i/N, b=2*Math.PI*j/M, u=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];
-        return {p:[c[0]+u[0]*r[0],c[1]+u[1]*r[1],c[2]+u[2]*r[2]], n:norm([u[0]/r[0],u[1]/r[1],u[2]/r[2]])}; };
-      for(let i=0;i<N;i++) for(let j=0;j<M;j++){ const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];
-        for(const t of [[0,1,2],[0,2,3]]) tri(t.map(v=>q[v].p),t.map(v=>q[v].n),k,glow); }
+      const k=rgb(col), ini=nv, L=M+1;
+      for(let i=0;i<=N;i++){ const a=Math.PI*i/N, sa=Math.sin(a), ca=Math.cos(a);
+        for(let j=0;j<=M;j++){ const b=2*Math.PI*j/M, x=sa*Math.cos(b), z=sa*Math.sin(b);
+          vert([c[0]+x*r[0],c[1]+ca*r[1],c[2]+z*r[2]], norm([x/r[0],ca/r[1],z/r[2]])); } }
+      for(let i=0;i<N;i++) for(let j=0;j<M;j++){ const q=ini+i*L+j; quad(q,q+L,q+L+1,q+1,k,glow); }
     }
     // cápsula afinada de a até b
     function cap(a,b,ra,rb,col,glow,M=10){
-      const d=norm(sub(b,a)), s=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])), t=cross(d,s), k=rgb(col);
-      const ring=(c,r,j)=>{ const an=2*Math.PI*j/M, n=add(mul(s,Math.cos(an)),mul(t,Math.sin(an))); return {p:add(c,mul(n,r)),n}; };
-      for(let j=0;j<M;j++){ const q=[ring(a,ra,j),ring(b,rb,j),ring(b,rb,j+1),ring(a,ra,j+1)];
-        for(const v of [[0,1,2],[0,2,3]]) tri(v.map(i=>q[i].p),v.map(i=>q[i].n),k,glow); }
+      const d=norm(sub(b,a)), s=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])), t=cross(d,s), k=rgb(col), ini=nv;
+      for(let j=0;j<=M;j++){ const an=2*Math.PI*j/M, n=add(mul(s,Math.cos(an)),mul(t,Math.sin(an))); vert(add(a,mul(n,ra)),n); vert(add(b,mul(n,rb)),n); }
+      for(let j=0;j<M;j++){ const q=ini+j*2; quad(q,q+1,q+3,q+2,k,glow); }
       ell(a,[ra,ra,ra],col,glow,6,M); ell(b,[rb,rb,rb],col,glow,6,M);
     }
     function box(c,h,col,glow){
       const k=rgb(col);
       for(let ax=0;ax<3;ax++) for(const sg of [-1,1]){ const u=(ax+1)%3, v=(ax+2)%3, n=[0,0,0]; n[ax]=sg;
-        const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{ const p=c.slice(); p[ax]+=sg*h[ax]; p[u]+=a*h[u]; p[v]+=b*h[v]; return p; });
-        tri([q[0],q[1],q[2]],[n,n,n],k,glow); tri([q[0],q[2],q[3]],[n,n,n],k,glow); }
+        const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{ const p=c.slice(); p[ax]+=sg*h[ax]; p[u]+=a*h[u]; p[v]+=b*h[v]; return vert(p,n); });
+        quad(q[0],q[1],q[2],q[3],k,glow); }
     }
-    return {tris,ell,cap,box,hold};
+    return {V,F,cor,luz,ell,cap,box,hold};
   }
 
+  let big=null; // tela de rascunho, a mesma para todas as miniaturas
   function render(build,yaw,o={}){
     const m=model(); build(m);
-    const sw=o.w||W, sh=o.h||H, w=sw*SS, h=sh*SS, col=new Uint8ClampedArray(w*h*4), z=new Float32Array(w*h).fill(-1e9);
+    const {V,F,cor,luz}=m, nv=V.length/6, sw=o.w||W, sh=o.h||H, w=sw*SS, h=sh*SS;
     const cy=Math.cos(yaw), sy=Math.sin(yaw), pit=o.pit??.5, cp=Math.cos(pit), sp=Math.sin(pit);
-    const rot=p=>{ const x=p[0]*cy+p[2]*sy, zz=-p[0]*sy+p[2]*cy; return [x, p[1]*cp-zz*sp, p[1]*sp+zz*cp]; };
-    const L=norm([-.55,.75,.6]), R=norm([.8,.25,-.55]);
+    const L=norm([-.55,.75,.6]), R=norm([.8,.25,-.55]), G=new Float64Array(nv*6); // vértices já girados
+    for(let i=0;i<nv*6;i+=3){ const x=V[i], y=V[i+1], z=V[i+2], zz=-x*sy+z*cy; G[i]=x*cy+z*sy; G[i+1]=y*cp-zz*sp; G[i+2]=y*sp+zz*cp; }
     let unit=o.unit||UNIT, ox=sw/2, oy=o.feet??FEET;
     if(o.fit){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-      for(const t of m.tris) for(const p of t.p){ const q=rot(p); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); }
+      for(let i=0;i<nv*6;i+=6){ x0=Math.min(x0,G[i]); x1=Math.max(x1,G[i]); y0=Math.min(y0,G[i+1]); y1=Math.max(y1,G[i+1]); }
       unit=.9*Math.min(sw/(x1-x0),sh/(y1-y0)); ox=sw/2-(x0+x1)/2*unit; oy=sh/2+(y0+y1)/2*unit; }
-    for(const t of m.tris){
-      const P=t.p.map(rot).map(p=>[(ox+p[0]*unit)*SS, (oy-p[1]*unit)*SS, p[2]]), N=t.n.map(rot);
-      const area=(P[1][0]-P[0][0])*(P[2][1]-P[0][1])-(P[2][0]-P[0][0])*(P[1][1]-P[0][1]); if(Math.abs(area)<1e-6) continue;
-      const x0=Math.max(0,Math.floor(Math.min(P[0][0],P[1][0],P[2][0]))), x1=Math.min(w-1,Math.ceil(Math.max(P[0][0],P[1][0],P[2][0])));
-      const y0=Math.max(0,Math.floor(Math.min(P[0][1],P[1][1],P[2][1]))), y1=Math.min(h-1,Math.ceil(Math.max(P[0][1],P[1][1],P[2][1])));
-      for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
-        const a=((P[1][0]-x)*(P[2][1]-y)-(P[2][0]-x)*(P[1][1]-y))/area, b=((P[2][0]-x)*(P[0][1]-y)-(P[0][0]-x)*(P[2][1]-y))/area, c=1-a-b;
-        if(a<-.001||b<-.001||c<-.001) continue;
-        const d=a*P[0][2]+b*P[1][2]+c*P[2][2], i=y*w+x; if(d<=z[i]) continue; z[i]=d;
-        const nx=a*N[0][0]+b*N[1][0]+c*N[2][0], ny=a*N[0][1]+b*N[1][1]+c*N[2][1], nz=a*N[0][2]+b*N[1][2]+c*N[2][2], nl=Math.hypot(nx,ny,nz)||1;
-        let dif=(nx*L[0]+ny*L[1]+nz*L[2])/nl, rim=(nx*R[0]+ny*R[1]+nz*R[2])/nl;
-        dif=dif>0?dif:0; rim=rim>0?rim*rim:0;
-        const hgt=o.fit?1:Math.min(1,Math.max(0,(oy*SS-y)/(SS*40))); // sombra suave perto do chão
-        const lum=t.glow?1.15:(.38+.82*dif)*(.72+.28*hgt);
-        col[i*4]=t.c[0]*lum+(t.glow?0:rim*60); col[i*4+1]=t.c[1]*lum+(t.glow?0:rim*85); col[i*4+2]=t.c[2]*lum+(t.glow?0:rim*110); col[i*4+3]=255;
-      }
+    for(let i=0;i<nv*6;i+=6){ G[i]=(ox+G[i]*unit)*SS; G[i+1]=(oy-G[i+1]*unit)*SS; }
+    // 1) qual face aparece em cada ponto  2) só então pinta, uma vez por ponto
+    const z=new Float32Array(w*h).fill(-1e9), face=new Int32Array(w*h).fill(-1), nf=cor.length, areas=new Float64Array(nf);
+    let bx0=w, bx1=-1, by0=h, by1=-1;
+    for(let f=0;f<nf;f++){
+      const A=F[f*3]*6, B=F[f*3+1]*6, C=F[f*3+2]*6, ax=G[A], ay=G[A+1], az=G[A+2], bx=G[B], by=G[B+1], bz=G[B+2], cx=G[C], cY=G[C+1], cz=G[C+2];
+      const area=(bx-ax)*(cY-ay)-(cx-ax)*(by-ay); if(Math.abs(area)<1e-6) continue; areas[f]=area;
+      const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))), x1=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
+      const y0=Math.max(0,Math.floor(Math.min(ay,by,cY))), y1=Math.min(h-1,Math.ceil(Math.max(ay,by,cY)));
+      if(x0<bx0) bx0=x0; if(x1>bx1) bx1=x1; if(y0<by0) by0=y0; if(y1>by1) by1=y1;
+      for(let y=y0;y<=y1;y++){ let dentro=false; for(let x=x0,i=y*w+x0;x<=x1;x++,i++){
+        const a=((bx-x)*(cY-y)-(cx-x)*(by-y))/area, b=((cx-x)*(ay-y)-(ax-x)*(cY-y))/area, c=1-a-b;
+        if(a<-.001||b<-.001||c<-.001){ if(dentro) break; continue; } dentro=true; // a face é convexa: saiu dela, a linha acabou
+        const d=a*az+b*bz+c*cz; if(d<=z[i]) continue; z[i]=d; face[i]=f; } }
     }
+    const img=new ImageData(w,h), col=img.data, g=SS+1;
+    for(let y=by0;y<=by1;y++) for(let x=bx0,i=y*w+bx0;x<=bx1;x++,i++){ const f=face[i]; if(f<0) continue;
+      const A=F[f*3]*6, B=F[f*3+1]*6, C=F[f*3+2]*6, ax=G[A], ay=G[A+1], bx=G[B], by=G[B+1], cx=G[C], cY=G[C+1], area=areas[f], glow=luz[f], k=cor[f];
+      const a=((bx-x)*(cY-y)-(cx-x)*(by-y))/area, b=((cx-x)*(ay-y)-(ax-x)*(cY-y))/area, c=1-a-b;
+      const nx=a*G[A+3]+b*G[B+3]+c*G[C+3], ny=a*G[A+4]+b*G[B+4]+c*G[C+4], nz=a*G[A+5]+b*G[B+5]+c*G[C+5], nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+      let dif=(nx*L[0]+ny*L[1]+nz*L[2])/nl, rim=(nx*R[0]+ny*R[1]+nz*R[2])/nl;
+      dif=dif>0?dif:0; rim=rim>0?rim*rim:0;
+      const hgt=o.fit?1:Math.min(1,Math.max(0,(oy*SS-y)/(SS*40))); // sombra suave perto do chão
+      const lum=glow?1.15:(.38+.82*dif)*(.72+.28*hgt), q=i*4;
+      col[q]=k[0]*lum+(glow?0:rim*60); col[q+1]=k[1]*lum+(glow?0:rim*85); col[q+2]=k[2]*lum+(glow?0:rim*110); col[q+3]=255; }
     // contorno escuro: destaca cada miniatura no meio de uma horda
-    const out=col.slice(), g=SS+1;
-    for(let y=g;y<h-g;y++) for(let x=g;x<w-g;x++){ const i=y*w+x; if(col[i*4+3]) continue;
-      if(col[(i-g)*4+3]||col[(i+g)*4+3]||col[(i-g*w)*4+3]||col[(i+g*w)*4+3]){ out[i*4]=8; out[i*4+1]=8; out[i*4+2]=8; out[i*4+3]=235; } }
-    const big=document.createElement('canvas'); big.width=w; big.height=h; big.getContext('2d').putImageData(new ImageData(out,w,h),0,0);
+    for(let y=Math.max(g,by0-g),yf=Math.min(h-g-1,by1+g);y<=yf;y++) for(let x=Math.max(g,bx0-g),xf=Math.min(w-g-1,bx1+g),i=y*w+x;x<=xf;x++,i++){ if(face[i]>=0) continue;
+      if(face[i-g]>=0||face[i+g]>=0||face[i-g*w]>=0||face[i+g*w]>=0){ const q=i*4; col[q]=8; col[q+1]=8; col[q+2]=8; col[q+3]=235; } }
+    big=big||document.createElement('canvas'); big.width=w; big.height=h; big.getContext('2d').putImageData(img,0,0);
     const c=document.createElement('canvas'); c.width=sw*2; c.height=sh*2; const x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(big,0,0,c.width,c.height);
     return {c, w:sw, h:sh, ax:ox, ay:oy, unit};
   }

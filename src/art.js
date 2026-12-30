@@ -265,10 +265,12 @@ function drawFires(x,sz,now){
   });
 }
 /* neblina baixa e cinzas caindo (por cima de tudo, bem leve) */
-function drawWeather(x,W,H,now){
+function drawWeather(x,W,H,now,w,h){ // w, h = tamanho da tela: o que cai fora dela não é desenhado
   if(calm) return;
   for(let i=0;i<4;i++){ const cx=((now/(90+i*25)+i*W*.37)%(W*1.6))-W*.3, cy=H*(.15+i*.24), r=W*.34;
+    const a=view.x+cx, b=view.y+cy; if(a+r<0||a-r>w||b+r<0||b-r>h) continue;
     const f=x.createRadialGradient(cx,cy,0,cx,cy,r); f.addColorStop(0,'#aab4bc14'); f.addColorStop(1,'#aab4bc00'); x.fillStyle=f; x.fillRect(cx-r,cy-r,r*2,r*2); }
   for(let i=0;i<34;i++){ const cy=(now/(38+i%7*9)+i*97)%H, cx=((i*131)%W+Math.sin(now/900+i)*14+W)%W;
+    const a=view.x+cx, b=view.y+cy; if(a<-2||a>w||b<-2||b>h) continue;
     x.fillStyle=i%9===0?'#ff9a4a99':'#d8d5cc55'; x.fillRect(cx,cy,1.6,1.6); }
 }

@@ -9,7 +9,7 @@ const mata=p=>{ try{ process.kill(-p.pid,'SIGKILL'); }catch(e){} };
 const bin=n=>path.join(raiz,'node_modules/.bin',n), servidor=()=>sobe(bin('wrangler'),['dev','--port',String(SERV),'--ip','127.0.0.1','--inspector-port',String(base+3),'--persist-to','/tmp/qm-salas-'+parte],path.join(raiz,'servidor'),/Ready on/), peer=()=>sobe(bin('peerjs'),['--port',String(PEER),'--host','127.0.0.1'],raiz,/Started PeerServer/);
 (async()=>{
   const ok=(n,v)=>{ console.log(v?'ok ':'FALHOU',n); if(!v) process.exitCode=1; }, errs=[];
-  const site=http.createServer((q,r)=>{ r.setHeader('content-type','text/html; charset=utf-8'); r.end(fs.readFileSync(HTML)); }).listen(SITE);
+  const site=http.createServer((q,r)=>{ const som=q.url==='/sons.js'; r.setHeader('content-type',som?'text/javascript':'text/html; charset=utf-8'); r.end(fs.readFileSync(som?path.join(raiz,'sons.js'):HTML)); }).listen(SITE);
   let S1=parte!=='peerjs'&&await servidor(), P1=/reserva|peerjs/.test(parte)&&await peer(), h,a,b,x,code;
   process.on('exit',()=>{ mata(S1); mata(P1); });
   const br=await chromium.launch({args:['--disable-features=WebRtcHideLocalIpsWithMdns']});
