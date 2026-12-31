@@ -16,7 +16,7 @@ const {chromium}=require('./pw');
       return v; });
     ok(n+' '+r,!r.length); await p.close(); }
   const p=await abre({width:390,height:760},'pt',true), volta=()=>p.evaluate(()=>{ closeModal(); closeTutorial(); menu(); });
-  for(const [id,sel] of [['solo','[data-l="0"]'],['create','#mk'],['join','#code'],['ach','.abates'],['cat','.conqs'],['how','#tut'],['lang','.langs'],['cfg','#vm'],['cont','#cv']]){ await p.click('#'+id); ok('abre '+id,!!(await p.$(sel))); await volta(); }
+  for(const [id,sel] of [['solo','[data-l="0"]'],['create','#mk'],['join','#code'],['ach','.abates'],['cat','.conqs'],['how','#tut'],['lang','.langs'],['cfg','#vm'],['test','#mail'],['cont','#cv']]){ await p.click('#'+id); ok('abre '+id,!!(await p.$(sel))); await volta(); }
   ok('oferece reconectar',!!(await p.$('#back2'))); ok('versão no rodapé',(await p.textContent('.by')).includes(await p.evaluate(()=>VERSAO)));
   console.log('erros',erros); await b.close();
 })();

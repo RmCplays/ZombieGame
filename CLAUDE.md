@@ -24,6 +24,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 - Desempenho: `draw()` roda até 60 vezes por segundo (30 com tudo parado). Conta que só muda com jogada, toque ou zoom vai em `cenaDe()`, que `render()` manda refazer; o que se move usa `chega()`.
 - `lobby.js`: salas. O anfitrião ordena as ações; há reconexão, troca de anfitrião, espectador e expulsão. Prazos em `TEMPOS` (`volta` = 60 s para reconectar).
 - `net.js`: transporte. Usa o servidor das salas (`servidor/`, Cloudflare grátis, endereço em `SERVIDOR`) e o PeerJS de reserva; sem endereço, só PeerJS. O multiplayer não pode ter custo: nada de serviço que cobre ao passar do limite. Os testes trocam por `window.QM_TRANSPORT` e encurtam prazos com `window.QM_TEMPOS`.
+- `servidor/lista.js`: e-mails de quem tocou em "Quero ser um testador" (só no navegador, nunca no app). Repositório público: e-mail e senha nunca entram aqui.
 - `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos; toca a gravação de `sons.js` se houver e, senão, sintetiza. `sons.js` é gerado por `tools/sons.py` (não editar à mão). `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
 - Textos: `T('texto em português', ...)` com linha em `DICT_ROWS` (`src/i18n.js`), ordem pt, en, es, fr, it, de, zh, ja.
 - `android/`: app de Android que abre uma cópia do jogo da raiz (ver `android/LEIAME.md`). Dentro dele `window.QM_APP` vale `'android'`; no navegador não existe. O botão de voltar chama `voltarTela()` (`ui.js`): tela nova precisa do botão `bk`, e modal que pode ser fechado, de um botão "Voltar", "Cancelar" ou "Fechar". A chave de assinatura e a senha nunca entram no repositório, que é público.
@@ -48,7 +49,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 ## Testes
 Os de tela usam Playwright (`npm install && npx playwright install chromium`, ou a instalação global; ver `test/pw.js`).
 - Regras: `rules`, `regra4` (zumbis, níveis e baralho da regra 4), `corredor`, `bando`, `ordem`, `maps`, `fuzz` (aleatório), `sim` (equilíbrio, muito lento).
-- Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`, `servidor` (rede de verdade no computador: servidor das salas, PeerJS e quedas).
+- Multiplayer: `multi`, `sala` (3 jogadores, queda e troca de anfitrião), `espec`, `prazo`, `fila`, `servidor` (rede de verdade no computador: servidor das salas, PeerJS e quedas), `testador` (lista de testadores).
 - Telas: `browser` (cerca de 5 min, rode sozinho), `menu`, `config`, `idiomas`, `offline`, `voz`, `conquistas`, `catalogo`, `app` (como roda no app de Android; `REDE=1` usa o servidor de verdade), `molotov`, `mochila`, `tabuleiro` (partida no celular: espaço do tabuleiro e parte de baixo).
 - Procure `FALHOU` e uma lista `erros` que não esteja vazia. `test/antigos/` é só histórico.
 

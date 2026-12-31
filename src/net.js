@@ -20,6 +20,11 @@ async function makeTransport(code, isHost, onMsg, onFail){
   const servidor=window.QM_SERVIDOR??SERVIDOR;
   return servidor ? comReserva(servidor,code,isHost,onMsg,onFail) : viaPeer(code,isHost,onMsg,onFail);
 }
+/* lista de testadores (servidor/lista.js): devolve '' se deu certo ou o motivo da falha */
+async function mandaTestador(dados){
+  try{ const r=await fetch((window.QM_SERVIDOR??SERVIDOR).replace(/^ws/,'http')+'/testador',{method:'POST',body:JSON.stringify(dados)}), d=await r.json(); return d.ok?'':d.erro||'rede'; }
+  catch(e){ return 'rede'; }
+}
 const erroNet=(tipo,msg)=>Object.assign(new Error(msg),{tipo});
 
 /* servidor próprio primeiro; o anfitrião também atende pelo PeerJS, para quem não alcança o servidor */

@@ -72,6 +72,12 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 - **Não usar:** TURN da Cloudflare (cobra depois de 1.000 GB).
 - **Teste:** `node test/servidor.js` sobe o servidor e um PeerJS no computador e simula quedas (cerca de 1 min).
 
+## Lista de testadores (0.1.76)
+O botão "Quero ser um testador", no menu, só aparece no navegador (no app, `window.QM_APP` o esconde). O e-mail vai para o mesmo servidor das salas (`servidor/lista.js`), num banco que só ele acessa; nunca para este repositório, que é público.
+- **Ver a lista:** abra `/testadores` no endereço do servidor e digite a senha. Dá para copiar todos, baixar o CSV do Google Play e apagar. A senha não está no repositório, só o resumo dela (`SENHA`, em `lista.js`, onde também está como trocar).
+- **Quem se inscreve** pode sair pelo mesmo botão. O que é guardado está em `privacidade.html`.
+- **Teste:** `node test/testador.js`.
+
 ## Sons gravados (0.1.64)
 `src/sons.js` traz as gravações em MP3. Desde a 0.1.74 é um arquivo separado do `index.html`, carregado depois que o jogo abre; o `sw.js` guarda uma cópia, então funciona offline. Se ele não chegar, o som é sintetizado. Para trocar ou acrescentar, edite a lista `SONS` em `tools/sons.py` e rode o comando que está no começo dele.
 Todas vêm do pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6, que as declara CC0 1.0 (uso comercial livre, sem crédito obrigatório): sons de [Kenney](https://kenney.nl) e de autores do OpenGameArt e do Freesound. Autor e link de cada um estão em [CREDITOS.md](CREDITOS.md).

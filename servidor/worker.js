@@ -1,7 +1,10 @@
 /* Servidor das salas do Quarteirão Morto (Cloudflare Workers, plano grátis).
    Não conhece as regras do jogo: só repassa mensagens entre o anfitrião e os convidados da mesma sala.
-   Cada sala é um Durable Object. Mensagens do jogo são JSON; as deste servidor começam com "!". */
+   Cada sala é um Durable Object. Mensagens do jogo são JSON; as deste servidor começam com "!".
+   Também guarda a lista de quem quer testar o jogo (lista.js). */
 import { DurableObject } from 'cloudflare:workers';
+import { pedeTeste, verLista } from './lista.js';
+export { Testadores } from './lista.js';
 
 const ORIGENS = [/^https:\/\/rmcplays\.github\.io$/, /^https?:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/, /^(capacitor|ionic|tauri):\/\/localhost$/]; // site e apps das lojas
 const VIVO = 10000;          // sem sinal por mais tempo que isso, o anfitrião pode ser substituído
@@ -10,7 +13,9 @@ const MAX_CONVIDADOS = 9, MAX_TAMANHO = 65536, MAX_RITMO = 200; // mensagens a c
 
 export default {
   async fetch(req, env) {
-    const m = /^\/sala\/([A-HJKMNP-Z2-9]{5})$/.exec(new URL(req.url).pathname);
+    const caminho = new URL(req.url).pathname, m = /^\/sala\/([A-HJKMNP-Z2-9]{5})$/.exec(caminho);
+    if (caminho === '/testador') return pedeTeste(req, env, ORIGENS);
+    if (caminho === '/testadores') return verLista(req, env);
     if (!m) return new Response('Quarteirao Morto: servidor das salas no ar.');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Use WebSocket.', { status: 426 });
     if (!ORIGENS.some(o => o.test(req.headers.get('Origin') || ''))) return new Response('Origem recusada.', { status: 403 });

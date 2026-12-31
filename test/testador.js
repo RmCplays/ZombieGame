@@ -1,0 +1,41 @@
+// botão "Quero ser um testador": entra na lista, sai, avisa erros e some no app; e a página do autor só abre com a senha.
+// Precisa do wrangler (npm install). A senha de verdade não está aqui: o teste usa uma cópia do servidor com outra senha.
+const {chromium}=require('./pw'), {spawn}=require('child_process'), http=require('http'), fs=require('fs'), os=require('os'), path=require('path'), raiz=path.join(__dirname,'..');
+const SERV=8790, SENHA='ABCDE-ABCDE-ABCDE-ABCDE-ABCDE', API='http://127.0.0.1:'+SERV, dir=fs.mkdtempSync(path.join(os.tmpdir(),'qm-testador-')), fotos=process.env.FOTOS;
+(async()=>{
+  const ok=(n,v)=>{ console.log(v?'ok':'FALHOU',n); if(!v) process.exitCode=1; }, erros=[];
+  fs.cpSync(raiz+'/servidor',dir,{recursive:true});
+  const l=fs.readFileSync(dir+'/lista.js','utf8'); fs.writeFileSync(dir+'/lista.js',l.replace(/SENHA = '[0-9a-f]{64}'/,"SENHA = '"+require('crypto').createHash('sha256').update(SENHA).digest('hex')+"'"));
+  const w=spawn(process.env.WRANGLER||raiz+'/node_modules/.bin/wrangler',['dev','--port',String(SERV),'--ip','127.0.0.1','--inspector-port','8791','--persist-to',dir+'/dados'],{cwd:dir,detached:true,env:{...process.env,CI:'1',WRANGLER_SEND_METRICS:'false'}});
+  process.on('exit',()=>{ try{ process.kill(-w.pid,'SIGKILL'); }catch(e){} });
+  await new Promise((s,n)=>{ let t=''; const v=d=>{ t+=d; if(/Ready on/.test(t)) s(); }; w.stdout.on('data',v); w.stderr.on('data',v); setTimeout(()=>n(new Error(t)),60000).unref(); });
+  const site=http.createServer((q,r)=>{ if(q.url!=='/'){ r.statusCode=404; return r.end(); } r.setHeader('content-type','text/html'); r.end(fs.readFileSync(raiz+'/index.html')); }).listen(0); await new Promise(r=>site.on('listening',r));
+  const b=await chromium.launch(), abre=async(servidor,app)=>{ const p=await (await b.newContext({viewport:{width:390,height:760},locale:'pt-BR',deviceScaleFactor:fotos?2:1})).newPage(); p.on('pageerror',e=>erros.push(e.message));
+    await p.addInitScript(([s,app])=>{ window.QM_SERVIDOR=s; if(app) window.QM_APP='android'; localStorage.setItem('qm_tutVisto','1'); },[servidor,app]);
+    await p.goto('http://localhost:'+site.address().port+'/'); await p.waitForTimeout(300); await p.evaluate(()=>document.getElementById('splash')?.remove()); return p; };
+  const foto=async(p,n)=>{ if(fotos) await p.screenshot({path:`${fotos}/${n}.png`}); };
+  const titulo=(p,t)=>p.waitForFunction(t=>document.querySelector('.modal h2')?.textContent.includes(t),t);
+  const lista=async(corpo={senha:SENHA})=>(await fetch(API+'/testadores',{method:'POST',body:JSON.stringify(corpo)})).json();
+  const pede=(d,origem='https://rmcplays.github.io')=>fetch(API+'/testador',{method:'POST',headers:{Origin:origem},body:JSON.stringify(d)}).then(r=>r.status);
+  const p=await abre('ws://127.0.0.1:'+SERV); await foto(p,'menu');
+  await p.click('#test'); await p.fill('#mail','sem-arroba'); await p.click('.modal .pri'); ok('e-mail errado avisa',/Confira/.test(await p.textContent('#tm')));
+  ok('servidor também recusa e-mail errado',await pede({email:'a<b@x.com',k:'12345678'})===400&&!(await lista()).lista.length);
+  await p.fill('#mail',' Ana.Teste@Example.com '); await foto(p,'pede'); await p.click('.modal .pri'); await titulo(p,'Pronto'); await foto(p,'pronto');
+  const r=(await lista()).lista; ok('e-mail guardado uma vez: '+JSON.stringify(r),r.length===1&&r[0].email==='ana.teste@example.com'&&r[0].lang==='pt'&&!('k' in r[0]));
+  ok('senha errada não mostra nada',(await lista({senha:'x'})).erro==='senha'&&!(await lista({})).lista);
+  ok('outra origem é recusada',await pede({email:'x@x.com',k:'12345678'},'https://outro.com')===403);
+  await pede({email:'ana.teste@example.com',k:'chave-errada',sair:true}); ok('só quem pediu consegue tirar',(await lista()).lista.length===1);
+  await p.click('.modal .pri'); await p.click('#test'); ok('o botão lembra de quem já está',/ana\.teste@example\.com/.test(await p.textContent('.modal'))); await foto(p,'na-lista');
+  await p.click('.modal [data-x="1"]'); await titulo(p,'saiu'); ok('sair da lista apaga',!(await lista()).lista.length);
+  for(let i=0;i<3;i++) await pede({email:`p${i}@example.com`,k:'12345678',lang:'en'});
+  const a=await (await b.newContext({viewport:{width:390,height:760},locale:'pt-BR'})).newPage(); a.on('pageerror',e=>erros.push(e.message)); a.on('console',m=>/Content Security/.test(m.text())&&erros.push(m.text()));
+  await a.goto(API+'/testadores'); await a.fill('#s','errada'); await a.click('#f button'); await a.waitForFunction(()=>/Senha errada/.test(document.getElementById('m').textContent)); ok('página: senha errada não abre',await a.isHidden('#v'));
+  await a.fill('#s',SENHA.toLowerCase()); await a.click('#f button'); await a.waitForSelector('#l li'); ok('página do autor: '+await a.textContent('#m'),(await a.$$('#l li')).length===3); await foto(a,'autor');
+  const [d]=await Promise.all([a.waitForEvent('download'),a.click('#b')]); ok('CSV, um e-mail por linha',fs.readFileSync(await d.path(),'utf8')==='p0@example.com\np1@example.com\np2@example.com\n');
+  await a.click('#l li button'); await a.click('#l li button'); await a.waitForFunction(()=>document.querySelectorAll('#l li').length===2); ok('apagar pede confirmação e apaga',(await lista()).lista.length===2);
+  await a.reload(); await a.waitForSelector('#l li'); ok('aparelho lembra a senha',true); await a.click('#x'); await a.waitForSelector('#s'); ok('sair esquece a senha',await a.isHidden('#v'));
+  const st=[]; for(let i=0;i<12;i++) st.push(await pede({email:`q${i}@example.com`,k:'12345678'})); ok('muitos pedidos seguidos são barrados',st.includes(429));
+  const f=await abre('ws://127.0.0.1:1'); await f.click('#test'); await f.fill('#mail','a@example.com'); await f.click('.modal .pri'); await f.waitForFunction(()=>/Não foi possível/.test(document.getElementById('tm').textContent)); ok('sem internet avisa e deixa tentar de novo',await f.isEnabled('.modal .pri'));
+  ok('no app o botão não aparece',!(await (await abre('ws://127.0.0.1:'+SERV,true)).$('#test')));
+  console.log('erros',erros); await b.close(); process.exit();
+})().catch(e=>{ console.log('FALHOU',e); process.exit(1); });
