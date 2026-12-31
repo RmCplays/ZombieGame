@@ -16,6 +16,7 @@ const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input ke
   const liga=async()=>{ p=await (await d.webView({pkg:PKG})).page(); p.setDefaultTimeout(20000); await p.waitForFunction(()=>typeof voltarTela==='function'); };
   const ev=f=>p.evaluate(f), tem=s=>p.evaluate(s=>!!document.querySelector(s),s), clica=s=>p.evaluate(s=>document.querySelector(s).click(),s);
   await liga(); console.log(await ev(()=>[VERSAO,navigator.userAgent,innerWidth+'x'+innerHeight,devicePixelRatio].join(' | ')));
+  const pinta=()=>ev(()=>performance.getEntriesByType('paint').map(e=>e.name+' '+Math.round(e.startTime)+' ms').join(', ')+' | carregou em '+Math.round(performance.timing.loadEventEnd-performance.timing.navigationStart)+' ms'); console.log('primeira abertura:',await pinta(),'|',sh('logcat -d | grep "Displayed '+PKG+'"').split('ActivityTaskManager:').pop());
   await ev(()=>{ document.getElementById('splash')?.remove(); closeTutorial(); }); ok('sabe que está no app',await ev(()=>window.QM_APP==='android'&&location.origin==='https://localhost'));
   ok('gravações carregam',await ate(()=>ev(()=>typeof SONS==='object'))); ok('nada de rolagem no menu',await ev(()=>{ const s=document.querySelector('.screen'); return s.scrollHeight<=s.clientHeight+1; })); await foto('2-menu');
   await clica('#cfg'); ok('configurações com a política',await tem('.priv')); await foto('3-config'); await voltar(); ok('voltar fecha as configurações',!(await tem('.modal'))&&naFrente());
@@ -32,7 +33,7 @@ const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input ke
   sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await espera(3500); ok('deitar o aparelho não reinicia a partida',await ev(()=>innerWidth>innerHeight&&!!S?.g)&&await ev(()=>S.acts.length)===n); await foto('7-deitado'); sh('settings put system user_rotation 0'); await espera(3000);
   sh('input keyevent 3'); await espera(2500); ok('sai para a tela inicial',!naFrente()); abre(); await espera(1500); ok('volta para a mesma partida',await ev(()=>S?.acts.length)===n);
   sh('input keyevent 3'); await espera(1500); sh(`am force-stop ${PKG}`); await d.close(); sh('cmd connectivity airplane-mode enable || true'); sh('svc wifi disable; svc data disable'); await espera(1500); abre(); await espera(4000);
-  [d]=await _android.devices(); await liga(); ok('abre sem internet e oferece continuar a partida salva',await ate(()=>tem('#cont'))); await foto('8-sem-internet'); await ev(()=>document.getElementById('splash')?.remove());
+  [d]=await _android.devices(); await liga(); console.log('segunda abertura:',await pinta()); ok('abre sem internet e oferece continuar a partida salva',await ate(()=>tem('#cont'))); await foto('8-sem-internet'); await ev(()=>document.getElementById('splash')?.remove());
   sh('cmd connectivity airplane-mode disable || true; svc wifi enable; svc data enable'); await clica('#cont'); await espera(1500); ok('continua do mesmo ponto',await ev(()=>S?.acts.length)===n); await ev(()=>{ closeModal(); menu(); });
   await voltar(); ok('no menu, voltar sai do app sem fechar o processo',!naFrente()&&!!sh(`pidof ${PKG}`)); abre(); await espera(1500);
   await clica('#cfg'); await clica('.priv'); await espera(4000); ok('a política abre fora do jogo',!naFrente()&&await tem('#solo')); await foto('9-politica');
