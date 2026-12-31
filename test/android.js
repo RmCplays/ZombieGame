@@ -13,7 +13,8 @@ const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input ke
   const velho=await ate(()=>{ sh('uiautomator dump /sdcard/t.xml'); return sh('cat /sdcard/t.xml').includes('System WebView'); },6000);
   if(velho){ console.log('WebView antigo:',sh('dumpsys webviewupdate | grep "Current WebView package"')); ok('WebView antigo demais: o app explica o que atualizar',true); await voltar(); await voltar(); ok('voltar sai do app',!naFrente()); ok('sem queda',!/FATAL EXCEPTION/.test(sh('logcat -d -b crash'))); return; }
   const {_android}=require('playwright'); let [d]=await _android.devices(), p;
-  const liga=async()=>{ p=await (await d.webView({pkg:PKG})).page(); p.setDefaultTimeout(20000); await p.waitForFunction(()=>typeof voltarTela==='function'); };
+  const liga=async()=>{ let w; for(let i=0;!w;i++) try{ w=await d.webView({pkg:PKG}); }catch(e){ if(i>1||!naFrente()) throw e; console.log('a ferramenta não achou a página; ligando de novo'); await d.close(); [d]=await _android.devices(); } // às vezes o Playwright perde o aviso de que a página abriu
+    p=await w.page(); p.setDefaultTimeout(20000); await p.waitForFunction(()=>typeof voltarTela==='function'); };
   const ev=f=>p.evaluate(f), tem=s=>p.evaluate(s=>!!document.querySelector(s),s), clica=s=>p.evaluate(s=>document.querySelector(s).click(),s);
   await liga(); console.log(await ev(()=>[VERSAO,navigator.userAgent,innerWidth+'x'+innerHeight,devicePixelRatio].join(' | ')));
   const pinta=()=>ev(()=>performance.getEntriesByType('paint').map(e=>e.name+' '+Math.round(e.startTime)+' ms').join(', ')+' | carregou em '+Math.round(performance.timing.loadEventEnd-performance.timing.navigationStart)+' ms'); console.log('primeira abertura:',await pinta(),'|',sh('logcat -d | grep "Displayed '+PKG+'"').split('ActivityTaskManager:').pop());
