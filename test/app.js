@@ -1,4 +1,4 @@
-// jogo como roda dentro do app de Android: mesma origem (https://localhost), arquivos do app e botão de voltar. REDE=1 também abre uma sala no servidor de verdade
+// jogo como roda dentro dos apps, de Android e (vibração e convite) de iOS: mesma origem (https://localhost), arquivos do app e botão de voltar. REDE=1 também abre uma sala no servidor de verdade
 const {chromium}=require('./pw'), fs=require('fs'), path=require('path'), raiz=path.join(__dirname,'..');
 (async()=>{
   const ok=(n,v)=>{ console.log(v?'ok':'FALHOU',n); if(!v) process.exitCode=1; }, erros=[], fora=[];
@@ -23,6 +23,11 @@ const {chromium}=require('./pw'), fs=require('fs'), path=require('path'), raiz=p
   const n=await p.evaluate(()=>S.acts.length); await p.click('#aInv'); const mochila=await tem('#ivOk'); await volta(); ok('voltar fecha a mochila sem gastar jogada',mochila&&!(await tem('.modal'))&&await p.evaluate(()=>S.acts.length)===n);
   await p.evaluate(()=>modal('<button data-x="0">Escolha</button>',[closeModal])); await volta(); ok('voltar não pula uma escolha obrigatória',await tem('.modal')); await p.evaluate(()=>{ closeModal(); menu(); });
   await p.evaluate(()=>loadScript(PEERJS_URL)); ok('PeerJS vem de dentro do app',await p.evaluate(()=>typeof Peer==='function'));
+  { const i=await novo(), so=()=>i.evaluate(()=>recados.splice(0)); // no iOS: vibra e convida para a sala, com sala de mentira
+    await i.evaluate(()=>{ window.QM_APP='ios'; window.recados=[]; window.webkit={messageHandlers:{qm:{postMessage:m=>recados.push(m)}}}; window.QM_TRANSPORT=async()=>({send(){},close(){}}); menu(); sfx('hurt'); setSfxVol(0); sfx('step'); });
+    ok('iPhone vibra, mesmo sem som',JSON.stringify(await so())==='[{"vibra":"forte"},{"vibra":"leve"}]');
+    await i.click('#create'); await i.fill('#nick','Ana'); await i.click('#mk'); await i.waitForSelector('#conv'); await so(); await i.click('#conv'); const [m]=await so(), cod=await i.textContent('.code'); ok('botão Convidar manda o código: '+m?.convida,m?.convida?.includes(cod)); }
+  ok('no Android e no site não há botão Convidar',await p.evaluate(async()=>{ window.QM_TRANSPORT=async()=>({send(){},close(){}}); await createRoom('Ana'); const r=!!$('mk')||!!document.querySelector('.code')&&!$('conv'); menu(); return r&&!$('conv'); }));
   ok('nada carregado de fora '+fora,!fora.length);
   if(process.env.REDE){ const c=await novo();
     await p.click('#create'); await p.fill('#nick','Ana'); await p.click('#mk'); await p.waitForSelector('.code',{timeout:30000}); const cod=await p.textContent('.code');
