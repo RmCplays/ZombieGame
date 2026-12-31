@@ -57,7 +57,8 @@ jobs:
       - name: Compilar, assinar e enviar
         run: |
           chave=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/chave.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild -project ios/QuarteiraoMorto.xcodeproj -scheme QuarteiraoMorto -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/jogo.xcarchive" DEVELOPMENT_TEAM="$ASC_TEAM_ID" "${chave[@]}" archive -quiet
+          xcodebuild -project ios/QuarteiraoMorto.xcodeproj -scheme QuarteiraoMorto -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/jogo.xcarchive" CODE_SIGNING_ALLOWED=NO archive -quiet # a assinatura é feita na linha de exportar, que não exige aparelho cadastrado
+          /usr/libexec/PlistBuddy -c "Add :teamID string $ASC_TEAM_ID" ios/envio.plist
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/jogo.xcarchive" -exportOptionsPlist ios/envio.plist -exportPath "$RUNNER_TEMP/envio" "${chave[@]}"
       - if: always()
         run: rm -f "$RUNNER_TEMP/chave.p8"

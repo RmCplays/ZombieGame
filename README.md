@@ -23,11 +23,11 @@ Zumbis, níveis, habilidades e baralho com nomes e números próprios. Partidas 
 
 ## Caminho para as lojas
 1. **Web**: já publicado no GitHub Pages, com multiplayer por PeerJS.
-2. **Android**: app pronto em `android/`, com o jogo e o PeerJS dentro (como gerar: `android/LEIAME.md`). **iOS**: ainda por fazer; a mesma ideia serve (página local numa WKWebView, com `window.QM_APP='ios'`).
+2. **Android**: app pronto em `android/`, com o jogo e o PeerJS dentro (como gerar: `android/LEIAME.md`). **iOS**: app pronto em `ios/`, compilado, testado e enviado à Apple por um Mac grátis do GitHub (`ios/LEIAME.md`).
 3. **Steam**: empacote com Electron ou Tauri; para salas, troque o transporte em `net.js` por Steamworks.
 4. **Antes de publicar**: servidor das salas no ar (veja abaixo), ícones e telas de loja,
    trocar emojis por ícones próprios, classificação indicativa e busca de marca do nome. A política de privacidade é `privacidade.html`
-   e os textos e imagens da loja saem de `android/loja/textos.md` e `tools/loja.js`.
+   e os textos e imagens das lojas saem de `android/loja/textos.md` e `tools/loja.js` (Google) e de `ios/loja/textos.md` e `ios/teste/roda.js` (Apple).
    Nome, arte e personagens são próprios; mantenha assim.
 
 ## Mapas (3.0)
@@ -45,7 +45,7 @@ Ainda não há login. Para ligar uma conta, o app empacotado chama `Perfil.conec
 com `nome`, `usuario`, `load`, `save` e, opcionalmente, `unlock` (conquistas `fase_1` a `fase_10` da plataforma).
 Os dados do aparelho e da nuvem são juntados: menor tempo por fase e um contador de abates por aparelho, sem contar em dobro.
 Falta por plataforma: o plugin nativo do Game Center, do Google Play Games e do Steamworks, e o cadastro das conquistas em cada loja.
-No app, confirme que o armazenamento local persiste (no iOS, considere salvar também em Preferences do Capacitor).
+No iOS, o app guarda uma cópia do `localStorage` e a devolve se o sistema o apagar (`guardaCopia`, em `ios/Jogo/Jogo.swift`).
 
 ## Catálogo (4.9)
 `g.itens` (engine) anota os itens que passaram pelo grupo; só ao vencer eles vão para o perfil (`Perfil.catalogar`) e aparecem na aba Catálogo.

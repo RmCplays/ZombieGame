@@ -28,6 +28,7 @@ No ar em https://rmcplays.github.io/ZombieGame/ pelo GitHub Pages (branch `main`
 - `ui.js`: telas, tabuleiro e dado arrastável. `voz.js`: vozes e efeitos; toca a gravação de `sons.js` se houver e, senão, sintetiza. `sons.js` é gerado por `tools/sons.py` (não editar à mão). `mini.js`: miniaturas 3D. `profile.js`: conquistas e catálogo.
 - Textos: `T('texto em português', ...)` com linha em `DICT_ROWS` (`src/i18n.js`), ordem pt, en, es, fr, it, de, zh, ja.
 - `android/`: app de Android que abre uma cópia do jogo da raiz (ver `android/LEIAME.md`). Dentro dele `window.QM_APP` vale `'android'`; no navegador não existe. O botão de voltar chama `voltarTela()` (`ui.js`): tela nova precisa do botão `bk`, e modal que pode ser fechado, de um botão "Voltar", "Cancelar" ou "Fechar". A chave de assinatura e a senha nunca entram no repositório, que é público.
+- `ios/`: app de iPhone e iPad com a cópia do jogo da raiz (ver `ios/LEIAME.md`); `window.QM_APP` vale `'ios'`. O jogo fala com ele por `noIOS()` (`ui.js`): vibrar e convidar para a sala. Quem compila e testa é o Mac grátis do GitHub (`.github/workflows/ios.yml`), a cada mudança em `ios/`. Certificado, chave e senha nunca entram no repositório.
 - `privacidade.html`: política de privacidade, em pt e en. Se o jogo passar a enviar ou guardar algum dado novo, atualize-a junto.
 - Gravação local usa o prefixo `qm_`; partida salva em `save15`. Mudou o formato, mude a chave.
 

@@ -10,7 +10,7 @@ Conferido em 29/12/2026, na versão 0.1.67. Ao acrescentar som, imagem, fonte ou
 O jogo usa só as fontes e os emojis do aparelho de quem joga. Nenhuma fonte vai dentro dele.
 
 ## Biblioteca
-- [PeerJS](https://github.com/peers/peerjs) 1.5.4, licença MIT, carregada do jsDelivr para as salas. No app de Android, vai dentro dele (`android/app/peerjs.min.js`).
+- [PeerJS](https://github.com/peers/peerjs) 1.5.4, licença MIT, carregada do jsDelivr para as salas. Nos apps de Android e iOS, vai dentro deles (`android/app/peerjs.min.js`).
 
 ## Sons gravados
 Todos declarados CC0 1.0: uso comercial livre, sem crédito obrigatório. Vieram pelo pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6. A lista de quais arquivos formam cada som está em `tools/sons.py`.
