@@ -8,6 +8,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -20,6 +21,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.window.OnBackInvokedDispatcher;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -32,6 +34,7 @@ public class Jogo extends Activity {
   private static final String HOST = "localhost", INICIO = "https://" + HOST + "/index.html";
   private FrameLayout caixa;
   private WebView web;
+  private ImageView capa; // ícone no lugar da tela vazia, até o jogo aparecer
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -74,8 +77,13 @@ public class Jogo extends Activity {
     s.setTextZoom(100);
     web.setWebViewClient(new Cliente());
     caixa.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    int lado = Math.round(128 * getResources().getDisplayMetrics().density);
+    capa = new ImageView(this);
+    capa.setImageResource(R.mipmap.icone);
+    caixa.addView(capa, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
     web.loadUrl(INICIO);
   }
+  private void tiraCapa() { if (capa != null) caixa.removeView(capa); capa = null; }
 
   private class Cliente extends WebViewClient {
     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -94,7 +102,9 @@ public class Jogo extends Activity {
       if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { /* sem navegador */ }
       return true;
     }
+    @Override public void onPageCommitVisible(WebView v, String url) { tiraCapa(); }
     @Override public void onPageFinished(WebView v, String url) {
+      tiraCapa();
       v.evaluateJavascript("typeof voltarTela", t -> {
         if (t == null || t.contains("function") || isFinishing()) return;
         new AlertDialog.Builder(Jogo.this).setMessage(R.string.webview_antigo).setPositiveButton(android.R.string.ok, null).show();
@@ -102,7 +112,7 @@ public class Jogo extends Activity {
     }
     /* o Android pode encerrar a página por falta de memória: abre de novo, e o jogo oferece continuar a partida */
     @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-      caixa.removeView(v); v.destroy();
+      tiraCapa(); caixa.removeView(v); v.destroy();
       if (v == web && !isFinishing()) abre();
       return true;
     }
