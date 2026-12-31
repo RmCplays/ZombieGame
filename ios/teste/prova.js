@@ -14,6 +14,9 @@ try{
     ok('jogo cabe na tela',document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth+1,[innerWidth,innerHeight,document.documentElement.scrollWidth,document.documentElement.scrollHeight].join());
     ok('som liga',await (async()=>{ sfx('step'); return ate(()=>AC?.state==='running',3000); })(),typeof AC!=='undefined'&&AC?.state);
     await loadScript(PEERJS_URL).catch(()=>{}); ok('PeerJS vem de dentro do app',typeof Peer==='function'); ok('WebRTC existe',typeof RTCPeerConnection==='function');
+    // o simulador do GitHub às vezes demora a ligar a rede: mede a conexão pura antes de culpar o jogo
+    const liga=async()=>{ const t=Date.now(), w=new WebSocket(SERVIDOR+'/sala/AAAAA?p=conv&k=prova1234567890'); const r=await new Promise(f=>{ w.onopen=()=>f('abriu'); w.onclose=e=>f('fechou '+e.code); w.onerror=()=>f('erro'); setTimeout(()=>f('sem resposta'),25000); }); w.close(); return r+' em '+(Date.now()-t)+' ms'; };
+    const redes=[]; for(let i=0;i<4;i++){ redes.push(await liga()); if(/^abriu/.test(redes.at(-1))) break; await espera(3000); } res['info rede']=redes.join('; ');
     $('create').click(); $('nick').value='Ana'; $('mk').click(); const abriu=await ate(()=>document.querySelector('.code'),20000); ok('abre sala no servidor de verdade',abriu,app.textContent.slice(0,200));
     if(abriu){ ok('botão Convidar',!!$('conv')); await foto('sala');
       let veio=null; const c=await viaServidor(SERVIDOR,S.net.code,false,m=>{ veio??=m; },()=>{}).catch(e=>e); ok('outro aparelho entra na sala',c?.send&&!c.espera,c?.message);

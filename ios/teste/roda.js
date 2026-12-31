@@ -13,7 +13,7 @@ for(const [tipo,re,fotos] of [['iphone',/^iPhone \d+ Pro Max$/,'12345678'],['ipa
     execFileSync('xcrun',['simctl','launch','--terminate-running-process',d.udid,ID,'-AppleLanguages',lang==='pt'?'(pt-BR)':'(en)','-AppleLocale',lang==='pt'?'pt_BR':'en_US'],{env:{...process.env,SIMCTL_CHILD_QM_TESTE:js,SIMCTL_CHILD_QM_SAIDA:dir},stdio:'inherit'});
     for(let i=0;i<segundos&&!fs.existsSync(dir+'/resultado.json');i++) dorme(1); dorme(.3);
     const r=fs.existsSync(dir+'/resultado.json')?JSON.parse(fs.readFileSync(dir+'/resultado.json','utf8')):{'terminou a tempo':'FALHOU'};
-    for(const [n,v] of Object.entries(r)){ if(v!==true) ruim++; console.log(v===true?'ok':'FALHOU',`${tipo} ${lang} ${fase}: ${n}`,v===true?'':v); }
+    for(const [n,v] of Object.entries(r)){ if(n.startsWith('info')){ console.log(tipo,lang,n,v); continue; } if(v!==true) ruim++; console.log(v===true?'ok':'FALHOU',`${tipo} ${lang} ${fase}: ${n}`,v===true?'':v); }
     console.log('fim de',fase,lang,hora());
     if(!fs.existsSync(dir+'/resultado.json')){ sim('io',d.udid,'screenshot',path.join(dir,'travou-'+fase+'.png')); console.log('parou: a página não respondeu em',segundos,'s'); process.exit(1); } };
   sim('install',d.udid,app); roda('abre','pt'); sim('io',d.udid,'screenshot',path.join(saida,tipo+'-tela.png'));
