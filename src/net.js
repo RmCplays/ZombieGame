@@ -4,7 +4,7 @@
    Para Steam, basta criar outro transporte com send() e close(). onFail(texto, tipo) só é chamado depois de a sala abrir;
    tipo 'ocupado' = outro aparelho já é o anfitrião. */
 const SERVIDOR = 'wss://quarteirao-morto-salas.quarteirao-morto.workers.dev'; // servidor das salas; vazio = só PeerJS
-const PEERJS_URL = window.QM_APP ? 'peerjs.min.js' : 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; // no app (pasta android/) ele vai junto
+const PEERJS_URL = window.QM_APP ? 'peerjs.min.js' : 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; // nos apps (android/ e ios/) ele vai junto
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error(T('sem internet'))); document.head.appendChild(s); }); }
 
 async function makeTransport(code, isHost, onMsg, onFail){

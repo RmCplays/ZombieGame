@@ -247,14 +247,14 @@ function lobbyScreen(){
   const L=S.lobby, me=L.players.find(p=>p.id===S.me), host=S.net.host;
   const taken=new Set(L.players.filter(p=>p!==me).flatMap(p=>p.picks)), total=L.players.reduce((n,p)=>n+p.picks.length,0);
   const top=app.querySelector('.screen')?.scrollTop||0;
-  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Sala')}</h2></div><div class="code">${S.net.code}</div><p class="msg">${T('Passe este código ao seu parceiro.')}</p>
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Sala')}</h2></div><div class="code">${S.net.code}</div><p class="msg">${T('Passe este código ao seu parceiro.')}</p>${window.QM_APP==='ios'?`<button id="conv" style="width:100%">${T('Convidar')}</button>`:''}
   <div class="quem">${L.players.map(p=>`<div><span>${p.id===S.me?'▶ ':''}<b>${esc(p.name)}</b>${p.id===hostId()?' '+T('(anfitrião)'):''}: ${p.spec?T('assistindo'):p.picks.map(c=>CHARS[c].n).join(', ')||T('escolhendo…')}</span>${host&&p.id!==S.me?`<button data-k="${p.id}">${T('Expulsar')}</button>`:''}</div>`).join('')}</div>
   <h3>${T('Fase')}</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b>${recordTag(i)}</button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
   ${me.spec?'':`<h3>${T('Seus sobreviventes (total do grupo: {0}/6)',total)}</h3>${charCards(me.picks,taken)}`}
   <p class="msg" id="espAnf">${host?'':T('Aguardando o anfitrião começar.')}</p>
   ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.spec||p.picks.length)?'':'disabled'}>${T('Começar partida')}</button>`:''}`);
   app.querySelector('.screen').scrollTop=top;
-  on('bk',menu);
+  on('bk',menu); on('conv',()=>noIOS({convida:T('Entre na minha sala do Quarteirão Morto. Código: {0}',S.net.code)}));
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; const picks=me.picks.includes(i)?me.picks.filter(v=>v!==i):total<6?[...me.picks,i]:me.picks;
     me.picks=picks; if(host) sendLobby(); else S.net.t.send({t:'pick',from:S.me,picks}); lobbyScreen(); });
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>kick(b.dataset.k));

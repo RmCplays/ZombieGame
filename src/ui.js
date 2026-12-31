@@ -5,6 +5,8 @@ const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store = { get(k,d){ try{ const v=localStorage.getItem('qm_'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
                 set(k,v){ try{ localStorage.setItem('qm_'+k,JSON.stringify(v)); }catch(e){} } };
 let S = null;          // sessão de jogo
+/* recados ao app de iOS (ios/Jogo/Jogo.swift): vibrar e abrir a tela de compartilhar. Fora dele não faz nada */
+const noIOS=m=>{ try{ window.webkit?.messageHandlers?.qm?.postMessage(m); }catch(e){} };
 // volumes de 0 a 100; 70 é o nível padrão
 let volSfx = store.get('volSfx', store.get('mute',false)?0:70);
 function setSfxVol(v){ volSfx=v; store.set('volSfx',v); }

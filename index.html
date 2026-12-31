@@ -259,7 +259,7 @@ input.mail{font:400 17px system-ui,sans-serif;letter-spacing:0;text-transform:no
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.78';
+const VERSAO = '0.1.79';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -789,6 +789,8 @@ const DICT_ROWS=[
 ['Cancelar','Cancel','Cancelar','Annuler','Annulla','Abbrechen','取消','キャンセル'],
 ['Voltar','Back','Volver','Retour','Indietro','Zurück','返回','戻る'],
 ['Sala','Room','Sala','Salon','Stanza','Raum','房间','部屋'],
+['Convidar','Invite','Invitar','Inviter','Invita','Einladen','邀请','招待する'],
+['Entre na minha sala do Quarteirão Morto. Código: {0}','Join my Quarteirão Morto room. Code: {0}','Entra en mi sala de Quarteirão Morto. Código: {0}','Rejoins mon salon de Quarteirão Morto. Code : {0}','Entra nella mia stanza di Quarteirão Morto. Codice: {0}','Komm in meinen Raum in Quarteirão Morto. Code: {0}','来我的 Quarteirão Morto 房间。代码：{0}','Quarteirão Mortoの部屋に来てね。コード：{0}'],
 ['Passe este código ao seu parceiro.','Share this code with your partner.','Pasa este código a tu compañero.','Donnez ce code à votre partenaire.','Passa questo codice al tuo compagno.','Gib diesen Code deinem Partner.','把此代码发给你的队友。','このコードを仲間に伝えよう。'],
 ['(anfitrião)','(host)','(anfitrión)','(hôte)','(host)','(Gastgeber)','（房主）','（ホスト）'],
 ['escolhendo…','choosing…','eligiendo…','choisit…','sta scegliendo…','wählt…','选择中…','選択中…'],
@@ -1573,7 +1575,7 @@ function finishIfDone(g){
    Para Steam, basta criar outro transporte com send() e close(). onFail(texto, tipo) só é chamado depois de a sala abrir;
    tipo 'ocupado' = outro aparelho já é o anfitrião. */
 const SERVIDOR = 'wss://quarteirao-morto-salas.quarteirao-morto.workers.dev'; // servidor das salas; vazio = só PeerJS
-const PEERJS_URL = window.QM_APP ? 'peerjs.min.js' : 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; // no app (pasta android/) ele vai junto
+const PEERJS_URL = window.QM_APP ? 'peerjs.min.js' : 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; // nos apps (android/ e ios/) ele vai junto
 function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error(T('sem internet'))); document.head.appendChild(s); }); }
 
 async function makeTransport(code, isHost, onMsg, onFail){
@@ -2228,6 +2230,8 @@ const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const store = { get(k,d){ try{ const v=localStorage.getItem('qm_'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },
                 set(k,v){ try{ localStorage.setItem('qm_'+k,JSON.stringify(v)); }catch(e){} } };
 let S = null;          // sessão de jogo
+/* recados ao app de iOS (ios/Jogo/Jogo.swift): vibrar e abrir a tela de compartilhar. Fora dele não faz nada */
+const noIOS=m=>{ try{ window.webkit?.messageHandlers?.qm?.postMessage(m); }catch(e){} };
 // volumes de 0 a 100; 70 é o nível padrão
 let volSfx = store.get('volSfx', store.get('mute',false)?0:70);
 function setSfxVol(v){ volSfx=v; store.set('volSfx',v); }
@@ -3147,7 +3151,8 @@ const RESERVA={ tiro:'shot', fuzil:'shot', rifle:'shot', escopeta:'shot', besta:
 /* volume de cada gravação, igualado ao do som sintetizado que ela substitui */
 const PICO={ tiro:.55, fuzil:.65, rifle:.5, escopeta:.62, besta:.3, boom:.62, lamina:.22, motosserra:.13, hit:.33, hurt:.24, porta:.12, step:.2, found:.34, phase:.24 };
 const sfxArma=(w,corpo)=>sfx(SOM_ARMA[w]||(corpo?'hit':'shot'));
-function sfx(k){ const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
+const VIBRA={ step:'leve', hit:'media', hurt:'forte', boom:'forte', level:'sucesso' }; // no iPhone, mesmo sem som
+function sfx(k){ if(VIBRA[k]) noIOS({vibra:VIBRA[k]}); const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
   if(tocaGravado(ac,k,(PICO[k]||.25)*volSfx/70)) return;
   try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
 const rangido = () => sfx('porta');
@@ -3813,14 +3818,14 @@ function lobbyScreen(){
   const L=S.lobby, me=L.players.find(p=>p.id===S.me), host=S.net.host;
   const taken=new Set(L.players.filter(p=>p!==me).flatMap(p=>p.picks)), total=L.players.reduce((n,p)=>n+p.picks.length,0);
   const top=app.querySelector('.screen')?.scrollTop||0;
-  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Sala')}</h2></div><div class="code">${S.net.code}</div><p class="msg">${T('Passe este código ao seu parceiro.')}</p>
+  screen(`<div class="bar"><button id="bk">←</button><h2>${T('Sala')}</h2></div><div class="code">${S.net.code}</div><p class="msg">${T('Passe este código ao seu parceiro.')}</p>${window.QM_APP==='ios'?`<button id="conv" style="width:100%">${T('Convidar')}</button>`:''}
   <div class="quem">${L.players.map(p=>`<div><span>${p.id===S.me?'▶ ':''}<b>${esc(p.name)}</b>${p.id===hostId()?' '+T('(anfitrião)'):''}: ${p.spec?T('assistindo'):p.picks.map(c=>CHARS[c].n).join(', ')||T('escolhendo…')}</span>${host&&p.id!==S.me?`<button data-k="${p.id}">${T('Expulsar')}</button>`:''}</div>`).join('')}</div>
   <h3>${T('Fase')}</h3>${host?`<div class="grid">${LEVELS.map((l,i)=>`<button class="card ${L.level===i?'on':''}" data-l="${i}"><b>${i+1}. ${l.name}</b>${recordTag(i)}</button>`).join('')}</div>`:`<p>${L.level+1}. ${LEVELS[L.level].name}</p>`}
   ${me.spec?'':`<h3>${T('Seus sobreviventes (total do grupo: {0}/6)',total)}</h3>${charCards(me.picks,taken)}`}
   <p class="msg" id="espAnf">${host?'':T('Aguardando o anfitrião começar.')}</p>
   ${host?`<button class="pri" id="go" style="width:100%;position:sticky;bottom:0" ${L.players.every(p=>p.spec||p.picks.length)?'':'disabled'}>${T('Começar partida')}</button>`:''}`);
   app.querySelector('.screen').scrollTop=top;
-  on('bk',menu);
+  on('bk',menu); on('conv',()=>noIOS({convida:T('Entre na minha sala do Quarteirão Morto. Código: {0}',S.net.code)}));
   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.c; const picks=me.picks.includes(i)?me.picks.filter(v=>v!==i):total<6?[...me.picks,i]:me.picks;
     me.picks=picks; if(host) sendLobby(); else S.net.t.send({t:'pick',from:S.me,picks}); lobbyScreen(); });
   app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>kick(b.dataset.k));

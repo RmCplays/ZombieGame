@@ -216,6 +216,8 @@ const DICT_ROWS=[
 ['Cancelar','Cancel','Cancelar','Annuler','Annulla','Abbrechen','取消','キャンセル'],
 ['Voltar','Back','Volver','Retour','Indietro','Zurück','返回','戻る'],
 ['Sala','Room','Sala','Salon','Stanza','Raum','房间','部屋'],
+['Convidar','Invite','Invitar','Inviter','Invita','Einladen','邀请','招待する'],
+['Entre na minha sala do Quarteirão Morto. Código: {0}','Join my Quarteirão Morto room. Code: {0}','Entra en mi sala de Quarteirão Morto. Código: {0}','Rejoins mon salon de Quarteirão Morto. Code : {0}','Entra nella mia stanza di Quarteirão Morto. Codice: {0}','Komm in meinen Raum in Quarteirão Morto. Code: {0}','来我的 Quarteirão Morto 房间。代码：{0}','Quarteirão Mortoの部屋に来てね。コード：{0}'],
 ['Passe este código ao seu parceiro.','Share this code with your partner.','Pasa este código a tu compañero.','Donnez ce code à votre partenaire.','Passa questo codice al tuo compagno.','Gib diesen Code deinem Partner.','把此代码发给你的队友。','このコードを仲間に伝えよう。'],
 ['(anfitrião)','(host)','(anfitrión)','(hôte)','(host)','(Gastgeber)','（房主）','（ホスト）'],
 ['escolhendo…','choosing…','eligiendo…','choisit…','sta scegliendo…','wählt…','选择中…','選択中…'],

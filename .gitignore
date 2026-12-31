@@ -3,3 +3,6 @@ test/**/*.png
 *.zip
 __pycache__/
 .wrangler/
+ios/www/
+ios/Versao.xcconfig
+ios/build/

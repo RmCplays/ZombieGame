@@ -167,7 +167,8 @@ const RESERVA={ tiro:'shot', fuzil:'shot', rifle:'shot', escopeta:'shot', besta:
 /* volume de cada gravação, igualado ao do som sintetizado que ela substitui */
 const PICO={ tiro:.55, fuzil:.65, rifle:.5, escopeta:.62, besta:.3, boom:.62, lamina:.22, motosserra:.13, hit:.33, hurt:.24, porta:.12, step:.2, found:.34, phase:.24 };
 const sfxArma=(w,corpo)=>sfx(SOM_ARMA[w]||(corpo?'hit':'shot'));
-function sfx(k){ const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
+const VIBRA={ step:'leve', hit:'media', hurt:'forte', boom:'forte', level:'sucesso' }; // no iPhone, mesmo sem som
+function sfx(k){ if(VIBRA[k]) noIOS({vibra:VIBRA[k]}); const ac=ctxVoz(), r=RESERVA[k]||k, f=EFEITOS[r]; if(!ac||!f) return;
   if(tocaGravado(ac,k,(PICO[k]||.25)*volSfx/70)) return;
   try{ const [d,pico]=f(); tocaAmostras(ac,d,pico*volSfx/70); }catch(e){} }
 const rangido = () => sfx('porta');

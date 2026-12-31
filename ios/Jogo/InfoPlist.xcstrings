@@ -1,0 +1,59 @@
+{
+ "sourceLanguage": "pt-BR",
+ "strings": {
+  "NSLocalNetworkUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lets devices on the same Wi-Fi network connect directly when you play in the same room."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Permite que los dispositivos de la misma red Wi-Fi se conecten directamente al jugar en la misma sala."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Permet aux appareils du même réseau Wi-Fi de se connecter directement quand vous jouez dans le même salon."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Permette ai dispositivi sulla stessa rete Wi-Fi di collegarsi direttamente quando giocate nella stessa stanza."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geräte im selben WLAN können sich direkt verbinden, wenn ihr im selben Raum spielt."
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "在同一房间游戏时，允许同一 Wi-Fi 网络中的设备直接连接。"
+     }
+    },
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "同じ部屋で遊ぶとき、同じWi-Fi内の端末どうしが直接つながるようにします。"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Permite que aparelhos na mesma rede Wi-Fi se liguem direto quando vocês jogam na mesma sala."
+     }
+    }
+   }
+  }
+ },
+ "version": "1.0"
+}
