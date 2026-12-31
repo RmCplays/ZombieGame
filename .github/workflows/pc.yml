@@ -1,0 +1,31 @@
+# Monta o programa de PC (pasta steam/) e o testa num Windows de verdade. Grátis, porque o repositório é público.
+name: Programa de PC
+on:
+  workflow_dispatch:
+  push:
+    paths: ['steam/**', 'test/pc.js', '.github/workflows/pc.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: steam
+      - run: node gera.js
+        working-directory: steam
+      - run: npm install -g playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1 }
+      - name: Testar
+        shell: bash
+        env: { REDE: 1 }
+        run: |
+          export QM_EXE="$(cygpath -w "$PWD/steam/saida/QuarteiraoMorto-win32-x64/QuarteiraoMorto.exe")"
+          node test/pc.js 2>&1 | tee saida.txt; r=${PIPESTATUS[0]}
+          if [ $r -ne 0 ]; then grep -E "FALHOU|erros|Error" saida.txt | head -9 | while read -r l; do echo "::error::$l"; done; fi
+          echo "::notice::$(grep -c '^ok' saida.txt) conferências passaram"
+          exit $r
