@@ -13,7 +13,7 @@ const json = (d, status = 200, extra = {}) => new Response(JSON.stringify(d), { 
 const corpo = async req => { try { const t = await req.text(); return t.length < 1000 ? Object(JSON.parse(t)) : {}; } catch (e) { return {}; } };
 const texto = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
 
-/* pedido do jogo: { email, k, lang } entra na lista; { email, k, sair: true } sai. k é uma chave guardada só no aparelho de quem pediu */
+/* pedido do jogo: { email, k, sis, lang } entra na lista (sis: 'android' ou 'ios'); { email, k, sair: true } sai. k é uma chave guardada só no aparelho de quem pediu */
 export async function pedeTeste(req, env, origens) {
   const de = req.headers.get('Origin') || '';
   if (!origens.some(o => o.test(de))) return json({ erro: 'origem' }, 403);
@@ -23,7 +23,7 @@ export async function pedeTeste(req, env, origens) {
   if (email.length > 254 || !EMAIL.test(email)) return json({ erro: 'email' }, 400, cors);
   if (k.length < 8) return json({ erro: 'chave' }, 400, cors);
   const ip = (req.headers.get('CF-Connecting-IP') || '').split(':').slice(0, 4).join(':'); // no IPv6, a rede da casa
-  const erro = await lista(env).pede(ip, email, k, texto(d.lang, 5).replace(/[^a-z-]/gi, ''), d.sair === true);
+  const erro = await lista(env).pede(ip, email, k, texto(d.lang, 5).replace(/[^a-z-]/gi, ''), d.sair === true, d.sis === 'ios' ? 'ios' : 'android');
   return erro ? json({ erro }, erro === 'ritmo' ? 429 : 503, cors) : json({ ok: true }, 200, cors);
 }
 
@@ -43,43 +43,52 @@ export class Testadores extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql; this.pedidos = new Map(); // endereços só na memória: não são gravados
     this.sql.exec('CREATE TABLE IF NOT EXISTS testadores (email TEXT PRIMARY KEY, lang TEXT, em INTEGER, k TEXT)');
+    // até a 0.1.76 a tela só falava do teste no Android: quem entrou por ela fica como Android
+    if (!this.sql.exec('PRAGMA table_info(testadores)').toArray().some(c => c.name === 'sis')) this.sql.exec("ALTER TABLE testadores ADD COLUMN sis TEXT NOT NULL DEFAULT 'android'");
   }
-  pede(ip, email, k, lang, sair) {
+  pede(ip, email, k, lang, sair, sis) {
     const agora = Date.now(); for (const [i, p] of this.pedidos) if (agora - p.t > 3600000) this.pedidos.delete(i);
     const p = this.pedidos.get(ip) || { t: agora, n: 0 }; this.pedidos.set(ip, p);
     if (++p.n > MAX_POR_HORA) return 'ritmo';
     if (sair) { this.sql.exec('DELETE FROM testadores WHERE email = ? AND k = ?', email, k); return ''; }
     if (this.sql.exec('SELECT count(*) n FROM testadores').one().n >= MAX_LISTA) return 'cheia';
-    // quem pede de novo (outro aparelho, por exemplo) continua no lugar e passa a poder sair por ali
-    this.sql.exec('INSERT INTO testadores VALUES (?, ?, ?, ?) ON CONFLICT (email) DO UPDATE SET k = excluded.k', email, lang, agora, k);
+    // quem pede de novo (outro aparelho, por exemplo) continua no lugar, com o celular marcado por último, e passa a poder sair por ali
+    this.sql.exec('INSERT INTO testadores (email, lang, em, k, sis) VALUES (?, ?, ?, ?, ?) ON CONFLICT (email) DO UPDATE SET k = excluded.k, sis = excluded.sis', email, lang, agora, k, sis);
     return '';
   }
-  todos() { return this.sql.exec('SELECT email, lang, em FROM testadores ORDER BY em').toArray(); }
+  todos() { return this.sql.exec('SELECT email, lang, em, sis FROM testadores ORDER BY em').toArray(); }
   apaga(email) { this.sql.exec('DELETE FROM testadores WHERE email = ?', email); }
 }
 
 const PAGINA = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Testadores · Quarteirão Morto</title>
-<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:560px;padding:20px 16px;background:#1b1410;color:#f4ead2;font:16px/1.45 system-ui,sans-serif}h1{font-size:22px;margin:0 0 4px}p{color:#c9b691;margin:0 0 14px}
-input,button{font:inherit;width:100%;padding:13px;border-radius:10px;border:1px solid #8b6b43;background:#2b2018;color:inherit}button{font-weight:700;cursor:pointer}.pri{background:#b3261e;border-color:#b3261e;color:#fff}form,.acoes{display:grid;gap:10px;margin-bottom:16px}
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:560px;padding:20px 16px;background:#1b1410;color:#f4ead2;font:16px/1.45 system-ui,sans-serif}h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:22px 0 6px}ul+h2{margin-top:36px}p:empty{display:none}#x{margin-top:36px}p{color:#c9b691;margin:0 0 14px}
+input,button{font:inherit;width:100%;padding:13px;border-radius:10px;border:1px solid #8b6b43;background:#2b2018;color:inherit}button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.pri{background:#b3261e;border-color:#b3261e;color:#fff}form,.acoes{display:grid;gap:10px;margin-bottom:12px}
 ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #4a3624}li div{flex:1;min-width:0;overflow-wrap:anywhere}small{display:block;color:#c9b691}li button{width:auto;padding:8px 12px;font-weight:400}</style></head><body>
 <h1>Quero ser um testador</h1><p id="m">Digite a senha para ver a lista.</p>
 <form id="f"><input type="text" name="username" value="testadores" autocomplete="username" hidden><input id="s" type="password" autocomplete="current-password" aria-label="Senha" placeholder="Senha" required><button class="pri">Ver a lista</button></form>
-<div id="v" hidden><div class="acoes"><button class="pri" id="c">Copiar todos os e-mails</button><button id="b">Baixar para o Google Play (CSV)</button><button id="x">Sair</button></div><ul id="l"></ul></div>
+<div id="v" hidden>
+<h2>Android <span id="na"></span></h2><p id="falta"></p><div class="acoes"><button class="pri" id="b">Baixar para o Google Play (CSV)</button><button id="ca">Copiar e-mails de Android</button></div><ul id="la"></ul>
+<h2>iOS <span id="ni"></span></h2><div class="acoes"><button id="ci">Copiar e-mails de iOS</button></div><ul id="li"></ul>
+<button id="x">Sair</button></div>
 <script>
-const $=i=>document.getElementById(i), CHAVE='senha'; let senha='', todos=[];
+const $=i=>document.getElementById(i), CHAVE='senha'; let senha='', todos=[]; const de=s=>todos.filter(t=>t.sis===s).map(t=>t.email);
 async function busca(apaga){
   $('m').textContent='Carregando…'; let r, d;
   try{ r=await fetch('/testadores',{method:'POST',body:JSON.stringify({senha,apaga})}); d=await r.json(); }catch(e){ $('m').textContent='Sem conexão. Tente de novo.'; return; }
   if(!d.lista){ localStorage.removeItem(CHAVE); $('f').hidden=false; $('v').hidden=true; $('m').textContent=d.erro==='senha'?'Senha errada.':'Não deu certo. Tente de novo.'; return; }
   localStorage.setItem(CHAVE,senha); todos=d.lista; $('f').hidden=true; $('v').hidden=false; $('s').value='';
-  $('m').textContent=todos.length?todos.length+(todos.length===1?' pessoa na lista.':' pessoas na lista.')+(todos.length<12?' O Google Play pede 12.':''):'Ninguém se inscreveu ainda.';
-  $('l').replaceChildren(...todos.map(t=>{ const li=document.createElement('li'), a=document.createElement('div'), q=document.createElement('small'), b=document.createElement('button');
-    a.textContent=t.email; q.textContent=new Date(t.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · idioma: '+t.lang; a.append(q);
-    b.textContent='Apagar'; b.onclick=()=>{ if(b.dataset.certo) return busca(t.email); b.dataset.certo=1; b.textContent='Apagar mesmo?'; setTimeout(()=>{ delete b.dataset.certo; b.textContent='Apagar'; },4000); }; li.append(a,b); return li; }));
+  $('m').textContent=todos.length?'':'Ninguém se inscreveu ainda.';
+  for(const [i,s] of [['a','android'],['i','ios']]){ const n=de(s).length; $('n'+i).textContent='('+n+')'; $('c'+i).disabled=!n; $('l'+i).replaceChildren(...todos.filter(t=>t.sis===s).map(linha)); }
+  const na=de('android').length; $('b').disabled=!na; $('falta').textContent=na<12?'O Google Play pede 12. '+(na===11?'Falta 1.':'Faltam '+(12-na)+'.'):'Já dá para o teste do Google Play, que pede 12.';
+}
+function linha(t){
+  const li=document.createElement('li'), a=document.createElement('div'), q=document.createElement('small'), b=document.createElement('button');
+  a.textContent=t.email; q.textContent=new Date(t.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · idioma: '+t.lang; a.append(q);
+  b.textContent='Apagar'; b.onclick=()=>{ if(b.dataset.certo) return busca(t.email); b.dataset.certo=1; b.textContent='Apagar mesmo?'; setTimeout(()=>{ delete b.dataset.certo; b.textContent='Apagar'; },4000); }; li.append(a,b); return li;
 }
 $('f').onsubmit=e=>{ e.preventDefault(); senha=$('s').value.trim(); busca(); };
-$('c').onclick=async()=>{ try{ await navigator.clipboard.writeText(todos.map(t=>t.email).join(', ')); $('c').textContent='Copiado'; }catch(e){ $('c').textContent='Não deu para copiar'; } setTimeout(()=>$('c').textContent='Copiar todos os e-mails',2000); };
-$('b').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([todos.map(t=>t.email).join('\\n')+'\\n'],{type:'text/csv'})); a.download='testadores.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
+for(const [i,s,n] of [['ca','android','Android'],['ci','ios','iOS']]) $(i).onclick=async()=>{ try{ await navigator.clipboard.writeText(de(s).join(', ')); $(i).textContent='Copiado'; }catch(e){ $(i).textContent='Não deu para copiar'; } setTimeout(()=>$(i).textContent='Copiar e-mails de '+n,2000); };
+$('b').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([de('android').join('\\n')+'\\n'],{type:'text/csv'})); a.download='testadores-android.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); };
 $('x').onclick=()=>{ localStorage.removeItem(CHAVE); location.reload(); };
 if(senha=localStorage.getItem(CHAVE)||'') busca();
 </script></body></html>`;

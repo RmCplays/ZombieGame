@@ -74,7 +74,7 @@ No app, confirme que o armazenamento local persiste (no iOS, considere salvar ta
 
 ## Lista de testadores (0.1.76)
 O botão "Quero ser um testador", no menu, só aparece no navegador (no app, `window.QM_APP` o esconde). O e-mail vai para o mesmo servidor das salas (`servidor/lista.js`), num banco que só ele acessa; nunca para este repositório, que é público.
-- **Ver a lista:** abra `/testadores` no endereço do servidor e digite a senha. Dá para copiar todos, baixar o CSV do Google Play e apagar. A senha não está no repositório, só o resumo dela (`SENHA`, em `lista.js`, onde também está como trocar).
+- **Ver a lista:** abra `/testadores` no endereço do servidor e digite a senha. Cada pessoa marca Android ou iOS, e a página mostra uma lista de cada (0.1.77). Dá para copiar os e-mails de cada um, baixar o CSV do Google Play (só Android) e apagar. A senha não está no repositório, só o resumo dela (`SENHA`, em `lista.js`, onde também está como trocar).
 - **Quem se inscreve** pode sair pelo mesmo botão. O que é guardado está em `privacidade.html`.
 - **Teste:** `node test/testador.js`.
 

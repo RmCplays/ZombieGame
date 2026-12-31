@@ -75,21 +75,25 @@ function menu(){
   on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
   on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal)); on('test',()=>testerMenu());
 }
-/* lista de quem quer testar a versão Android; só no navegador. O aparelho guarda o e-mail e a chave que permite sair da lista */
+/* lista de quem quer testar o jogo no celular; só no navegador. O aparelho guarda o e-mail, o sistema marcado e a chave que permite sair da lista */
+const SISTEMAS={android:'Android',ios:'iOS'};
 function testerMenu(){
   const eu=store.get('testador',null), fim=(txt,b)=>modal(`<h2>${txt}</h2><button class="pri" data-x="0">${b}</button>`,[closeModal]);
   const manda=async(dados,feito)=>{ const m=modalEl, bs=m.querySelectorAll('button'), diz=t=>{ $('tm').textContent=t; };
     bs.forEach(b=>b.disabled=true); diz(T('Enviando…')); const erro=await mandaTestador(dados); if(modalEl!==m) return erro||feito(false);
     if(!erro) return feito(true); bs.forEach(b=>b.disabled=false);
     diz(erro==='email'?T('Confira o e-mail.'):erro==='ritmo'?T('Muitas tentativas. Espere uma hora e tente de novo.'):T('Não foi possível enviar. Confira a internet e tente de novo.')); };
-  if(eu) return modal(`<h2>${T('Você está na lista de testadores')}</h2><p><b class="mail">${esc(eu.email)}</b></p><p>${T('Quando o teste da versão Android abrir, o convite chega nesse e-mail.')}</p><p class="msg" id="tm" role="status"></p><button class="pri" data-x="0">${T('Voltar')}</button><button data-x="1">${T('Sair da lista')}</button>`,
+  if(eu) return modal(`<h2>${T('Você está na lista de testadores')}</h2><p><b class="mail">${esc(eu.email)}</b> · ${SISTEMAS[eu.sis]||SISTEMAS.android}</p><p>${T('Quando o teste abrir, o convite chega nesse e-mail.')}</p><p class="msg" id="tm" role="status"></p><button class="pri" data-x="0">${T('Voltar')}</button><button data-x="1">${T('Sair da lista')}</button>`,
     [closeModal,()=>manda({email:eu.email,k:eu.k,sair:true},na=>{ store.set('testador',null); if(na) fim(T('Você saiu da lista.'),T('Voltar')); })]);
-  const envia=()=>{ const email=$('mail').value.trim().toLowerCase(), k=newId()+newId()+newId();
+  const envia=()=>{ const email=$('mail').value.trim().toLowerCase(), sis=modalEl.querySelector('[name=sis]:checked')?.value, k=newId()+newId()+newId();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('tm').textContent=T('Confira o e-mail.'); return; }
-    manda({email,k,lang:LANG},na=>{ store.set('testador',{email,k}); if(na) fim(T('Pronto! Você está na lista.'),T('Voltar')); }); };
-  modal(`<h2>${T('Quero ser um testador')}</h2><p>${T('Deixe seu e-mail para ser chamado quando o teste da versão Android abrir. Use o da sua conta Google, o mesmo da Play Store.')}</p>
-    <input id="mail" class="mail" type="email" maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-label="${T('Seu e-mail')}" placeholder="${T('Seu e-mail')}"><p class="msg" id="tm" role="status"></p>
+    if(!sis){ $('tm').textContent=T('Marque Android ou iOS.'); return; }
+    manda({email,k,sis,lang:LANG},na=>{ store.set('testador',{email,k,sis}); if(na) fim(T('Pronto! Você está na lista.'),T('Voltar')); }); };
+  modal(`<h2>${T('Quero ser um testador')}</h2><p>${T('Deixe seu e-mail e marque o seu celular para ser chamado quando o teste abrir. No Android, use o e-mail da conta Google, o mesmo da Play Store.')}</p>
+    <input id="mail" class="mail" type="email" maxlength="254" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-label="${T('Seu e-mail')}" placeholder="${T('Seu e-mail')}">
+    <div class="sis" role="radiogroup" aria-label="${T('Seu celular')}">${Object.entries(SISTEMAS).map(([v,n])=>`<label><input type="radio" name="sis" value="${v}"> ${n}</label>`).join('')}</div><p class="msg" id="tm" role="status"></p>
     <button class="pri" data-x="0">${T('Entrar na lista')}</button><button data-x="1">${T('Voltar')}</button><p class="mini">${T('O e-mail serve só para o teste, e só o autor do jogo vê. Você pode sair da lista quando quiser, por este mesmo botão.')} <a href="${PRIVACIDADE}" target="_blank" rel="noopener">${T('Política de privacidade')}</a></p>`,[envia,closeModal]);
+  modalEl.oninput=()=>{ $('tm').textContent=''; };
   $('mail').onkeydown=e=>{ if(e.key==='Enter') envia(); };
 }
 function languageMenu(){
