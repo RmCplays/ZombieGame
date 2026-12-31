@@ -5,7 +5,7 @@ const erros=[]; addEventListener('error',e=>erros.push(e.message)); addEventList
 const foto=async n=>{ await espera(900); await pede({foto:n}); };
 try{
   if(FASE==='abre'){ // primeira vez: abre, conta como o app se comporta e deixa uma gravação
-    await foto('0-abertura'); document.getElementById('splash')?.remove(); store.set('tutVisto','1'); store.set('prova',{n:42}); menu();
+    await foto('0-abertura'); document.getElementById('splash')?.remove(); store.set('tutVisto',true); store.set('prova',{n:42}); menu();
     ok('sabe que está no app de iOS',window.QM_APP==='ios'); ok('origem aceita pelo servidor',location.origin==='capacitor://localhost',location.origin);
     ok('gravações de som carregam',await ate(()=>typeof SONS==='object',10000));
     ok('sem botão de testador',!$('test')); ok('sem service worker',!document.querySelector('link[rel=manifest]'));
@@ -17,12 +17,12 @@ try{
     $('create').click(); $('nick').value='Ana'; $('mk').click(); const abriu=await ate(()=>document.querySelector('.code'),20000); ok('abre sala no servidor de verdade',abriu,app.textContent.slice(0,200));
     if(abriu){ ok('botão Convidar',!!$('conv')); await foto('sala');
       let veio=null; const c=await viaServidor(SERVIDOR,S.net.code,false,m=>{ veio??=m; },()=>{}).catch(e=>e); ok('outro aparelho entra na sala',c?.send&&!c.espera,c?.message);
-      if(c?.send){ c.send({t:'join',from:'prova123',name:'Bia'}); ok('anfitrião responde ao convidado',await ate(()=>veio,8000)); c.close(); } menu(); }
+      if(c?.send){ c.send({t:'hello',from:'prova123',name:'Bia'}); ok('anfitrião responde ao convidado',await ate(()=>veio,8000)); c.close(); } menu(); }
     ok('gravou',store.get('prova',{}).n===42);
   }
   if(FASE==='volta'){ ok('recordes continuam depois de fechar o app',store.get('prova',{}).n===42,Object.keys(localStorage).join()); }
   if(FASE==='fotos'){
-    document.getElementById('splash')?.remove(); store.set('tutVisto','1'); const partidas={};
+    document.getElementById('splash')?.remove(); store.set('tutVisto',true); const partidas={};
     const joga=async(q,extra)=>{ const m=partidas[q]??=acha(q); if(!m) throw new Error('sem partida para '+q);
       S=null; startGame(m.cfg,m.acts,60000*9); closeIntro(); closeModal(); clearNotices(); S.sel=activeOf(S.g).i; if(extra==='mochila') S.invOpen=S.sel; if(extra==='tudo'){ S.cam.all=true; S.cam.follow=true; } render(); await espera(1200); };
     const escuro=LEVELS.findIndex(l=>l.dark), CENAS={
