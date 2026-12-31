@@ -9,7 +9,7 @@ O app abre uma cópia do jogo guardada dentro dele (`index.html`, `sons.js`, íc
 - **Sistema:** iOS 16 ou mais. A Apple exige [Xcode 26 e o SDK do iOS 26](https://developer.apple.com/news/upcoming-requirements/) desde 28/04/2026 e costuma subir a exigência todo ano; o Mac usado é o `macos-26-intel`, em `.github/workflows/ios.yml`.
 
 ## Compilar e testar sem Mac
-O GitHub compila e testa num Mac dele, grátis em repositório público, a cada mudança em `ios/`. Também dá para pedir em **Actions > iOS > Run workflow**. O teste (`teste/roda.js` e `teste/prova.js`) roda no iPhone e no iPad simulados: abre o jogo, cria uma sala no servidor de verdade, confere se os recordes continuam e tira as fotos da loja. Tudo sai no arquivo `ios`, no fim da página da execução.
+O GitHub compila e testa num Mac dele, grátis em repositório público, a cada mudança em `ios/`. Também dá para pedir em **Actions > iOS > Run workflow**. O teste (`teste/roda.js` e `teste/prova.js`) roda no iPhone e no iPad simulados: abre o jogo, cria uma sala no servidor de verdade, confere se os recordes continuam e tira as fotos da loja. Leva uns 20 minutos por aparelho. As imagens saem nos arquivos `ios-iphone` e `ios-ipad`, no fim da página da execução, e também no registro, em linhas `FOTO`. Se o trabalho ficar na fila por falta de Mac, rode de novo ou troque `macos-26-intel` por `macos-26` em `ios.yml`.
 
 Num Mac: `python3 build.py && python3 ios/prepara.py`, depois abra `ios/QuarteiraoMorto.xcodeproj`.
 
