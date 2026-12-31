@@ -9,7 +9,7 @@ const ate=async(f,ms=15000)=>{ const t=Date.now(); for(;;){ let v; try{ v=await 
 const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input keyevent 4'); await espera(1200); };
 (async()=>{
   fs.mkdirSync(OUT,{recursive:true}); const api=+sh('getprop ro.build.version.sdk'); console.log('Android API',api);
-  adb('install','-r',APK); sh(`pm clear ${PKG}`); sh('logcat -c || true'); abre(); ok('abre',await ate(naFrente,40000)); await espera(4000); await foto('1-abriu');
+  adb('install','-r',APK); sh(`pm clear ${PKG}`); sh('logcat -c || true'); abre(); ok('abre',await ate(naFrente,40000)); await espera(1500); fs.writeFileSync(path.join(OUT,'0-abrindo.png'),adb('exec-out','screencap','-p')); await espera(12000); await foto('1-abriu');
   const velho=await ate(()=>{ sh('uiautomator dump /sdcard/t.xml'); return sh('cat /sdcard/t.xml').includes('System WebView'); },6000);
   if(velho){ console.log('WebView antigo:',sh('dumpsys webviewupdate | grep "Current WebView package"')); ok('WebView antigo demais: o app explica o que atualizar',true); await voltar(); await voltar(); ok('voltar sai do app',!naFrente()); ok('sem queda',!/FATAL EXCEPTION/.test(sh('logcat -d -b crash'))); return; }
   const {_android}=require('playwright'); let [d]=await _android.devices(), p;
