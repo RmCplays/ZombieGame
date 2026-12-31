@@ -311,6 +311,8 @@ const DICT_ROWS=[
 ['desta vez','this time','esta vez','cette fois','stavolta','diesmal','本次','今回は'],
 ['Fase dos zumbis · turno {0}','Zombie phase · turn {0}','Fase zombi · turno {0}','Phase zombie · tour {0}','Fase zombi · turno {0}','Zombiephase · Runde {0}','僵尸阶段 · 第{0}回合','ゾンビフェイズ・ターン{0}'],
 ['Os zumbis não se mexeram.','The zombies did not move.','Los zombis no se movieron.','Les zombies n’ont pas bougé.','Gli zombi non si sono mossi.','Die Zombies blieben stehen.','僵尸没有移动。','ゾンビは動かなかった。'],
+['Sair do jogo','Quit game','Salir del juego','Quitter le jeu','Esci dal gioco','Spiel beenden','退出游戏','ゲームを終了'],
+['Tela cheia','Full screen','Pantalla completa','Plein écran','Schermo intero','Vollbild','全屏','全画面'],
 ['Configurações','Settings','Ajustes','Paramètres','Impostazioni','Einstellungen','设置','設定'],
 ['Política de privacidade','Privacy policy','Política de privacidad','Politique de confidentialité','Informativa sulla privacy','Datenschutzerklärung','隐私政策','プライバシーポリシー'],
 ['Som','Sound','Sonido','Son','Audio','Ton','声音','サウンド'],

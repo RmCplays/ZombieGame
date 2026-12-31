@@ -259,7 +259,7 @@ input.mail{font:400 17px system-ui,sans-serif;letter-spacing:0;text-transform:no
 <script>
 'use strict';
 /* Quarteirão Morto — dados do jogo (personagens, itens, fases). Edite aqui para balancear. */
-const VERSAO = '0.1.79';
+const VERSAO = '0.1.80';
 const ITEMS = {
   // corpo a corpo: dice, acc (acerta com X+), dmg, noisy, door ('quiet'|'loud')
   faca:      {n:'Faca',          i:'🔪', k:'melee', dice:1, acc:4, dmg:1},
@@ -884,6 +884,8 @@ const DICT_ROWS=[
 ['desta vez','this time','esta vez','cette fois','stavolta','diesmal','本次','今回は'],
 ['Fase dos zumbis · turno {0}','Zombie phase · turn {0}','Fase zombi · turno {0}','Phase zombie · tour {0}','Fase zombi · turno {0}','Zombiephase · Runde {0}','僵尸阶段 · 第{0}回合','ゾンビフェイズ・ターン{0}'],
 ['Os zumbis não se mexeram.','The zombies did not move.','Los zombis no se movieron.','Les zombies n’ont pas bougé.','Gli zombi non si sono mossi.','Die Zombies blieben stehen.','僵尸没有移动。','ゾンビは動かなかった。'],
+['Sair do jogo','Quit game','Salir del juego','Quitter le jeu','Esci dal gioco','Spiel beenden','退出游戏','ゲームを終了'],
+['Tela cheia','Full screen','Pantalla completa','Plein écran','Schermo intero','Vollbild','全屏','全画面'],
 ['Configurações','Settings','Ajustes','Paramètres','Impostazioni','Einstellungen','设置','設定'],
 ['Política de privacidade','Privacy policy','Política de privacidad','Politique de confidentialité','Informativa sulla privacy','Datenschutzerklärung','隐私政策','プライバシーポリシー'],
 ['Som','Sound','Sonido','Son','Audio','Ton','声音','サウンド'],
@@ -2296,11 +2298,11 @@ function menu(){
   <div class="capa"><h1 class="title">Quarteirão<span>Morto</span></h1><p class="sub">${T('Sobreviva. Coopere. Faça pouco barulho.')}</p></div>
   <div class="mesa"><div class="retoma">${sala?'<button id="back2">'+T('Reconectar à sala {0}',sala.code)+'</button>':''}${save?'<button id="cont">'+T('Continuar fase {0}',save.cfg.level+1)+'</button>':''}</div>
   <div class="mao">${carta('solo',0,T('Jogar sozinho'),save||sala?'':'pri')}${carta('create',1,T('Criar sala'))}${carta('join',2,T('Entrar com código'))}</div>
-  <div class="fichas">${ficha('ach',T('Conquistas'))}${ficha('cat',T('Catálogo'))}${ficha('how',T('Tutorial'))}</div>${window.QM_APP?'':'<button class="testar" id="test">'+T('Quero ser um testador')+'</button>'}</div>
+  <div class="fichas">${ficha('ach',T('Conquistas'))}${ficha('cat',T('Catálogo'))}${ficha('how',T('Tutorial'))}</div>${window.QM_APP?'':'<button class="testar" id="test">'+T('Quero ser um testador')+'</button>'}${window.QM_PC?'<button class="testar" id="sair">'+T('Sair do jogo')+'</button>':''}</div>
   <p class="by">${T('Versão {0}',VERSAO)} · By RmC</p>`,'home');
   on('cont',()=>resume(save)); on('solo',()=>levelSelect()); on('create',createScreen); on('join',()=>joinScreen()); if(sala) setTimeout(()=>$('back2')?.remove(),Math.max(0,sala.ts+TEMPOS.volta-Date.now()));
   on('back2',()=>{ if(!salaSalva()) return $('back2').remove(); screen(`<p class="msg">${T('Conectando…')}</p>`); joinRoom(sala.code,sala.me,sala.name); }); on('how',()=>openTutorial());
-  on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal)); on('test',()=>testerMenu());
+  on('lang',languageMenu); on('ach',achievements); on('cat',catalog); on('cfg',()=>settingsMenu(closeModal)); on('test',()=>testerMenu()); on('sair',()=>QM_PC.sair());
 }
 /* lista de quem quer testar o jogo no celular; só no navegador. O aparelho guarda o e-mail, o sistema marcado e a chave que permite sair da lista */
 const SISTEMAS={android:'Android',ios:'iOS'};
@@ -2612,11 +2614,11 @@ function volBind(){ [['vm',setMusVol],['vs',setSfxVol]].forEach(([id,set])=>{ co
   r.oninput=()=>{ set(+r.value); r.nextElementSibling.textContent=r.value+'%'; }; if(id==='vs') r.onchange=()=>sfx('loot'); }); }
 /* aberta pelo menu e pela pausa; volta = o que fazer ao sair */
 function settingsMenu(volta){
-  modal(`<h2>⚙️ ${T('Configurações')}</h2><h3>${T('Som')}</h3>${volHTML()}<button class="pri" data-x="0">${T('Voltar')}</button><a class="priv" href="${PRIVACIDADE}" target="_blank" rel="noopener">${T('Política de privacidade')}</a>`,[volta]);
+  modal(`<h2>⚙️ ${T('Configurações')}</h2><h3>${T('Som')}</h3>${volHTML()}${window.QM_PC?'<button data-x="1">⛶ '+T('Tela cheia')+' (F11)</button>':''}<button class="pri" data-x="0">${T('Voltar')}</button><a class="priv" href="${PRIVACIDADE}" target="_blank" rel="noopener">${T('Política de privacidade')}</a>`,[volta,()=>QM_PC.telaCheia()]);
   volBind();
 }
 const PRIVACIDADE='https://rmcplays.github.io/ZombieGame/privacidade.html';
-/* botão ou gesto de voltar do Android (o app chama); devolve false quando não há para onde voltar, e o app vai para segundo plano */
+/* botão ou gesto de voltar do Android (o app chama) e Esc no PC; devolve false quando não há para onde voltar, e o app vai para segundo plano */
 function voltarTela(){
   if(tutEl){ closeTutorial(); return true; }
   if(modalEl){ // escolha obrigatória (nível, mochila cheia, fim de fase) não tem botão de voltar: fica na tela
@@ -2626,6 +2628,8 @@ function voltarTela(){
   if($('cv')){ if(S.aim) cancelAim(); else if(!ocupado()) pauseMenu(); return true; }
   const b=$('bk'); b?.click(); return !!b;
 }
+/* no programa de PC (pasta steam/), Esc volta como o botão do Android; com a mira ou um item na mão, cancela só isso */
+if(window.QM_PC) document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||$('splash')||($('cv')&&!modalEl&&!tutEl&&(S.aim||S.slot!==null))) return; e.preventDefault(); e.stopImmediatePropagation(); voltarTela(); },true);
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
   app.innerHTML=`<div id="game"><div id="top"><button id="back" aria-label="${T('Menu')}">☰</button><div class="info"><b id="lname"></b><div class="goals" id="goals"></div></div><span id="danger"></span><button id="help" aria-label="${T('Tutorial')}">?</button></div>

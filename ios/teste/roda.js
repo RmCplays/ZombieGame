@@ -1,5 +1,5 @@
 // Testa o app no simulador e tira as fotos da loja. Só no Mac: node ios/teste/roda.js <QuarteiraoMorto.app> <pasta de saída>
-const fs=require('fs'), path=require('path'), {execFileSync,spawnSync}=require('child_process'), {robo,acha}=require('../../tools/robo');
+const fs=require('fs'), path=require('path'), {execFileSync,spawnSync}=require('child_process'), {robo,acha}=require('../../tools/cenas');
 const [app,saida]=process.argv.slice(2).map(p=>path.resolve(p)), ID='com.quarteiraomorto.jogo';
 const sim=(...a)=>execFileSync('xcrun',['simctl',...a],{encoding:'utf8',maxBuffer:1e8}), dorme=s=>spawnSync('sleep',[String(s)]);
 const prova=fs.readFileSync(path.join(__dirname,'prova.js'),'utf8'); let ruim=0;

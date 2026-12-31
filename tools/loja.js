@@ -1,5 +1,6 @@
 // Imagens da página do jogo na Google Play, tiradas do próprio jogo. Rode: node tools/loja.js [pasta] (padrão /tmp/loja)
-const path=require('path'), fs=require('fs'), {chromium}=require('../test/pw'), OUT=process.argv[2]||'/tmp/loja', raiz=path.join(__dirname,'..'), {robo,acha}=require('./robo');
+const path=require('path'), fs=require('fs'), {chromium}=require('../test/pw'), OUT=process.argv[2]||'/tmp/loja', raiz=path.join(__dirname,'..');
+const {robo,acha}=require('./cenas');
 (async()=>{
   const b=await chromium.launch(), erros=[], partidas={};
   const abre=async(lang,w,h,k)=>{ const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:k}); p.on('pageerror',e=>erros.push(e.message));
