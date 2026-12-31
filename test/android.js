@@ -9,7 +9,7 @@ const ate=async(f,ms=15000)=>{ const t=Date.now(); for(;;){ let v; try{ v=await 
 const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input keyevent 4'); await espera(1200); };
 (async()=>{
   fs.mkdirSync(OUT,{recursive:true}); const api=+sh('getprop ro.build.version.sdk'); console.log('Android API',api);
-  adb('install','-r',APK); sh(`pm clear ${PKG}`); sh('logcat -c'); abre(); ok('abre',await ate(naFrente,40000)); await espera(4000); foto('1-abriu');
+  adb('install','-r',APK); sh(`pm clear ${PKG}`); sh('logcat -c || true'); abre(); ok('abre',await ate(naFrente,40000)); await espera(4000); foto('1-abriu');
   const velho=await ate(()=>{ sh('uiautomator dump /sdcard/t.xml'); return sh('cat /sdcard/t.xml').includes('System WebView'); },6000);
   if(velho){ console.log('WebView antigo:',sh('dumpsys webviewupdate | grep "Current WebView package"')); ok('WebView antigo demais: o app explica o que atualizar',true); await voltar(); await voltar(); ok('voltar sai do app',!naFrente()); ok('sem queda',!/FATAL EXCEPTION/.test(sh('logcat -d -b crash'))); return; }
   const {_android}=require('playwright'); let [d]=await _android.devices(), p;
@@ -20,7 +20,7 @@ const abre=()=>sh(`am start -W -n ${PKG}/.Jogo`), voltar=async()=>{ sh('input ke
   ok('gravações carregam',await ate(()=>ev(()=>typeof SONS==='object'))); ok('nada de rolagem no menu',await ev(()=>{ const s=document.querySelector('.screen'); return s.scrollHeight<=s.clientHeight+1; })); foto('2-menu');
   await clica('#cfg'); ok('configurações com a política',await tem('.priv')); foto('3-config'); await voltar(); ok('voltar fecha as configurações',!(await tem('.modal'))&&naFrente());
   await clica('#create'); await espera(500); const h0=await ev(()=>innerHeight); const c=await ev(()=>{ const r=$('nick').getBoundingClientRect(); return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]; });
-  const topo=await ev(()=>window.screenY||0), ins=/bounds=\[(\d+),(\d+)\]/.exec((sh('uiautomator dump /sdcard/t.xml'),sh('cat /sdcard/t.xml').split('<node').find(n=>n.includes('android.webkit.WebView'))||''))||[0,0,0];
+  const ins=/bounds="\[(\d+),(\d+)\]/.exec((sh('uiautomator dump /sdcard/t.xml'),sh('cat /sdcard/t.xml').split('<node').find(n=>n.includes('class="android.webkit.WebView"'))||''))||[0,0,0]; console.log('jogo começa em',ins[1],ins[2]);
   sh(`input tap ${Math.round(c[0]+ +ins[1])} ${Math.round(c[1]+ +ins[2])}`); await espera(2500); foto('4-teclado');
   const tec=/mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown')); if(tec) ok('o jogo encolhe com o teclado aberto',await ev(()=>innerHeight)<h0-80); else console.log('teclado não apareceu no simulador: não conferido');
   sh('input text Ana'); await espera(800); ok('dá para digitar o apelido',(await ev(()=>$('nick').value)).toLowerCase()==='ana'); if(tec) await voltar(); ok('voltar só fecha o teclado',await tem('#nick'));

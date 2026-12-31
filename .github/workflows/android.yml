@@ -40,6 +40,11 @@ jobs:
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright > /dev/null
           cd $GITHUB_WORKSPACE && PATH=$ANDROID_HOME/platform-tools:$PATH NODE_PATH=/tmp/pw/node_modules node test/android.js /tmp/fotos
+      - name: Fotos pequenas no registro
+        if: always()
+        run: |
+          which convert > /dev/null || sudo apt-get install -y -q imagemagick > /dev/null
+          for f in /tmp/fotos/*.png; do [ -e "$f" ] && echo "FOTO $(basename $f .png) $(convert $f -resize 400x400 -quality 60 jpg:- | base64 -w0)"; done; true
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'fotos-android-${{ matrix.api }}', path: /tmp/fotos }
