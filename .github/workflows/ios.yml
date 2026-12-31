@@ -16,18 +16,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   testar:
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26-intel # os Macs novos (macos-26) andam sem vaga; se este também ficar na fila, troque
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { mac: [macos-26-intel, macos-26] } }
+    strategy: { fail-fast: false, matrix: { aparelho: [iphone, ipad] } }
     steps:
       - uses: actions/checkout@v4
       - run: python3 ios/prepara.py
       - name: Compilar para o simulador
         run: xcodebuild -project ios/QuarteiraoMorto.xcodeproj -scheme QuarteiraoMorto -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build -quiet
-      - name: Testar no iPhone e no iPad simulados
-        run: node ios/teste/roda.js ios/build/Build/Products/Debug-iphonesimulator/QuarteiraoMorto.app saida
+      - name: Testar no aparelho simulado
+        run: node ios/teste/roda.js ios/build/Build/Products/Debug-iphonesimulator/QuarteiraoMorto.app saida ${{ matrix.aparelho }}
       - name: Compilar como vai para a loja, sem assinatura
-        if: always()
+        if: always() && matrix.aparelho == 'iphone'
         run: xcodebuild -project ios/QuarteiraoMorto.xcodeproj -scheme QuarteiraoMorto -destination 'generic/platform=iOS' -archivePath saida/QuarteiraoMorto.xcarchive CODE_SIGNING_ALLOWED=NO archive -quiet
       - name: Fotos pequenas no registro
         if: always()
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-${{ matrix.mac }}
+          name: ios-${{ matrix.aparelho }}
           path: |
             saida
             !saida/*.xcarchive
@@ -44,7 +44,7 @@ jobs:
   enviar:
     if: github.event_name == 'workflow_dispatch' && inputs.enviar
     needs: testar
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
