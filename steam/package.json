@@ -1,0 +1,8 @@
+{
+  "name": "quarteirao-morto-pc",
+  "productName": "Quarteirão Morto",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "gera": "node gera.js", "abre": "node gera.js --so-copia && electron saida/app" },
+  "devDependencies": { "@electron/packager": "20.3.1", "electron": "45.8.3" }
+}
