@@ -294,6 +294,7 @@ const DICT_ROWS=[
 ['Fase dos zumbis · turno {0}','Zombie phase · turn {0}','Fase zombi · turno {0}','Phase zombie · tour {0}','Fase zombi · turno {0}','Zombiephase · Runde {0}','僵尸阶段 · 第{0}回合','ゾンビフェイズ・ターン{0}'],
 ['Os zumbis não se mexeram.','The zombies did not move.','Los zombis no se movieron.','Les zombies n’ont pas bougé.','Gli zombi non si sono mossi.','Die Zombies blieben stehen.','僵尸没有移动。','ゾンビは動かなかった。'],
 ['Configurações','Settings','Ajustes','Paramètres','Impostazioni','Einstellungen','设置','設定'],
+['Política de privacidade','Privacy policy','Política de privacidad','Politique de confidentialité','Informativa sulla privacy','Datenschutzerklärung','隐私政策','プライバシーポリシー'],
 ['Som','Sound','Sonido','Son','Audio','Ton','声音','サウンド'],
 ['Música','Music','Música','Musique','Musica','Musik','音乐','音楽'],
 ['Efeitos','Effects','Efectos','Effets','Effetti','Effekte','音效','効果音'],

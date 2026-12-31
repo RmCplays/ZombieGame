@@ -17,7 +17,7 @@ html=f'''<!DOCTYPE html>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>if(location.protocol.startsWith('http')){{const l=document.createElement('link');l.rel='manifest';l.href='icons/manifest.webmanifest';document.head.appendChild(l); navigator.serviceWorker?.register('sw.js').catch(()=>{{}});}}</script>
+<script>if(location.protocol.startsWith('http')&&!window.QM_APP){{const l=document.createElement('link');l.rel='manifest';l.href='icons/manifest.webmanifest';document.head.appendChild(l); navigator.serviceWorker?.register('sw.js').catch(()=>{{}});}}</script>
 <style>
 {css}</style>
 </head>

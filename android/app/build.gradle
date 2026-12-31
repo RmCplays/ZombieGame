@@ -1,0 +1,48 @@
+/* App de Android: abre, sem internet, uma cópia do jogo da raiz do repositório. Como gerar: android/LEIAME.md */
+plugins { id 'com.android.application' }
+
+def raiz = rootProject.projectDir.parentFile
+def versao = (new File(raiz, 'src/data.js').getText('UTF-8') =~ /VERSAO = '(\d+)\.(\d+)\.(\d+)'/)[0]
+def chave = System.getenv('QM_CHAVE') // caminho do arquivo da chave; sem ele, o app sai sem assinatura
+
+/* copia o jogo para dentro do app, avisa o JS de que está no app e inclui o PeerJS */
+abstract class CopiaJogo extends DefaultTask {
+  @InputDirectory abstract DirectoryProperty getIcones()
+  @InputFiles abstract ConfigurableFileCollection getArquivos()
+  @OutputDirectory abstract DirectoryProperty getSaida()
+  @TaskAction void copia() {
+    def d = saida.get().asFile; d.deleteDir(); d.mkdirs()
+    arquivos.each { f ->
+      if (f.name == 'index.html') {
+        def t = f.getText('UTF-8'), marca = '<head>\n'
+        if (t.count(marca) != 1) throw new GradleException('index.html mudou: não achei <head>')
+        new File(d, f.name).setText(t.replace(marca, marca + "<script>window.QM_APP='android'</script>\n"), 'UTF-8')
+      } else new File(d, f.name).bytes = f.bytes
+    }
+    def i = new File(d, 'icons'); i.mkdirs()
+    ['favicon-32.png', 'icon-192.png', 'apple-touch-icon.png'].each { n -> new File(i, n).bytes = new File(icones.get().asFile, n).bytes }
+  }
+}
+def copiaJogo = tasks.register('copiaJogo', CopiaJogo) {
+  arquivos.from(new File(raiz, 'index.html'), new File(raiz, 'sons.js'), file('peerjs.min.js'))
+  icones.set(new File(raiz, 'icons'))
+}
+
+android {
+  namespace 'com.quarteiraomorto.jogo'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'com.quarteiraomorto.jogo' // não pode mudar depois da primeira publicação
+    minSdk 26
+    targetSdk 36
+    versionName "${versao[1]}.${versao[2]}.${versao[3]}"
+    versionCode versao[1].toInteger() * 1000000 + versao[2].toInteger() * 1000 + versao[3].toInteger()
+  }
+  signingConfigs {
+    if (chave) publica { storeFile file(chave); storePassword System.getenv('QM_SENHA'); keyAlias 'quarteirao'; keyPassword System.getenv('QM_SENHA') }
+  }
+  buildTypes { release { minifyEnabled false; if (chave) signingConfig signingConfigs.publica } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  dependenciesInfo { includeInApk false; includeInBundle false }
+}
+androidComponents { onVariants(selector().all()) { v -> v.sources.assets.addGeneratedSourceDirectory(copiaJogo) { it.saida } } }

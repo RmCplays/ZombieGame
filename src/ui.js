@@ -364,8 +364,19 @@ function volBind(){ [['vm',setMusVol],['vs',setSfxVol]].forEach(([id,set])=>{ co
   r.oninput=()=>{ set(+r.value); r.nextElementSibling.textContent=r.value+'%'; }; if(id==='vs') r.onchange=()=>sfx('loot'); }); }
 /* aberta pelo menu e pela pausa; volta = o que fazer ao sair */
 function settingsMenu(volta){
-  modal(`<h2>⚙️ ${T('Configurações')}</h2><h3>${T('Som')}</h3>${volHTML()}<button class="pri" data-x="0">${T('Voltar')}</button>`,[volta]);
+  modal(`<h2>⚙️ ${T('Configurações')}</h2><h3>${T('Som')}</h3>${volHTML()}<button class="pri" data-x="0">${T('Voltar')}</button><a class="priv" href="${PRIVACIDADE}" target="_blank" rel="noopener">${T('Política de privacidade')}</a>`,[volta]);
   volBind();
+}
+const PRIVACIDADE='https://rmcplays.github.io/ZombieGame/privacidade.html';
+/* botão ou gesto de voltar do Android (o app chama); devolve false quando não há para onde voltar, e o app vai para segundo plano */
+function voltarTela(){
+  if(tutEl){ closeTutorial(); return true; }
+  if(modalEl){ // escolha obrigatória (nível, mochila cheia, fim de fase) não tem botão de voltar: fica na tela
+    if($('ivOk')){ S.novo=null; S.invOpen=null; S.pick=null; closeModal(); render(); }
+    else [...modalEl.querySelectorAll('[data-x]')].find(b=>['Voltar','Voltar ao jogo','Cancelar','Fechar','Vamos'].some(t=>b.textContent===T(t)))?.click();
+    return true; }
+  if($('cv')){ if(S.aim) cancelAim(); else if(!ocupado()) pauseMenu(); return true; }
+  const b=$('bk'); b?.click(); return !!b;
 }
 /* ---------- interface da partida ---------- */
 function buildGameUI(){
