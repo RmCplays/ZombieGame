@@ -8,9 +8,11 @@ Conferido em 29/12/2026, na versão 0.1.67. Ao acrescentar som, imagem, fonte ou
 
 ## Fontes e emojis
 O jogo usa só as fontes e os emojis do aparelho de quem joga. Nenhuma fonte vai dentro dele.
+O letreiro das capas da Steam usa [Anton](https://github.com/googlefonts/AntonFont), de The Anton Project Authors, licença SIL OFL 1.1; ela aparece só nas imagens.
 
 ## Biblioteca
-- [PeerJS](https://github.com/peers/peerjs) 1.5.4, licença MIT, carregada do jsDelivr para as salas. No app de Android, vai dentro dele (`android/app/peerjs.min.js`).
+- [PeerJS](https://github.com/peers/peerjs) 1.5.4, licença MIT, carregada do jsDelivr para as salas. No app de Android e no programa de PC, vai dentro deles (`android/app/peerjs.min.js`).
+- [Electron](https://www.electronjs.org), licença MIT: só no programa de PC (`steam/`). As licenças dele e do Chromium vão na pasta do programa.
 
 ## Sons gravados
 Todos declarados CC0 1.0: uso comercial livre, sem crédito obrigatório. Vieram pelo pacote npm [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) 0.2.6. A lista de quais arquivos formam cada som está em `tools/sons.py`.

@@ -24,10 +24,10 @@ Zumbis, níveis, habilidades e baralho com nomes e números próprios. Partidas 
 ## Caminho para as lojas
 1. **Web**: já publicado no GitHub Pages, com multiplayer por PeerJS.
 2. **Android**: app pronto em `android/`, com o jogo e o PeerJS dentro (como gerar: `android/LEIAME.md`). **iOS**: ainda por fazer; a mesma ideia serve (página local numa WKWebView, com `window.QM_APP='ios'`).
-3. **Steam**: empacote com Electron ou Tauri; para salas, troque o transporte em `net.js` por Steamworks.
+3. **Steam**: programa de Windows pronto em `steam/`, com as mesmas salas do site (como gerar: `steam/LEIAME.md`). Faltam a conta no Steamworks e, depois dela, as conquistas da Steam.
 4. **Antes de publicar**: servidor das salas no ar (veja abaixo), ícones e telas de loja,
    trocar emojis por ícones próprios, classificação indicativa e busca de marca do nome. A política de privacidade é `privacidade.html`
-   e os textos e imagens da loja saem de `android/loja/textos.md` e `tools/loja.js`.
+   e os textos e imagens da loja saem de `android/loja/textos.md` e `tools/loja.js` (Steam: `steam/loja/textos.md`, `tools/loja-steam.js` e `tools/trailer-steam.js`).
    Nome, arte e personagens são próprios; mantenha assim.
 
 ## Mapas (3.0)

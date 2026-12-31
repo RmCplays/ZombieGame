@@ -3,6 +3,13 @@
   "productName": "Quarteirão Morto",
   "private": true,
   "main": "main.js",
-  "scripts": { "gera": "node gera.js", "abre": "node gera.js --so-copia && electron saida/app" },
-  "devDependencies": { "@electron/packager": "20.3.1", "electron": "45.8.3" }
+  "scripts": {
+    "gera": "node gera.js",
+    "abre": "node gera.js --so-copia && electron saida/app"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@fontsource/anton": "^6.0.2",
+    "electron": "45.8.3"
+  }
 }
