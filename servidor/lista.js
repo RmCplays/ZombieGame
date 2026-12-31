@@ -67,8 +67,8 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:10p
 <h1>Quero ser um testador</h1><p id="m">Digite a senha para ver a lista.</p>
 <form id="f"><input type="text" name="username" value="testadores" autocomplete="username" hidden><input id="s" type="password" autocomplete="current-password" aria-label="Senha" placeholder="Senha" required><button class="pri">Ver a lista</button></form>
 <div id="v" hidden>
-<h2>Android <span id="na"></span></h2><p id="falta"></p><div class="acoes"><button class="pri" id="b">Baixar para o Google Play (CSV)</button><button id="ca">Copiar e-mails de Android</button></div><ul id="la"></ul>
-<h2>iOS <span id="ni"></span></h2><div class="acoes"><button id="ci">Copiar e-mails de iOS</button></div><ul id="li"></ul>
+<h2>Android <span id="na"></span></h2><p id="fa"></p><div class="acoes"><button class="pri" id="b">Baixar para o Google Play (CSV)</button><button id="ca">Copiar e-mails de Android</button></div><ul id="la"></ul>
+<h2>iOS <span id="ni"></span></h2><p id="fi"></p><div class="acoes"><button id="ci">Copiar e-mails de iOS</button></div><ul id="li"></ul>
 <button id="x">Sair</button></div>
 <script>
 const $=i=>document.getElementById(i), CHAVE='senha'; let senha='', todos=[]; const de=s=>todos.filter(t=>t.sis===s).map(t=>t.email);
@@ -79,7 +79,9 @@ async function busca(apaga){
   localStorage.setItem(CHAVE,senha); todos=d.lista; $('f').hidden=true; $('v').hidden=false; $('s').value='';
   $('m').textContent=todos.length?'':'Ninguém se inscreveu ainda.';
   for(const [i,s] of [['a','android'],['i','ios']]){ const n=de(s).length; $('n'+i).textContent='('+n+')'; $('c'+i).disabled=!n; $('l'+i).replaceChildren(...todos.filter(t=>t.sis===s).map(linha)); }
-  const na=de('android').length; $('b').disabled=!na; $('falta').textContent=na<12?'O Google Play pede 12. '+(na===11?'Falta 1.':'Faltam '+(12-na)+'.'):'Já dá para o teste do Google Play, que pede 12.';
+  const na=de('android').length; $('b').disabled=!na; const tem=n=>' Você tem '+n+'. ';
+  $('fa').textContent='O Google Play pede 12.'+tem(na)+(na<12?(na===11?'Falta 1.':'Faltam '+(12-na)+'.'):'Não falta ninguém.');
+  $('fi').textContent='A App Store não pede um número mínimo.'+tem(de('ios').length)+'Não falta ninguém.';
 }
 function linha(t){
   const li=document.createElement('li'), a=document.createElement('div'), q=document.createElement('small'), b=document.createElement('button');
